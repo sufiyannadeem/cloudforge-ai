@@ -130,6 +130,7 @@ def scaffold(tf_outputs, images_manifest, env='dev', account_id=None, region=Non
         },
         'public_origin': clean_tf.get('api_gateway_endpoint'),
         'alb_subnet_cidrs': alb_subnets,
+        'frontend_transport': bindings.get('frontend_transport'),
         'ingress_namespace': 'kube-system',
         'ingress_app': 'aws-load-balancer-controller',
         'egress_cidrs': egress_cidrs,

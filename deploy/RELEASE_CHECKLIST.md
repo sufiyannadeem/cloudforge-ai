@@ -10,6 +10,19 @@ The historical local frontend image ID is `sha256:405ca951da593e1f97263288954a92
 
 ## Images and local verification
 
+For Batch 12, set `alb_access_log_bucket` to a reviewed, private, same-Region
+SSE-S3 bucket with bounded retention. Grant
+`logdelivery.elasticloadbalancing.amazonaws.com` only `s3:PutObject` under
+`cloudforge/internal-alb/AWSLogs/<account-id>/*`. Restrict the grant to the
+load balancer account and Region. Verify delivery of `ELBAccessLogTestFile`
+after activation. Terraform leaves logging unset until the bucket is supplied.
+
+The prepared ALB HTTPS backend configuration encrypts backend traffic. AWS ALB
+cannot validate target certificates, so independent backend certificate
+validation remains an open requirement for the enterprise cutover. The owner
+approval covers only the restricted portfolio using HTTPS, private ALB subnets
+and the dedicated VPC Link and EKS security-group boundaries.
+
 - Inspect Docker objects with an explicit field allowlist such as `docker container inspect --format '{{.State.Status}}' NAME`. Keep full inspection output, container environments, and rendered Compose configuration out of terminals, logs, and artifacts. Use `docker compose config --quiet` for syntax and record only status codes from credential probes. Docker daemon access still permits reading container environment variables.
 - [ ] Build immutable images for frontend, project, infrastructure, deployment, AIOps and FinOps from the reviewed checkout. Record image digests and retain the previous release.
 - [ ] Verify frontend Next.js 16.4.5, a non-root standalone runtime, and Node 22. Node 20 is end-of-life according to the [Node.js release schedule](https://nodejs.org/en/about/previous-releases).

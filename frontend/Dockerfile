@@ -44,6 +44,7 @@ COPY --from=builder /app/public ./public
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --chown=nextjs:nodejs runtime/tls-relay.mjs /app/tls-relay.mjs
 
 USER nextjs
 

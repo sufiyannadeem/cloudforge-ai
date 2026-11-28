@@ -5,7 +5,7 @@
 #   Internet → API Gateway HTTP API (HTTPS, public endpoint, managed TLS)
 #              → VPC Link (private, stays in AWS backbone)
 #              → Internal ALB (scheme=internal, private subnets only)
-#              → frontend ClusterIP :3000 via Target Group
+#              → frontend pod IPs :30443 (HTTPS) via Target Group
 #
 # The ALB has internal=true; tags do not enforce its scheme.
 # The API Gateway endpoint is the sole public entry point; no ALB listener
@@ -14,7 +14,7 @@
 
 # -----------------------------------------------------------------------------
 # 1. Security Group: Internal ALB
-#    Allows private HTTP only from VPC Link ENIs; pod egress is port3000 only.
+#    Private ingress from VPC Link ENIs; backend HTTPS only to the EKS security group.
 # -----------------------------------------------------------------------------
 resource "aws_security_group" "internal_alb" {
   name        = "${local.name_prefix}-internal-alb-sg"
@@ -30,11 +30,11 @@ resource "aws_security_group" "internal_alb" {
   }
 
   egress {
-    description = "Forward to EKS nodes on frontend pod port"
-    from_port   = 3000
-    to_port     = 3000
-    protocol    = "tcp"
-    cidr_blocks = module.vpc.private_subnets_cidr_blocks
+    description     = "HTTPS only to the frontend pod port"
+    from_port       = 30443
+    to_port         = 30443
+    protocol        = "tcp"
+    security_groups = [aws_eks_cluster.main.vpc_config[0].cluster_security_group_id]
   }
 
   tags = merge(local.common_tags, {
@@ -45,7 +45,7 @@ resource "aws_security_group" "internal_alb" {
   })
 }
 
-# Separate ENI identity: VPC Link sends HTTP to the ALB listener, not pod port 3000.
+# Separate ENI identity: VPC Link sends HTTP to the ALB listener, not the frontend TLS port.
 resource "aws_security_group" "vpc_link" {
   name        = "${local.name_prefix}-vpc-link-sg"
   description = "API Gateway VPC Link ENIs"
@@ -65,8 +65,8 @@ resource "aws_vpc_security_group_egress_rule" "vpc_link_alb" {
 resource "aws_vpc_security_group_ingress_rule" "alb_frontend" {
   security_group_id            = aws_eks_cluster.main.vpc_config[0].cluster_security_group_id
   referenced_security_group_id = aws_security_group.internal_alb.id
-  from_port                    = 3000
-  to_port                      = 3000
+  from_port                    = 30443
+  to_port                      = 30443
   ip_protocol                  = "tcp"
 }
 
@@ -87,6 +87,7 @@ resource "aws_lb" "internal" {
     for_each = var.alb_access_log_bucket != "" ? [1] : []
     content {
       bucket  = var.alb_access_log_bucket
+      prefix  = "cloudforge/internal-alb"
       enabled = true
     }
   }
@@ -99,20 +100,20 @@ resource "aws_lb" "internal" {
 }
 
 # -----------------------------------------------------------------------------
-# 3. Target Group: forward to frontend pods on port 3000
+# 3. Target Group: forward to frontend pods over HTTPS on port 30443
 #    target_type = "ip" to target pod IPs directly (required for EKS with VPC CNI).
 # -----------------------------------------------------------------------------
 resource "aws_lb_target_group" "frontend" {
-  name        = "${local.name_prefix}-frontend-tg"
-  port        = 3000
-  protocol    = "HTTP"
+  name_prefix = "cf-fe-"
+  port        = 30443
+  protocol    = "HTTPS"
   vpc_id      = module.vpc.vpc_id
   target_type = "ip"
 
   health_check {
     enabled             = true
     path                = "/login" # Existing unauthenticated frontend route; /health does not exist.
-    protocol            = "HTTP"
+    protocol            = "HTTPS"
     port                = "traffic-port"
     healthy_threshold   = 2
     unhealthy_threshold = 3
@@ -120,6 +121,8 @@ resource "aws_lb_target_group" "frontend" {
     interval            = 15
     matcher             = "200"
   }
+
+  lifecycle { create_before_destroy = true }
 
   deregistration_delay = 30
 

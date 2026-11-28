@@ -30,8 +30,10 @@ def render(config):
         if net.version!=4 or net.prefixlen==0 or not net.is_private:raise ValueError('Private IPv4 API CIDRs required')
     required={name(config['grafana_admin_secret']):{'admin-user','admin-password'},
               name(config['alertmanager_identity_secret']):{'CLOUDFORGE_ALERTMANAGER_KEY'}}
+    webhook_secret = name(config['alertmanager_webhook_tls_secret'])
+    required[webhook_secret] = {'ca.crt', 'tls.crt', 'tls.key'}
     tls={n:name(config['tls_secrets'][n]) for n in PORTS}
-    if len(set(tls.values()) | {config['grafana_admin_secret'],config['alertmanager_identity_secret']})!=6:
+    if len(set(tls.values()) | {config['grafana_admin_secret'],config['alertmanager_identity_secret'],webhook_secret})!=7:
         raise ValueError('Keep service TLS, Grafana admin and alert identities in distinct secrets')
     for secret in tls.values():required.setdefault(secret,set()).update({'tls.crt','tls.key'})
     for secret,keys in required.items():
@@ -56,19 +58,32 @@ def render(config):
     for n in ('prometheus','alertmanager','kube-state-metrics'):
         scrape.append({'job_name':n,'scheme':'https','tls_config':copy.deepcopy(tls_client),
                        'sample_limit':10000,'static_configs':[{'targets':[f'{n}.{ns}.svc:{PORTS[n]}']} ]})
-    scrape.append({'job_name':'deployment-service','scheme':'http','metrics_path':'/metrics','sample_limit':10000,
-                   'dns_sd_configs':[{'names':['deployment-metrics.cloudforge.svc'],'type':'A','port':8082,'refresh_interval':'30s'}],
-                   'relabel_configs':[{'target_label':'service','replacement':'deployment-service'},
-                                     {'target_label':'environment','replacement':'preview'}]})
+    workload_tls=config.get('workload_tls') or config.get('workload_scrape')
+    if workload_tls:
+        path='/etc/cloudforge/workload-scrape-tls'
+        scrape.append({'job_name':'deployment-service','metrics_path':'/metrics','scheme':'https','honor_labels':False,'sample_limit':10000,
+                       'static_configs':[{'targets':['deployment-service.cloudforge.svc.cluster.local:8443'],'labels':{'service':'deployment-service','environment':'preview'}}],
+                       'tls_config':{'ca_file':path+'/ca.crt','cert_file':path+'/tls.crt','key_file':path+'/tls.key','server_name':'deployment-service.cloudforge.svc.cluster.local','min_version':'TLS12'},
+                       'authorization':{'type':'Bearer','credentials_file':'/etc/cloudforge/project-evidence/authorization-token'}})
+    else:
+        scrape.append({'job_name':'deployment-service','scheme':'http','metrics_path':'/metrics','sample_limit':10000,
+                       'dns_sd_configs':[{'names':['deployment-metrics.cloudforge.svc'],'type':'A','port':8082,'refresh_interval':'30s'}],
+                       'relabel_configs':[{'target_label':'service','replacement':'deployment-service'},
+                                         {'target_label':'environment','replacement':'preview'}]})
     prom={'global':{'scrape_interval':'30s','evaluation_interval':'30s','scrape_timeout':'10s'},
           'rule_files':['/etc/cloudforge/rules/*.yml'],'scrape_configs':scrape,
           'alerting':{'alertmanagers':[{'scheme':'https','tls_config':tls_client,'static_configs':[{'targets':[f'alertmanager.{ns}.svc:9093']}]}]}}
     cm('preview-prometheus',{'prometheus.yml':yaml.safe_dump(prom)})
     rules={p.name:p.read_text() for p in (ROOT/'monitoring/prometheus/rules').glob('*.yml') if 'drift' not in p.name}
     cm('preview-monitoring-rules',rules)
+    webhook_tls = '/etc/cloudforge/webhook-tls'
+    aiops_identity = 'aiops-service.cloudforge.svc.cluster.local'
     alerts={'global':{'resolve_timeout':'5m'},'route':{'receiver':'aiops','group_by':['alertname','service'],'group_wait':'30s','group_interval':'5m','repeat_interval':'4h'},
-            'receivers':[{'name':'aiops','webhook_configs':[{'url':'http://aiops-service.cloudforge.svc:8090/api/v1/alerts',
-                         'send_resolved':True,'http_config':{'authorization':{'credentials_file':'/etc/cloudforge/alert-identity/CLOUDFORGE_ALERTMANAGER_KEY'}}}]}]}
+            'receivers':[{'name':'aiops','webhook_configs':[{'url':f'https://{aiops_identity}:8443/api/v1/alerts',
+                         'send_resolved':True,'http_config':{'follow_redirects':False,
+                         'tls_config':{'ca_file':webhook_tls+'/ca.crt','cert_file':webhook_tls+'/tls.crt',
+                                       'key_file':webhook_tls+'/tls.key','server_name':aiops_identity,'min_version':'TLS12'},
+                         'authorization':{'credentials_file':'/etc/cloudforge/alert-identity/CLOUDFORGE_ALERTMANAGER_KEY'}}}]}]}
     cm('preview-alertmanager',{'alertmanager.yml':yaml.safe_dump(alerts)})
     # Default Go CA verification uses the mounted CA; no tlsSkipVerify exception.
     ds={'apiVersion':1,'datasources':[{'name':'Prometheus','uid':'prometheus','type':'prometheus','access':'proxy',
@@ -103,12 +118,20 @@ def render(config):
             mounts.append({'name':'data','mountPath':'/var/lib/monitoring'})
         if n=='prometheus':
             config_mount('preview-prometheus','/etc/cloudforge/config');config_mount('preview-monitoring-rules','/etc/cloudforge/rules')
+            if workload_tls:
+                path='/etc/cloudforge/workload-scrape-tls'
+                volumes.extend([{'name':'workload-scrape-tls','secret':{'secretName':workload_tls['certificate_secret'],'defaultMode':288}},
+                                {'name':'project-evidence-token','secret':{'secretName':workload_tls['bearer_token_secret'],'defaultMode':288}}])
+                mounts.extend([{'name':'workload-scrape-tls','mountPath':path,'readOnly':True},
+                               {'name':'project-evidence-token','mountPath':'/etc/cloudforge/project-evidence','readOnly':True}])
             container['args']=['--config.file=/etc/cloudforge/config/prometheus.yml','--web.config.file=/etc/cloudforge/web/web.yml','--storage.tsdb.path=/var/lib/monitoring',
                                '--storage.tsdb.retention.time=5d','--storage.tsdb.retention.size=12GB','--query.max-concurrency=2','--query.max-samples=1000000']
         elif n=='alertmanager':
             config_mount('preview-alertmanager','/etc/cloudforge/config')
             volumes.append({'name':'alert-identity','secret':{'secretName':config['alertmanager_identity_secret'],'defaultMode':0o440}})
             mounts.append({'name':'alert-identity','mountPath':'/etc/cloudforge/alert-identity','readOnly':True})
+            volumes.append({'name':'webhook-tls','secret':{'secretName':webhook_secret,'defaultMode':0o440}})
+            mounts.append({'name':'webhook-tls','mountPath':webhook_tls,'readOnly':True})
             container['args']=['--config.file=/etc/cloudforge/config/alertmanager.yml','--web.config.file=/etc/cloudforge/web/web.yml','--storage.path=/var/lib/monitoring','--data.retention=120h','--cluster.listen-address=']
         elif n=='kube-state-metrics':
             allow=yaml.safe_load((ROOT/'deploy/kubernetes/kube-state-metrics-values.example.yml').read_text())
@@ -144,7 +167,7 @@ def render(config):
         egress=[{'to':[dns],'ports':[tcp(53),{'protocol':'UDP','port':53}]}]
         if n=='prometheus':egress += [{'to':[peer(x)],'ports':[tcp(PORTS[x])]} for x in ('prometheus','alertmanager','kube-state-metrics')]+[{'to':[peer('deployment-service','cloudforge')],'ports':[tcp(8082)]}]
         if n=='grafana':egress += [{'to':[peer('prometheus')],'ports':[tcp(9090)]}]
-        if n=='alertmanager':egress += [{'to':[peer('aiops-service','cloudforge')],'ports':[tcp(8090)]}]
+        if n=='alertmanager':egress += [{'to':[peer('aiops-service','cloudforge')],'ports':[tcp(8443)]}]
         if n=='kube-state-metrics':egress += [{'to':[{'ipBlock':{'cidr':cidr}} for cidr in cidrs],'ports':[tcp(443)]}]
         policy(n,{'matchLabels':{'app':n}},ingress,egress)
     # Install isolation before workloads; no interval with unrestricted pods.

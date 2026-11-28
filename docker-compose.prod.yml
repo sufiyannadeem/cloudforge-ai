@@ -164,6 +164,8 @@ services:
     container_name: cloudforge-aiops-service-prod
     restart: always
     environment:
+      UVICORN_SSL_CERTFILE: /etc/cloudforge/aiops-tls.crt
+      UVICORN_SSL_KEYFILE: /etc/cloudforge/aiops-tls.key
       PGSSLROOTCERT: /etc/cloudforge/db-ca/ca.crt
       CLOUDFORGE_FRONTEND_KEY: ${CLOUDFORGE_FRONTEND_AIOPS_KEY:?Set CLOUDFORGE_FRONTEND_AIOPS_KEY}
       CLOUDFORGE_AIOPS_DEPLOYMENT_KEY: ${CLOUDFORGE_AIOPS_DEPLOYMENT_KEY:?Set CLOUDFORGE_AIOPS_DEPLOYMENT_KEY}
@@ -198,7 +200,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=5)"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://aiops-service:8090/health', context=ssl.create_default_context(cafile='/etc/cloudforge/aiops-ca.crt'), timeout=5)"]
       interval: 10s
       timeout: 5s
       start_period: 10s
@@ -206,6 +208,9 @@ services:
 
 
     volumes:
+      - ${AIOPS_TLS_CERT_FILE:?Set the AIOps service certificate}:/etc/cloudforge/aiops-tls.crt:ro
+      - ${AIOPS_TLS_KEY_FILE:?Set the AIOps service private key}:/etc/cloudforge/aiops-tls.key:ro
+      - ${AIOPS_TLS_CA_FILE:?Set the trusted AIOps CA file}:/etc/cloudforge/aiops-ca.crt:ro
       - ${POSTGRES_CA_FILE:?Set the verified database CA file}:/etc/cloudforge/db-ca/ca.crt:ro
 
   finops-service:
@@ -258,6 +263,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
+      NODE_EXTRA_CA_CERTS: /etc/cloudforge/aiops-ca.crt
       CLOUDFORGE_FRONTEND_PROJECT_KEY: ${CLOUDFORGE_FRONTEND_PROJECT_KEY:?Set CLOUDFORGE_FRONTEND_PROJECT_KEY}
       CLOUDFORGE_FRONTEND_INFRASTRUCTURE_KEY: ${CLOUDFORGE_FRONTEND_INFRASTRUCTURE_KEY:?Set CLOUDFORGE_FRONTEND_INFRASTRUCTURE_KEY}
       CLOUDFORGE_FRONTEND_DEPLOYMENT_KEY: ${CLOUDFORGE_FRONTEND_DEPLOYMENT_KEY:?Set CLOUDFORGE_FRONTEND_DEPLOYMENT_KEY}
@@ -270,10 +276,12 @@ services:
       PROJECT_SERVICE_URL: "http://project-service:8080"
       INFRASTRUCTURE_SERVICE_URL: "http://infrastructure-service:8081"
       DEPLOYMENT_SERVICE_URL: "http://deployment-service:8082"
-      AIOPS_SERVICE_URL: "http://aiops-service:8090"
+      AIOPS_SERVICE_URL: "https://aiops-service:8090"
       FINOPS_SERVICE_URL: "http://finops-service:8091"
       PROMETHEUS_URL: "http://prometheus:9090"
       GRAFANA_URL: "http://grafana:3000"
+    volumes:
+      - ${AIOPS_TLS_CA_FILE:?Set the trusted AIOps CA file}:/etc/cloudforge/aiops-ca.crt:ro
     depends_on:
       project-service:
         condition: service_healthy
@@ -322,6 +330,7 @@ services:
     secrets:
       - cloudforge_alertmanager_key
     volumes:
+      - ${AIOPS_TLS_CA_FILE:?Set the trusted AIOps CA file}:/etc/cloudforge/aiops-ca.crt:ro
       # Mount the generated config (materialized from env-subst at deploy time — not committed)
       - ./monitoring/alertmanager/alertmanager.generated.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager_data:/alertmanager

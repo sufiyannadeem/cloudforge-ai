@@ -13,5 +13,6 @@
   },
   "grafana_admin_secret": null,
   "alertmanager_identity_secret": null,
+  "alertmanager_webhook_tls_secret": null,
   "preseeded_secret_keys": {}
 }

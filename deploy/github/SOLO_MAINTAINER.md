@@ -11,6 +11,27 @@ The solo exception remains limited to documented synthetic verification environm
 
 ## Current owner closure and release approval
 
+The optional portfolio publication profile uses a separate `release-portfolio`
+environment. Configure protected branches only and disable admin bypass. Pin the
+owner public key with `PORTFOLIO_PUBLICATION_PUBLIC_KEY` and
+`PORTFOLIO_PUBLICATION_KEY_SHA256` using the SHA-256 of the UTF-8 PEM text
+without leading or trailing whitespace. Set `PORTFOLIO_PUBLICATION_APPROVAL`
+as an environment secret. It contains the owner's RSA-SHA256 signature over
+the canonical JSON statement with the repository, exact revision, owner ID,
+GitHub run ID (`run_id`) and attempt (`run_attempt`) as decimal strings,
+`scope: synthetic-portfolio-only`, `independent_review: false`,
+`customer_data: false`, `external_ai: false`, and integer `issued_at` and
+`expires_at` values at most one hour apart.
+
+The repository owner must manually dispatch from protected `main` and choose
+`publish=true` and `publication_profile=portfolio`. While the build runs, sign
+the approval for that invocation and install it as the environment secret
+before the publish job starts. A rerun requires a new approval for its attempt.
+The signed portfolio
+contract records the approval digest and `independent_review=false`. Enterprise
+image selection rejects that contract. The enterprise environment continues to
+require independent approval.
+
 1. After approval to push, open the PR and obtain the exact checkout SHA from its CI run. The owner policy and signed statement must both name that SHA. Repeat for the final `main` SHA after merge.
 2. At each SHA, rerun the redacted history scan and confirm that every finding matches the reviewed catalog. Check the evidence hashes, retain the distinction between observed and unavailable rejection tests, and update the statement's source, catalog, report and policy restrictions hashes. Use a current issuance time and an expiry within the authorized policy window and 24 hours of issuance. Sign the canonical statement with the existing private owner key using RSA SHA-256. Keep that key and the evidence files private.
 3. Validate the receipt locally with `scripts/ci/evaluate-gitleaks-gate.py --expected-source <sha>` and the explicit policy, closure and public-key files. Set `GITLEAKS_SOLO_POLICY_JSON` and `GITLEAKS_SOLO_PUBLIC_KEY_PEM` as repository variables and `GITLEAKS_SOLO_CLOSURE_JSON` as a repository secret. Rerun the required checks for the bound SHA.

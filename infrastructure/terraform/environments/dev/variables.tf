@@ -181,6 +181,10 @@ variable "alb_access_log_bucket" {
   description = "Optional existing S3 bucket name for internal ALB access logs. Leave empty to disable."
   type        = string
   default     = ""
+  validation {
+    condition     = var.alb_access_log_bucket == "" || can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.alb_access_log_bucket))
+    error_message = "Use the name of a reviewed same-region S3 bucket."
+  }
 }
 
 variable "eks_operator_role_arn" {

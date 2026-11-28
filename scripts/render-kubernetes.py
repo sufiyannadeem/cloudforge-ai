@@ -144,6 +144,13 @@ def render(config):
             if network.version != 4 or not network.is_private or network.prefixlen == 0:
                 raise ValueError('ALB sources must be private IPv4 subnets')
             alb_sources.append({'ipBlock': {'cidr': str(network)}})
+    transport = config.get('frontend_transport')
+    if alb_sources:
+        if not isinstance(transport, dict) or set(transport) != {'tls_secret'}:
+            raise ValueError('ALB deployments require a reviewed frontend TLS secret')
+        checked(r'[a-z0-9][a-z0-9.-]*', transport['tls_secret'], 'frontend TLS secret')
+    elif transport is not None:
+        raise ValueError('Frontend ALB transport requires private ALB source subnets')
     networks = {}
     for key in ('database', 'kubernetes_api', 'aws_https'):
         networks[key] = []
@@ -374,7 +381,7 @@ def render(config):
             sources += [peer('aiops-service'), peer('prometheus', monitor_ns)]
         if name == 'aiops-service':
             sources += [peer('alertmanager', monitor_ns)]
-        policy(name + '-ingress', {'matchLabels': {'app': name}}, ingress=[{'from': sources, 'ports': [tcp(port)]}])
+        policy(name + '-ingress', {'matchLabels': {'app': name}}, ingress=[{'from': sources, 'ports': [tcp(30443 if name == 'frontend' and transport else port)]}])
         egress = []
         if name == 'frontend':
             egress += [{'to': [peer(service)], 'ports': [tcp(p)]} for service, p in PORTS.items() if service != name]
@@ -420,7 +427,36 @@ def render(config):
     for item in docs:
         if item['kind'] in {'SecretStore','ExternalSecret','ServiceAccount','ConfigMap','NetworkPolicy'}:
             item['metadata'].setdefault('annotations',{})['argocd.argoproj.io/sync-wave']='-10'
+    if transport:
+        configure_frontend_transport(docs, transport)
+    if config.get('workload_tls') is not None:
+        import runpy
+        docs = runpy.run_path(str(ROOT/'scripts/integrate-workload-tls.py'))['integrate'](docs, config['workload_tls'])
     return docs
+
+
+def configure_frontend_transport(docs,transport):
+    for item in docs:
+        if item['metadata']['name']!='frontend':continue
+        if item['kind']=='Service':
+            item['spec']['ports']=[{'name':'https','port':30443,'targetPort':30443,'protocol':'TCP'}]
+        if item['kind']=='Deployment':
+            pod=item['spec']['template']['spec'];app=pod['containers'][0]
+            app['lifecycle']['preStop']['exec']['command']=['/bin/sh','-c','sleep 10']
+            app['env']=[e for e in app['env'] if e['name']!='HOSTNAME']+[{'name':'HOSTNAME','value':'127.0.0.1'}]
+            pod['volumes'].append({'name':'frontend-tls','secret':{'secretName':transport['tls_secret'],'defaultMode':288}})
+            # Same immutable frontend image: no tenth release image or unaudited proxy download.
+            pod['containers'].append({'name':'frontend-tls','image':app['image'],'imagePullPolicy':'Always',
+                'command':['node','/app/tls-relay.mjs'],
+                'env':[{'name':'CLOUDFORGE_FRONTEND_POD_IP','valueFrom':{'fieldRef':{'fieldPath':'status.podIP'}}}],'ports':[{'name':'https','containerPort':30443}],
+                'securityContext':{'runAsNonRoot':True,'runAsUser':1001,'runAsGroup':1001,'readOnlyRootFilesystem':True,'allowPrivilegeEscalation':False,'capabilities':{'drop':['ALL']}},
+                'resources':{'requests':{'cpu':'50m','memory':'64Mi','ephemeral-storage':'1Mi'},'limits':{'cpu':'250m','memory':'128Mi','ephemeral-storage':'8Mi'}},
+                'volumeMounts':[{'name':'frontend-tls','mountPath':'/etc/cloudforge/frontend-tls','readOnly':True}],
+                'lifecycle':{'preStop':{'exec':{'command':['/bin/sh','-c','sleep 10']}}}})
+            for container in pod['containers']:
+                for name in ['startupProbe','readinessProbe','livenessProbe']:
+                    container[name]={'httpGet':{'scheme':'HTTPS','port':30443,'path':'/login'},'timeoutSeconds':3,'periodSeconds':5,'failureThreshold':60 if name=='startupProbe' else 3}
+
 
 
 if __name__ == '__main__':
