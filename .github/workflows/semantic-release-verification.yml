@@ -71,12 +71,12 @@ jobs:
           assert os.environ['PROFILE'] in {'hosted','dedicated'}
           assert os.environ['OPERATION'] in {'prepare','verify'}
           assert os.environ['OPERATION']!='prepare' or os.environ['PROFILE']=='hosted'
+          if os.environ['TAG'] and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,127}', os.environ['TAG']):
+              raise SystemExit('Invalid candidate release tag')
           if os.environ['OPERATION']=='verify' and os.environ['PROFILE']=='hosted':
               for key in ('PREPARATION_RUN', 'PREPARATION_ATTEMPT'):
                   if not re.fullmatch(r'[1-9][0-9]*', os.environ[key]):
                       raise SystemExit('Exact preparation run and attempt required')
-              if os.environ['TAG'] and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,127}', os.environ['TAG']):
-                  raise SystemExit('Invalid candidate release tag')
               if os.environ['PREPARATION_SOURCE'] and (not os.environ['TAG'] or not re.fullmatch(r'[a-f0-9]{40}', os.environ['PREPARATION_SOURCE'])):
                   raise SystemExit('An explicit preparation SHA requires a retained release asset')
           runner=['ubuntu-24.04'] if os.environ['PROFILE']=='hosted' else ['self-hosted','linux','x64','cloudforge-approved-rag']
@@ -111,6 +111,15 @@ jobs:
           RUN_ID: ${{ inputs.integration_run_id }}
           ATTEMPT: ${{ inputs.integration_run_attempt }}
         run: python3 scripts/ci/require-same-sha.py --kind integration --run-id "$RUN_ID" --attempt "$ATTEMPT"
+      - name: Download retained model/wheel archive for hash-verified reuse
+        if: inputs.semantic_release_tag != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.semantic_release_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/semantic-downloaded"
+          gh release download -R "$GITHUB_REPOSITORY" --pattern semantic-candidate.tar.gz --dir "$RUNNER_TEMP/semantic-downloaded" -- "$TAG"
       - name: Verify approval-bound bootstrap lock before CI-only installation
         run: |
           python3 - <<'PY'
@@ -123,10 +132,16 @@ jobs:
           "$RUNNER_TEMP/semantic-bootstrap/bin/python" -m pip install --only-binary=:all: --require-hashes -r ci/semantic-preparation.lock
       - name: Prepare pinned MiniLM, hash-locked wheels and synthetic embeddings (CI only)
         shell: bash
+        env:
+          TAG: ${{ inputs.semantic_release_tag }}
         run: |
           set -euo pipefail
           cpu=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
-          taskset -c "$cpu" "$RUNNER_TEMP/semantic-bootstrap/bin/python" scripts/ci/prepare-semantic-artifacts.py --output "$RUNNER_TEMP/semantic-prepared"
+          extra=()
+          if [ -n "$TAG" ]; then
+            extra=(--reuse-archive "$RUNNER_TEMP/semantic-downloaded/semantic-candidate.tar.gz")
+          fi
+          taskset -c "$cpu" "$RUNNER_TEMP/semantic-bootstrap/bin/python" scripts/ci/prepare-semantic-artifacts.py --output "$RUNNER_TEMP/semantic-prepared" "${extra[@]}"
       - name: Retain candidate only for independent review; no release publication
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
