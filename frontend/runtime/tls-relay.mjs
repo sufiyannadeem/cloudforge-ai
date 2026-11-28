@@ -3,7 +3,7 @@
 import https from 'node:https';
 import http from 'node:http';
 import tls from 'node:tls';
-import { isIPv4 } from 'node:net';
+import { createConnection, isIPv4 } from 'node:net';
 import { X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Transform } from 'node:stream';
@@ -29,14 +29,12 @@ export function keypair(directory) {
   return { cert, key, minVersion: 'TLSv1.2' };
 }
 function loopbackTarget(requestTarget, port) {
-  if (!requestTarget?.startsWith('/') || /^\/[\/\\]|[\\#]/.test(requestTarget)) return null;
-  const origin = new URL('http://127.0.0.1');
-  origin.port = String(port);
-  const destination = new URL(requestTarget, origin);
-  if (destination.hostname !== '127.0.0.1' || destination.origin !== origin.origin) return null;
-  origin.pathname = destination.pathname;
-  origin.search = destination.search;
-  return origin;
+  if (!requestTarget?.startsWith('/') || requestTarget.startsWith('//')
+      || requestTarget.includes('\\') || requestTarget.includes('#')) return null;
+  const destination = new URL(requestTarget, `http://127.0.0.1:${port}`);
+  if (destination.protocol !== 'http:' || destination.hostname !== '127.0.0.1'
+      || destination.port !== String(port) || destination.username || destination.password) return null;
+  return destination;
 }
 export function relay(credentials, { upstreamPort = 3000, deadline = 45000 } = {}) {
   const server = https.createServer({ ...credentials, minVersion: 'TLSv1.2', handshakeTimeout: 5000, maxHeaderSize: 16384 }, (req, res) => {
@@ -46,7 +44,8 @@ export function relay(credentials, { upstreamPort = 3000, deadline = 45000 } = {
       res.writeHead(400, { 'content-type': 'text/plain' }); res.end('Invalid request'); return;
     }
     const input = bounded(2 * 1024 * 1024), output = bounded(16 * 1024 * 1024);
-    const upstream = http.request(target, { method: req.method, headers: headers(req.headers), agent: false });
+    const upstream = http.request(target, { method: req.method, headers: headers(req.headers),
+      createConnection: () => createConnection({ host: '127.0.0.1', port: upstreamPort }) });
     let ended = false;
     const timer = setTimeout(() => fail(504), deadline);
     function fail(status = 502) {
