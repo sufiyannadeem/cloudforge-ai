@@ -6,7 +6,9 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import os
 import re
+import runpy
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -167,6 +169,13 @@ def scaffold(tf_outputs, images_manifest, env='dev', account_id=None, region=Non
     return config
 
 
+_RW = runpy.run_path(str(Path(__file__).resolve().parent / 'review_workspace.py'))
+
+
+def _load(path):
+    return json.loads(_RW['read_review_bytes'](path))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--terraform-outputs', required=True, type=Path,
@@ -184,8 +193,8 @@ def main():
 
     args = parser.parse_args()
 
-    tf_data = json.loads(args.terraform_outputs.read_text())
-    img_data = json.loads(args.images.read_text())
+    tf_data = _load(args.terraform_outputs)
+    img_data = _load(args.images)
 
     config = scaffold(
         tf_outputs=tf_data,
@@ -195,13 +204,15 @@ def main():
         region=args.region,
         state_bucket=args.state_bucket,
         image_pull_secret=args.image_pull_secret,
-        bindings=json.loads(args.bindings.read_text()),
+        bindings=_load(args.bindings),
     )
 
     print('REVIEW REQUIRED: metadata validation does not prove target existence; verify release signatures and run the Free-plan preflight before deployment.', file=sys.stderr)
     formatted = json.dumps(config, indent=2) + '\n'
     if args.output:
-        args.output.write_text(formatted)
+        fd = _RW['open_review_descriptor'](args.output, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            stream.write(formatted)
         print(f'Wrote validated deployment inputs to {args.output}')
     else:
         print(formatted, end='')

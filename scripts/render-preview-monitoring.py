@@ -11,6 +11,7 @@ import yaml
 ROOT=Path(__file__).resolve().parents[1]
 BUDGET=ROOT/'deploy/preview/monitoring-budget.json'
 PORTS={'prometheus':9090,'grafana':3000,'alertmanager':9093,'kube-state-metrics':8080}
+PRIVATE_TMP='/var/run/cloudforge-tmp'  # per-pod emptyDir, not a shared world-writable directory
 
 def name(value):
     if not isinstance(value,str) or len(value)>63 or not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]*[a-z0-9])?',value):
@@ -87,13 +88,13 @@ def render(config):
                  {'name':'ca','configMap':{'name':ca}}, {'name':'web','configMap':{'name':'monitoring-web'}},
                  {'name':'tmp','emptyDir':{'sizeLimit':'128Mi'}}]
         mounts=[{'name':key,'mountPath':path,'readOnly':True} for key,path in [('tls','/etc/cloudforge/tls'),('ca','/etc/cloudforge/ca'),('web','/etc/cloudforge/web')]]
-        mounts.append({'name':'tmp','mountPath':'/tmp'})
+        mounts.append({'name':'tmp','mountPath':PRIVATE_TMP})
         def config_mount(key,path):
             volumes.append({'name':key,'configMap':{'name':key}});mounts.append({'name':key,'mountPath':path,'readOnly':True})
         container={'name':n,'image':b['immutable_image'],'imagePullPolicy':'Always','resources':copy.deepcopy(b['resources']),
                    'ports':[{'name':'https','containerPort':port}], 'volumeMounts':mounts,
                    'securityContext':{'runAsNonRoot':True,'runAsUser':uid,'allowPrivilegeEscalation':False,'readOnlyRootFilesystem':True,'capabilities':{'drop':['ALL']}},
-                   'env':[{'name':'AWS_EC2_METADATA_DISABLED','value':'true'}]}
+                   'env':[{'name':'AWS_EC2_METADATA_DISABLED','value':'true'},{'name':'TMPDIR','value':PRIVATE_TMP}]}
         container['resources']['requests']['ephemeral-storage']='128Mi'
         container['resources']['limits']={'memory':{'prometheus':'1Gi','grafana':'512Mi','alertmanager':'256Mi','kube-state-metrics':'256Mi'}[n],'ephemeral-storage':'256Mi'}
         if b['storage_gi']:
@@ -117,7 +118,7 @@ def render(config):
             config_mount('preview-grafana-dashboard-provider','/etc/grafana/provisioning/dashboards')
             config_mount('preview-grafana-dashboards','/etc/cloudforge/dashboards')
             env={'GF_SERVER_PROTOCOL':'https','GF_SERVER_HTTP_PORT':'3000','GF_SERVER_MIN_TLS_VERSION':'TLS1.2','GF_SERVER_CERTS_WATCH_INTERVAL':'1m','GF_SERVER_CERT_FILE':'/etc/cloudforge/tls/tls.crt','GF_SERVER_CERT_KEY':'/etc/cloudforge/tls/tls.key',
-                 'GF_PATHS_DATA':'/var/lib/monitoring','GF_PATHS_LOGS':'/tmp','GF_PATHS_PLUGINS':'/var/lib/monitoring/plugins',
+                 'GF_PATHS_DATA':'/var/lib/monitoring','GF_PATHS_LOGS':PRIVATE_TMP,'GF_PATHS_PLUGINS':'/var/lib/monitoring/plugins',
                  'GF_AUTH_ANONYMOUS_ENABLED':'false','GF_USERS_ALLOW_SIGN_UP':'false','GF_SECURITY_COOKIE_SECURE':'true',
                  'GF_ANALYTICS_REPORTING_ENABLED':'false','GF_ANALYTICS_CHECK_FOR_UPDATES':'false','GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES':'false',
                  'SSL_CERT_FILE':'/etc/cloudforge/ca/ca.crt'}

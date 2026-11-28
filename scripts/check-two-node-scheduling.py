@@ -5,6 +5,10 @@ Not a Kubernetes scheduler, runtime benchmark, or proof of live node allocatable
 import argparse
 import json
 from pathlib import Path
+import runpy
+_RW=runpy.run_path(str(Path(__file__).resolve().parent/'review_workspace.py'))
+_load=lambda p: json.loads(_RW['read_review_bytes'](p))
+
 
 
 def placement(groups, node):
@@ -60,6 +64,6 @@ def evaluate(profile):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--profile',type=Path,required=True);a=p.parse_args()
-    try:result=evaluate(json.loads(a.profile.read_text()))
+    try:result=evaluate(_load(a.profile))
     except (OSError,KeyError,ValueError,TypeError):p.exit(2,'NO-GO: invalid scheduling profile\n')
     print(json.dumps(result,indent=2));raise SystemExit(2)

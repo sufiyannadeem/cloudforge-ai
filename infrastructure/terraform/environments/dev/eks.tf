@@ -262,7 +262,7 @@ resource "aws_autoscaling_group_tag" "discovery" {
 
 resource "aws_cloudwatch_log_group" "eks" {
   name              = "/aws/eks/${local.name_prefix}-eks/cluster"
-  retention_in_days = 7
+  retention_in_days = 14
   tags              = local.common_tags
 }
 
@@ -301,6 +301,12 @@ resource "aws_launch_template" "nodes" {
   metadata_options {
     http_tokens                 = "required"
     http_put_response_hop_limit = 1
+  }
+  # Nodes live in private subnets; never assign a public address to them.
+  network_interfaces {
+    associate_public_ip_address = false
+    delete_on_termination       = true
+    device_index                = 0
   }
   block_device_mappings {
     device_name = "/dev/xvda"

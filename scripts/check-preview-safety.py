@@ -5,6 +5,10 @@ import importlib.util
 import json
 from decimal import Decimal
 from pathlib import Path
+import runpy
+_RW=runpy.run_path(str(Path(__file__).resolve().parent/'review_workspace.py'))
+_load=lambda p: json.loads(_RW['read_review_bytes'](p))
+
 ROOT=Path(__file__).resolve().parents[1]
 def load(file):return json.loads((ROOT/file).read_text())
 def evaluate(catalog=None,evidence=None,now=None):
@@ -46,6 +50,6 @@ def evaluate(catalog=None,evidence=None,now=None):
         'credit_reserve_usd':'29.00','spend_cap_usd':'105.00','stop_controls':'Retain $85 accrued/forecast or $49.89 remaining credits; cleanup8 + posting-lag12. Stop earlier than five days if triggered.'}
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--catalog',type=Path,required=True);p.add_argument('--evidence',type=Path,required=True);a=p.parse_args()
-    try:result=evaluate(json.loads(a.catalog.read_text()),json.loads(a.evidence.read_text()))
+    try:result=evaluate(_load(a.catalog),_load(a.evidence))
     except (OSError,KeyError,ValueError,TypeError,AssertionError):p.exit(2,'NO-GO: missing, invalid or stale external inputs\n')
     print(json.dumps(result,indent=2));raise SystemExit(2)

@@ -192,7 +192,7 @@ resource "aws_apigatewayv2_api" "main" {
 # -----------------------------------------------------------------------------
 resource "aws_cloudwatch_log_group" "api_gateway" {
   name              = "/aws/apigateway/${local.name_prefix}"
-  retention_in_days = 7
+  retention_in_days = 14
 
   tags = local.common_tags
 }
