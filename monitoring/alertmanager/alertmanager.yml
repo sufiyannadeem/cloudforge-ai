@@ -19,12 +19,17 @@ route:
 receivers:
   - name: email-and-aiops
     email_configs:
-      - to: "sufiyanmohammed098@gmail.com"
+      - to: "${ALERTMANAGER_SMTP_USER}"
         send_resolved: true
 
     webhook_configs:
-      - url: "http://aiops-service:8090/api/v1/alerts"
+      - url: "https://aiops-service:8090/api/v1/alerts"
         http_config:
+          follow_redirects: false
+          tls_config:
+            ca_file: /etc/cloudforge/aiops-ca.crt
+            server_name: aiops-service
+            min_version: TLS12
           authorization:
             credentials_file: /run/secrets/cloudforge_alertmanager_key
         send_resolved: true

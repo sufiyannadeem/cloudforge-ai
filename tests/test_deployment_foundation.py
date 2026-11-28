@@ -344,6 +344,7 @@ def test_scaffold_deployment_inputs_generates_valid_config(tmp_path, config):
     }
 
     bindings = {k: copy.deepcopy(config[k]) for k in ('roles', 'provisioner_role_arn', 'state_bucket', 'secrets', 'egress_cidrs')}
+    bindings['frontend_transport'] = {'tls_secret':'fixture-frontend-tls'}
     for entry in bindings['secrets'].values():
         entry['arn'] = entry['arn'].replace('eu-west-1', 'us-east-1')
     config = scaffolder.scaffold(
@@ -395,11 +396,18 @@ def test_scaffold_deployment_inputs_generates_valid_config(tmp_path, config):
 def test_alb_data_plane_uses_subnets_instead_of_controller_pods(config):
     config['public_origin'] = 'https://fixture.execute-api.eu-west-1.amazonaws.com'
     config['alb_subnet_cidrs'] = ['10.40.10.0/24', '10.40.20.0/24']
+    with pytest.raises(ValueError, match='TLS secret'):
+        renderer.render(config)
+    config['frontend_transport'] = {'tls_secret':'fixture-frontend-tls'}
     docs = renderer.render(config)
     policy = next(d for d in docs if d['kind'] == 'NetworkPolicy' and d['metadata']['name'] == 'frontend-ingress')
     assert policy['spec']['ingress'] == [{'from': [
         {'ipBlock': {'cidr': '10.40.10.0/24'}}, {'ipBlock': {'cidr': '10.40.20.0/24'}}],
-        'ports': [renderer.tcp(3000)]}]
+        'ports': [renderer.tcp(30443)]}]
+    deployment = next(d for d in docs if d['kind']=='Deployment' and d['metadata']['name']=='frontend')
+    containers = deployment['spec']['template']['spec']['containers']
+    assert containers[-1]['image'] == containers[0]['image']
+    assert containers[-1]['ports'] == [{'name':'https','containerPort':30443}]
     config['alb_subnet_cidrs'] = ['0.0.0.0/0']
     with pytest.raises(ValueError):
         renderer.render(config)

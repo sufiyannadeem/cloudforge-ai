@@ -16,10 +16,10 @@ safety=module('safety','check-preview-safety.py')
 def config():
     c=json.loads((ROOT/'deploy/preview/monitoring-bindings.template.json').read_text())
     c.update(storage_class='fixture-encrypted-ebs',ca_configmap='fixture-ca',api_server_cidrs=['10.40.10.5/32'],
-             grafana_admin_secret='fixture-grafana-admin',alertmanager_identity_secret='fixture-alert-identity')
+             grafana_admin_secret='fixture-grafana-admin',alertmanager_identity_secret='fixture-alert-identity',alertmanager_webhook_tls_secret='fixture-alert-client')
     c['tls_secrets']={n:'fixture-'+n+'-tls' for n in monitor.PORTS}
     c['preseeded_secret_keys']={n:['tls.crt','tls.key'] for n in c['tls_secrets'].values()}
-    c['preseeded_secret_keys'].update({'fixture-grafana-admin':['admin-user','admin-password'],'fixture-alert-identity':['CLOUDFORGE_ALERTMANAGER_KEY']})
+    c['preseeded_secret_keys'].update({'fixture-grafana-admin':['admin-user','admin-password'],'fixture-alert-identity':['CLOUDFORGE_ALERTMANAGER_KEY'],'fixture-alert-client':['ca.crt','tls.crt','tls.key']})
     return c
 
 def test_unbound_and_insecure_inputs_rejected(config):
@@ -60,7 +60,11 @@ def test_tls_verified_scrapes_alerts_and_replica_discovery(config):
     assert headless['spec']['clusterIP']=='None' and headless['metadata']['namespace']=='cloudforge'
     assert all(d['spec'].get('type','ClusterIP')=='ClusterIP' for d in docs if d['kind']=='Service')
     alerts=yaml.safe_load(cms['preview-alertmanager']['alertmanager.yml'])
-    assert alerts['receivers'][0]['webhook_configs'][0]['http_config']['authorization']['credentials_file'].endswith('CLOUDFORGE_ALERTMANAGER_KEY')
+    webhook=alerts['receivers'][0]['webhook_configs'][0]
+    assert webhook['url']=='https://aiops-service.cloudforge.svc.cluster.local:8443/api/v1/alerts'
+    assert webhook['http_config']['tls_config']['server_name']=='aiops-service.cloudforge.svc.cluster.local'
+    assert webhook['http_config']['follow_redirects'] is False
+    assert webhook['http_config']['authorization']['credentials_file'].endswith('CLOUDFORGE_ALERTMANAGER_KEY')
     assert not any('drift' in k for k in cms['preview-monitoring-rules'])
 
 def test_network_and_rbac_scopes_match_existing_application_paths(config):

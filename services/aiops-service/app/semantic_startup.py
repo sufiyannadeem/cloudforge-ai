@@ -44,7 +44,12 @@ def serve():
     import uvicorn
     maximum=int(os.getenv('CLOUDFORGE_HTTP_MAX_CONCURRENCY','16'))
     if not 1<=maximum<=16:raise ValueError('Invalid HTTP concurrency bound')
+    cert = os.getenv('UVICORN_SSL_CERTFILE')
+    key = os.getenv('UVICORN_SSL_KEYFILE')
+    if bool(cert) != bool(key):
+        raise ValueError('Semantic TLS requires both certificate and private key')
     server = uvicorn.Server(uvicorn.Config('app.main:app', limit_concurrency=maximum,
+                                         ssl_certfile=cert, ssl_keyfile=key,
                                          timeout_keep_alive=5, timeout_graceful_shutdown=20))
     with ExitStack() as stack:
         listeners = [stack.enter_context(socket.create_server((host, 8090)))

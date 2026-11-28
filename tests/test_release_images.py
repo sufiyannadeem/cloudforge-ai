@@ -95,7 +95,8 @@ def test_workflow_scan_publish_approval_and_exact_image_handoff():
     data=yaml.safe_load((ROOT/'.github/workflows/release-images.yml').read_text())
     build=data['jobs']['build-scan'];publish=data['jobs']['publish']
     assert len(build['strategy']['matrix']['include'])==9
-    assert publish['needs']==['build-scan'] and publish['environment']=='release'
+    assert publish['needs']==['build-scan']
+    assert publish['environment']=="${{ inputs.publication_profile == 'portfolio' && 'release-portfolio' || 'release' }}"
     assert "refs/heads/main" in publish['if']
     triggers=data.get('on',data.get(True))
     assert set(triggers)=={'workflow_dispatch'}
@@ -123,6 +124,43 @@ def test_release_requires_independent_reviewers():
                   [dict(environment['protection_rules'][0],reviewers=[{'type':'User','reviewer':{'id':True}}])]]:
         bad=copy.deepcopy(environment);bad['protection_rules']=rules
         with pytest.raises(ValueError):m.verify_release_environment(bad)
+
+
+def test_portfolio_policy_requires_owner_signature_and_expiry(monkeypatch, tmp_path):
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).strip()
+    repo, revision = 'sufiyannadeem/cloudforge-ai', 'a'*40
+    statement = {'repository':repo,'revision':revision,'owner_id':'1234',
+                 'scope':'synthetic-portfolio-only','independent_review':False,
+                 'customer_data':False,'external_ai':False,'issued_at':100,'expires_at':200,
+                 'run_id':'42','run_attempt':'1'}
+    payload = json.dumps(statement, sort_keys=True, separators=(',', ':')).encode()
+    envelope = {'statement':statement,'signature':key.sign(payload,padding.PKCS1v15(),hashes.SHA256()).hex()}
+    for name,value in {'GITHUB_REPOSITORY_OWNER_ID':'1234','GITHUB_ACTOR_ID':'1234','GITHUB_ACTOR':'sufiyannadeem',
+                       'GITHUB_TRIGGERING_ACTOR':'sufiyannadeem','GITHUB_RUN_ID':'42','GITHUB_RUN_ATTEMPT':'1',
+                       'PORTFOLIO_PUBLICATION_PUBLIC_KEY':pem.decode(),
+                       'PORTFOLIO_PUBLICATION_KEY_SHA256':hashlib.sha256(pem).hexdigest(),
+                       'PORTFOLIO_PUBLICATION_APPROVAL':json.dumps(envelope)}.items():
+        monkeypatch.setenv(name,value)
+    m.verify_portfolio_approval(revision,repo,now=150)
+    for source,now in [('b'*40,150),(revision,200)]:
+        with pytest.raises(ValueError): m.verify_portfolio_approval(source,repo,now=now)
+    for name in ('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT'):
+        with monkeypatch.context() as replay:
+            replay.setenv(name, '99')
+            with pytest.raises(ValueError): m.verify_portfolio_approval(revision,repo,now=150)
+    monkeypatch.setenv('GITHUB_TRIGGERING_ACTOR','another-actor')
+    with pytest.raises(ValueError): m.verify_portfolio_approval(revision,repo,now=150)
+
+
+def test_portfolio_manifest_is_not_accepted_by_enterprise_selector():
+    manifest = release_fixture()
+    manifest['publication'] = {'scope':'synthetic-portfolio-only','independent_review':False,'approval_sha256':'a'*64}
+    assert m.select_images({},manifest,portfolio=True)['images']
+    with pytest.raises(ValueError, match='ineligible'):
+        m.select_images({},manifest)
 
 
 @pytest.mark.parametrize('value', [True, None, 0, 1, '', 'false', 'true', [], {}])
@@ -489,3 +527,30 @@ def test_trivy_artifact_preserves_findings_without_credential_text():
     assert result['Results'][0]['Secrets']==[{'RuleID':'test-rule','Severity':'HIGH'}]
     assert result['Results'][0]['Vulnerabilities'][0]['VulnerabilityID']=='CVE-example'
     assert 'fixture-sensitive-value' not in json.dumps(result)
+
+
+def test_saved_layer_inspection_detects_secret_removed_in_later_layer(tmp_path):
+    import io
+    import runpy
+    import tarfile
+
+    scanner = runpy.run_path(str(ROOT/'scripts/check-image-credential-layers.py'))
+
+    def add(archive, name, data):
+        member = tarfile.TarInfo(name)
+        member.size = len(data)
+        archive.addfile(member, io.BytesIO(data))
+
+    def layer(name, value):
+        output = io.BytesIO()
+        with tarfile.open(fileobj=output, mode='w') as archive:
+            add(archive, name, value)
+        return output.getvalue()
+
+    archive = tmp_path/'image.tar'
+    with tarfile.open(archive, 'w') as image:
+        add(image, 'manifest.json', b'[{"Config":"config.json","Layers":["first.tar","second.tar"]}]')
+        add(image, 'config.json', b'{"config":{"Env":["PORT=8080"]}}')
+        add(image, 'first.tar', layer('app/.env', b'fixture'))
+        add(image, 'second.tar', layer('app/.wh..env', b''))
+    assert scanner['scan'](archive, m.image_config_sha256) == {'layers_checked':2,'credential_findings':1}

@@ -15,4 +15,4 @@ spec:
   targetType: ip
   serviceRef:
     name: frontend
-    port: 3000
+    port: 30443

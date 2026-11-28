@@ -10,6 +10,13 @@ immutable PostgreSQL registry reference for `POSTGRES_IMAGE` once available.
 Final production rendering and connectivity require these inputs. Local DSNs,
 CI database images, and retired release digests are unsuitable.
 
+Batch 12 also needs a read-only AIOps server certificate and key with the
+`aiops-service` DNS SAN, plus its trusted CA. Provide their paths as
+`AIOPS_TLS_CERT_FILE`, `AIOPS_TLS_KEY_FILE`, and `AIOPS_TLS_CA_FILE` for
+Compose. The Kubernetes preview requires the existing workload TLS runtime
+and a separate Alertmanager client certificate for
+`alertmanager.monitoring.svc.cluster.local`.
+
 Production runtime now requires `cf_project`, `cf_infrastructure`, `cf_deployment`,
 `cf_aiops`, `cf_finops_project`, `cf_finops_audit` and the scheduled worker
 `cf_drift` respectively, and verified

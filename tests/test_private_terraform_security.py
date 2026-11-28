@@ -48,7 +48,12 @@ def test_private_transport_exception_requires_the_guarded_topology():
     assert re.search(r'connection_type\s*=\s*"VPC_LINK"', api)
     alb_sg = resource(api,'aws_security_group','internal_alb')
     assert 'security_groups = [aws_security_group.vpc_link.id]' in alb_sg
-    assert 'cidr_blocks = module.vpc.private_subnets_cidr_blocks' in alb_sg
+    assert 'security_groups = [aws_eks_cluster.main.vpc_config[0].cluster_security_group_id]' in alb_sg
+    assert re.search(r'from_port\s*=\s*30443', alb_sg)
+    backend = resource(api, 'aws_lb_target_group', 'frontend')
+    assert re.search(r'port\s*=\s*30443', backend)
+    assert len(re.findall(r'protocol\s*=\s*"HTTPS"', backend)) == 2
+    assert 'target_type = "ip"' in backend
     assert '0.0.0.0/0' not in alb_sg and '::/0' not in alb_sg
     assert api.count('#trivy:ignore:AVD-AWS-0054:exp:2026-12-22') == 1
     assert not re.search(r'^\s*(?:AVD-)?AWS-00(?:40|41|52|54)\s*$', (ROOT/'.trivyignore').read_text(), re.M)

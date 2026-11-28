@@ -72,3 +72,23 @@ def test_production_compose_enforces_production_and_dedicated_principals():
         db_url = env.get("DATABASE_URL", "")
         assert principal in db_url, f"{svc_name} must require dedicated principal {principal} in prod compose"
         assert "verify-full" in db_url, f"{svc_name} must require verify-full in prod compose"
+
+
+def test_alertmanager_webhook_and_aiops_health_require_trusted_tls():
+    from pathlib import Path
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    template = yaml.safe_load((root/'monitoring/alertmanager/alertmanager.yml').read_text())
+    webhook = template['receivers'][0]['webhook_configs'][0]
+    assert webhook['url'] == 'https://aiops-service:8090/api/v1/alerts'
+    assert webhook['http_config']['tls_config']['server_name'] == 'aiops-service'
+    assert webhook['http_config']['follow_redirects'] is False
+    for name in ('docker-compose.yml','docker-compose.prod.yml'):
+        services = yaml.safe_load((root/name).read_text())['services']
+        aiops = services['aiops-service']
+        assert aiops['environment']['UVICORN_SSL_CERTFILE'] == '/etc/cloudforge/aiops-tls.crt'
+        assert aiops['environment']['UVICORN_SSL_KEYFILE'] == '/etc/cloudforge/aiops-tls.key'
+        assert 'ssl.create_default_context' in aiops['healthcheck']['test'][-1]
+        assert services['frontend']['environment']['AIOPS_SERVICE_URL'] == 'https://aiops-service:8090'
+        assert any('/etc/cloudforge/aiops-ca.crt:ro' in mount for mount in services['alertmanager']['volumes'])

@@ -6,6 +6,11 @@ on:
         description: Publish scanned and signed images (explicit maintainer opt-in)
         type: boolean
         default: false
+      publication_profile:
+        description: Enterprise independent review or owner-attested synthetic portfolio
+        type: choice
+        options: [enterprise, portfolio]
+        default: enterprise
       semantic_verification_run_id:
         description: Successful semantic-release-verification run ID for this exact source SHA
         type: string
@@ -218,6 +223,7 @@ jobs:
         run: |
           mkdir artifact
           docker save "cloudforge-${SERVICE}:release" --output artifact/image.tar
+          python3 scripts/check-image-credential-layers.py artifact/image.tar > credential-layers.json
           mv sbom.json artifact/sbom.json
           mv scan.json artifact/scan.json
           if [ "$SERVICE" = aiops-rag ]; then cp semantic/release-binding.json artifact/semantic.json; fi
@@ -234,7 +240,16 @@ jobs:
           sbom_checksum=hashlib.sha256(Path('artifact/sbom.json').read_bytes()).hexdigest()
           Path('artifact/metadata.json').write_text(json.dumps({'service':os.environ['SERVICE'],'revision':os.environ['GITHUB_SHA'],'local_image':image,'image_id':image_id,'config_sha256':config_sha256,'layers':layers,'archive_sha256':checksum,'sbom_sha256':sbom_checksum,'scan_sha256':hashlib.sha256(Path('artifact/scan.json').read_bytes()).hexdigest(),'semantic_sha256':hashlib.sha256(Path('artifact/semantic.json').read_bytes()).hexdigest() if os.environ['SERVICE']=='aiops-rag' else None}))
           PYMETA
+      - name: Retain credential layer inspection counts
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: credential-layers-${{ matrix.name }}-${{ github.run_attempt }}
+          path: credential-layers.json
+          retention-days: 3
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: inputs.publish
         with:
           name: image-${{ matrix.name }}
           path: artifact/
@@ -244,7 +259,11 @@ jobs:
     timeout-minutes: 45
     if: inputs.publish && github.ref == 'refs/heads/main'
     needs: [build-scan]
-    environment: release
+    environment: ${{ inputs.publication_profile == 'portfolio' && 'release-portfolio' || 'release' }}
+    env:
+      RELEASE_PUBLICATION_PROFILE: ${{ inputs.publication_profile }}
+      PORTFOLIO_PUBLICATION_PUBLIC_KEY: ${{ vars.PORTFOLIO_PUBLICATION_PUBLIC_KEY }}
+      PORTFOLIO_PUBLICATION_KEY_SHA256: ${{ vars.PORTFOLIO_PUBLICATION_KEY_SHA256 }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -259,16 +278,26 @@ jobs:
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
           cosign-release: v3.1.4
-      - name: Verify independent publication review policy, download artifacts and authenticate registry
+      - name: Verify publication review policy, download artifacts and authenticate registry
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          PORTFOLIO_PUBLICATION_APPROVAL: ${{ secrets.PORTFOLIO_PUBLICATION_APPROVAL }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/environments/release" > release-environment.json
+          environment=release
+          if [[ "$RELEASE_PUBLICATION_PROFILE" == portfolio ]]; then environment=release-portfolio; fi
+          gh api "repos/$GITHUB_REPOSITORY/environments/$environment" > release-environment.json
           python3 - <<'PYPOLICY'
-          import json,runpy
-          runpy.run_path('scripts/release-images.py')['verify_release_environment'](json.load(open('release-environment.json')))
+          import json,os,runpy
+          release=runpy.run_path('scripts/release-images.py')
+          profile=os.environ['RELEASE_PUBLICATION_PROFILE']
+          if profile not in {'enterprise','portfolio'}:
+              raise SystemExit('Unknown publication profile')
+          if profile=='portfolio':
+              release['verify_portfolio_approval'](os.environ['GITHUB_SHA'],os.environ['GITHUB_REPOSITORY'].lower())
+              release['verify_portfolio_branch'](os.environ['GITHUB_REPOSITORY'].lower())
+          release['verify_release_environment'](json.load(open('release-environment.json')),portfolio=profile=='portfolio')
           PYPOLICY
           gh run download "$GITHUB_RUN_ID" --pattern 'image-*' --dir artifacts
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
@@ -278,10 +307,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SEMANTIC_CANDIDATE_SHA256: ${{ vars.SEMANTIC_CANDIDATE_SHA256 }}
           SEMANTIC_PREPARATION_SHA: ${{ inputs.semantic_preparation_sha }}
+          PORTFOLIO_PUBLICATION_APPROVAL: ${{ secrets.PORTFOLIO_PUBLICATION_APPROVAL }}
         run: python3 scripts/release-images.py --publish --artifacts artifacts --revision "$GITHUB_SHA" --output images.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: immutable-release-images
+          name: ${{ inputs.publication_profile == 'portfolio' && 'immutable-portfolio-images' || 'immutable-release-images' }}
           path: |
             images.json
             artifacts/release-contract.json

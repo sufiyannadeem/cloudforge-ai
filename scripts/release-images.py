@@ -104,13 +104,13 @@ def validate_semantic_binding(binding, revision=None, expected_candidate=None):
         raise ValueError('Semantic acquisition contract mismatch')
 
 
-def verify_manifest(manifest, repository, revision, run_id, run_attempt):
+def verify_manifest(manifest, repository, revision, run_id, run_attempt, *, portfolio=False):
     """Verify registry signatures, then only inspect cryptographically verified claims.
 
     Expected repository/revision/run come from operator policy, never the manifest.
     No offline/insecure/log-skipping flags are permitted on this production path.
     """
-    select_images({}, manifest)
+    select_images({}, manifest, portfolio=portfolio)
     if (manifest['revision'] != revision or manifest.get('run_id') != run_id
             or manifest.get('run_attempt') != run_attempt or set(manifest.get('provenance', {})) != SERVICES):
         raise ValueError('Release invocation mismatch')
@@ -200,16 +200,20 @@ def verify_contract(contract, bundle, expected_sha256, repository, revision):
     return manifest
 
 
-def verify_release_environment(environment):
+def verify_release_environment(environment, *, portfolio=False):
     """Require independent review configuration; this is not a deployment approval."""
     if environment.get('can_admins_bypass') is not False:
         raise ValueError('Release environment must explicitly disable administrator bypass')
     policy = environment.get('deployment_branch_policy') or {}
     reviews = [rule for rule in environment.get('protection_rules', [])
                if rule.get('type') == 'required_reviewers']
-    if (environment.get('name') != 'release' or policy.get('protected_branches') is not True
+    if (environment.get('name') != ('release-portfolio' if portfolio else 'release') or policy.get('protected_branches') is not True
             or policy.get('custom_branch_policies') is not False):
         raise ValueError('Release requires a protected-branches-only environment')
+    if portfolio:
+        if reviews:
+            raise ValueError('Portfolio approval must use the signed owner receipt')
+        return
     if len(reviews) != 1 or reviews[0].get('prevent_self_review') is not True:
         raise ValueError('Independent required reviewers and prevention of self-review required')
     reviewers = reviews[0].get('reviewers')
@@ -267,7 +271,13 @@ def artifacts(root, revision):
     return result
 
 
-def select_images(config, manifest):
+def select_images(config, manifest, *, portfolio=False):
+    if 'publication' in manifest:
+        approval = manifest['publication']
+        if (not portfolio or set(approval) != {'scope', 'independent_review', 'approval_sha256'}
+                or approval['scope'] != 'synthetic-portfolio-only' or approval['independent_review'] is not False
+                or not re.fullmatch(r'[0-9a-f]{64}', approval['approval_sha256'])):
+            raise ValueError('Portfolio contract is ineligible for enterprise image selection')
     if set(manifest['images']) != SERVICES or not re.fullmatch(r'[0-9a-f]{40}',manifest['revision']):
         raise ValueError('Incomplete release image manifest')
     if any(not isinstance(value,str) or not DIGEST.fullmatch(value) for value in manifest['images'].values()):
@@ -407,6 +417,54 @@ def verify_release_gates(root, revision, repository=None, run_id=None, run_attem
                 raise ValueError('Mandatory runtime tests failed, were skipped, or are too few')
 
 
+def verify_portfolio_approval(revision, repository, *, now=None):
+    """Verify an owner-signed, narrowly scoped approval before any registry write."""
+    import time
+    now = int(time.time()) if now is None else now
+    owner = os.environ.get('GITHUB_REPOSITORY_OWNER_ID')
+    if (repository != 'sufiyannadeem/cloudforge-ai' or not owner or not owner.isdecimal()
+            or os.environ.get('GITHUB_ACTOR_ID') != owner
+            or os.environ.get('GITHUB_ACTOR') != repository.split('/')[0]
+            or os.environ.get('GITHUB_TRIGGERING_ACTOR') != os.environ.get('GITHUB_ACTOR')):
+        raise ValueError('Portfolio publication requires the repository owner')
+    envelope = json.loads(os.environ['PORTFOLIO_PUBLICATION_APPROVAL'])
+    statement = envelope['statement']
+    run_id = os.environ.get('GITHUB_RUN_ID', '')
+    run_attempt = os.environ.get('GITHUB_RUN_ATTEMPT', '')
+    if not all(re.fullmatch(r'[1-9][0-9]*', value) for value in (run_id, run_attempt)):
+        raise ValueError('Exact portfolio workflow run and attempt required')
+    expected = {'repository':repository, 'revision':revision, 'owner_id':owner,
+                'run_id':run_id, 'run_attempt':run_attempt,
+                'scope':'synthetic-portfolio-only', 'independent_review':False,
+                'customer_data':False, 'external_ai':False}
+    issued, expires = statement['issued_at'], statement['expires_at']
+    if (set(statement) != set(expected) | {'issued_at','expires_at'}
+            or any(statement[k] != v for k,v in expected.items())
+            or any(statement[k] is not False for k in ('independent_review','customer_data','external_ai'))
+            or type(issued) is not int or type(expires) is not int
+            or not issued <= now < expires <= issued + 3600):
+        raise ValueError('Invalid, expired or out-of-scope portfolio approval')
+    key = os.environ['PORTFOLIO_PUBLICATION_PUBLIC_KEY'].strip().encode()
+    pin = os.environ['PORTFOLIO_PUBLICATION_KEY_SHA256']
+    if hashlib.sha256(key).hexdigest() != pin:
+        raise ValueError('Portfolio approver public-key pin mismatch')
+    durable = runpy.run_path(str(Path(__file__).with_name('durable-release.py')))
+    with tempfile.TemporaryDirectory(prefix='cloudforge-portfolio-key-') as directory:
+        public = Path(directory)/'owner.pem'
+        public.write_bytes(key)
+        durable['verify_signature'](durable['canonical'](statement), bytes.fromhex(envelope['signature']), public)
+    return hashlib.sha256(durable['canonical'](envelope)).hexdigest()
+
+
+def verify_portfolio_branch(repository):
+    rules = json.loads(run('gh', 'api', f'repos/{repository}/rules/branches/main'))
+    checks = {check['context'] for rule in rules if rule['type']=='required_status_checks'
+              for check in rule['parameters']['required_status_checks']}
+    if not {'Security Gate','All CI Checks Passed'} <= checks or not any(
+            rule['type']=='pull_request' for rule in rules):
+        raise ValueError('Portfolio publication requires the protected PR and security checks')
+
+
 def publish(root, revision, output):
     if (os.getenv('GITHUB_ACTIONS') != 'true' or os.getenv('GITHUB_EVENT_NAME') != 'workflow_dispatch'
             or os.getenv('GITHUB_REF') != 'refs/heads/main' or os.getenv('RELEASE_PUBLISH_APPROVED') != 'true'):
@@ -416,7 +474,17 @@ def publish(root, revision, output):
     revision = revision_argument(revision)
     if os.getenv('GITHUB_SHA') != revision:
         raise ValueError('Publication source differs from hosted source')
-    verify_release_environment(json.loads(run('gh', 'api', f'repos/{repository}/environments/release')))
+    profile = os.getenv('RELEASE_PUBLICATION_PROFILE', 'enterprise')
+    if profile not in {'enterprise','portfolio'}:
+        raise ValueError('Unknown publication profile')
+    portfolio = profile == 'portfolio'
+    environment = 'release-portfolio' if portfolio else 'release'
+    if portfolio:
+        verify_portfolio_approval(revision, repository)
+        verify_portfolio_branch(repository)
+        verify_release_environment(json.loads(run('gh','api',f'repos/{repository}/environments/{environment}')), portfolio=True)
+    else:
+        verify_release_environment(json.loads(run('gh','api',f'repos/{repository}/environments/{environment}')))
     root = checked_path(root)
     output = checked_path(output)
     run_id, run_attempt = os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT']
@@ -466,7 +534,13 @@ def publish(root, revision, output):
     manifest = {'revision':revision,'run_id':run_id,
                 'run_attempt':run_attempt,'images':images,'provenance':evidence,
                 'semantic_binding':base64.b64encode(read_review_bytes(root/'image-aiops-rag/semantic.json')).decode()}
-    verify_manifest(manifest,repository,revision,run_id,run_attempt)
+    if portfolio:
+        approval_hash = verify_portfolio_approval(revision, repository)
+        manifest['publication'] = {'scope':'synthetic-portfolio-only', 'independent_review':False,
+                                   'approval_sha256':approval_hash}
+        verify_manifest(manifest,repository,revision,run_id,run_attempt,portfolio=True)
+    else:
+        verify_manifest(manifest,repository,revision,run_id,run_attempt)
     # One exact contract binds source, all nine images, raw scans/SBOMs and semantic inputs.
     # A detached keyless bundle permits independent offline persistence and verification.
     contract = root/'release-contract.json'
