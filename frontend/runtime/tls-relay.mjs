@@ -28,23 +28,23 @@ export function keypair(directory) {
   tls.createSecureContext({ cert, key, minVersion: 'TLSv1.2' }); // rejects key mismatch/corruption
   return { cert, key, minVersion: 'TLSv1.2' };
 }
-function loopbackTarget(requestTarget, port) {
+function validatedPath(requestTarget, port) {
   if (!requestTarget?.startsWith('/') || requestTarget.startsWith('//')
       || requestTarget.includes('\\') || requestTarget.includes('#')) return null;
   const destination = new URL(requestTarget, `http://127.0.0.1:${port}`);
   if (destination.protocol !== 'http:' || destination.hostname !== '127.0.0.1'
       || destination.port !== String(port) || destination.username || destination.password) return null;
-  return destination;
+  return destination.pathname + destination.search;
 }
 export function relay(credentials, { upstreamPort = 3000, deadline = 45000 } = {}) {
   const server = https.createServer({ ...credentials, minVersion: 'TLSv1.2', handshakeTimeout: 5000, maxHeaderSize: 16384 }, (req, res) => {
     // Never forward CONNECT, upgrades or absolute-form requests to a user destination.
-    const target = loopbackTarget(req.url, upstreamPort);
-    if (!target || req.method === 'CONNECT') {
+    const path = validatedPath(req.url, upstreamPort);
+    if (!path || req.method === 'CONNECT') {
       res.writeHead(400, { 'content-type': 'text/plain' }); res.end('Invalid request'); return;
     }
     const input = bounded(2 * 1024 * 1024), output = bounded(16 * 1024 * 1024);
-    const upstream = http.request(target, { method: req.method, headers: headers(req.headers),
+    const upstream = http.request('http://127.0.0.1', { port: upstreamPort, path, method: req.method, headers: headers(req.headers),
       createConnection: () => createConnection({ host: '127.0.0.1', port: upstreamPort }) });
     let ended = false;
     const timer = setTimeout(() => fail(504), deadline);
