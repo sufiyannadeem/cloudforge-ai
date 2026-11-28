@@ -26,6 +26,7 @@ jobs:
   security-gate-ci:
     name: Secret & Dependency Security Gates
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]'))"
 
     steps:
@@ -80,6 +81,7 @@ jobs:
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: "1.17.2"
+          terraform_wrapper: false
 
       - name: Run repository security, release, and GitOps policy tests
         run: |
