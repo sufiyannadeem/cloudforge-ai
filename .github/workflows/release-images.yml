@@ -89,21 +89,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Bind final source revision to semantic verification gate
+      - name: Bind publication to current semantic verification, or authenticate the inspection-only bundle
         if: matrix.name == 'aiops-rag'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           VER_RUN_ID: ${{ inputs.semantic_verification_run_id }}
           VER_ATTEMPT: ${{ inputs.semantic_verification_run_attempt }}
+          PUBLISH: ${{ inputs.publish }}
+          PREPARATION_SHA: ${{ inputs.semantic_preparation_sha }}
         run: |
           set -euo pipefail
           test -n "$VER_RUN_ID" || { echo "semantic_verification_run_id is required for aiops-rag release" >&2; exit 1; }
-          python3 scripts/ci/require-same-sha.py --kind semantic-verification --run-id "$VER_RUN_ID" --attempt "$VER_ATTEMPT"
+          approved_sha="$GITHUB_SHA"
+          if [[ "$PUBLISH" == false && -n "$PREPARATION_SHA" && "$PREPARATION_SHA" != "$GITHUB_SHA" ]]; then
+            [[ "$PREPARATION_SHA" =~ ^[a-f0-9]{40}$ ]]
+            main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            test "$PREPARATION_SHA" = "$main_sha"
+            approved_sha="$main_sha"
+          fi
+          GITHUB_SHA="$approved_sha" python3 scripts/ci/require-same-sha.py --kind semantic-verification --run-id "$VER_RUN_ID" --attempt "$VER_ATTEMPT"
       - name: Read the hosted verified candidate digest
         if: matrix.name == 'aiops-rag'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: verified-semantic-${{ github.sha }}-${{ inputs.semantic_verification_run_id }}-${{ inputs.semantic_verification_run_attempt }}
+          name: verified-semantic-${{ (!inputs.publish && inputs.semantic_preparation_sha) || github.sha }}-${{ inputs.semantic_verification_run_id }}-${{ inputs.semantic_verification_run_attempt }}
           path: ${{ runner.temp }}/semantic-verification
           run-id: ${{ inputs.semantic_verification_run_id }}
           repository: ${{ github.repository }}
@@ -140,8 +149,8 @@ jobs:
           if [ -f /opt/cloudforge/semantic-candidate.tar.gz ]; then
             ARCHIVE="/opt/cloudforge/semantic-candidate.tar.gz"
           elif [ -f "$RUNNER_TEMP/semantic-downloaded/semantic-candidate.tar.gz" ]; then
-            if [ -z "$REL_TAG" ] && [ "$PREP_SHA" = "$GITHUB_SHA" ]; then
-              python3 scripts/ci/require-same-sha.py --kind preparation --run-id "$PREP_RUN_ID" --attempt "$PREP_ATTEMPT"
+            if [ -z "$REL_TAG" ]; then
+              python3 scripts/ci/require-same-sha.py --kind preparation --run-id "$PREP_RUN_ID" --attempt "$PREP_ATTEMPT" --preparation-source "$PREP_SHA"
             fi
             ARCHIVE="$RUNNER_TEMP/semantic-downloaded/semantic-candidate.tar.gz"
           else

@@ -37,7 +37,7 @@ test('actual chunked bytes are bounded before buffering and deadline kills slow 
 });
 test('no arbitrary destination forwarding or missing/corrupt key fallback',async()=>{
  const server=relay(keypair(dir));await listen(server);
- try {assert.equal((await request(server,{path:'https://attacker.invalid/'})).status,400);assert.throws(()=>keypair(join(dir,'missing')));const bad=join(dir,'bad');writeFileSync(bad,'not a certificate');const original=readFileSync(join(dir,'tls.crt'));writeFileSync(join(dir,'tls.crt'),'invalid');assert.throws(()=>keypair(dir));writeFileSync(join(dir,'tls.crt'),original);}
+ try {assert.equal((await request(server,{path:'https://attacker.invalid/'})).status,400);assert.equal((await request(server,{path:'//attacker.invalid/'})).status,400);assert.equal((await request(server,{path:String.raw`/\attacker.invalid/`})).status,400);assert.throws(()=>keypair(join(dir,'missing')));const bad=join(dir,'bad');writeFileSync(bad,'not a certificate');const original=readFileSync(join(dir,'tls.crt'));writeFileSync(join(dir,'tls.crt'),'invalid');assert.throws(()=>keypair(dir));writeFileSync(join(dir,'tls.crt'),original);}
  finally {await close(server);}
 });
 test('expired certificate is rejected and response stream cannot exceed its byte budget',async()=>{
