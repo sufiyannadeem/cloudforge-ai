@@ -49,3 +49,49 @@ test('expired certificate is rejected and response stream cannot exceed its byte
  try {await assert.rejects(request(running));}
  finally {await close(running);await close(upstream);}
 });
+test('Next.js routes, query strings, cookies and authorization survive; SSRF targets are rejected without reaching upstream',async()=>{
+ const seen=[];
+ const upstream=http.createServer((req,res)=>{
+  seen.push({method:req.method,url:req.url,cookie:req.headers.cookie,auth:req.headers.authorization,remote:req.socket.remoteAddress});
+  res.end('ok');
+ });
+ await listen(upstream);
+ const server=relay(keypair(dir),{upstreamPort:upstream.address().port});await listen(server);
+ try {
+  for (const path of ['/_next/static/chunks/main.js','/api/proxy/deployment-service/api/v1/projects?limit=10&next=%2Fhome','/incidents/inc-1?email=a@b.com']) {
+   const ok=await request(server,{path,headers:{cookie:'cf_session=abc',authorization:'Bearer tok'}});
+   assert.equal(ok.status,200);
+  }
+  assert.equal(seen.length,3);
+  assert.equal(seen[0].url,'/_next/static/chunks/main.js');
+  assert.equal(seen[1].url,'/api/proxy/deployment-service/api/v1/projects?limit=10&next=%2Fhome');
+  assert.equal(seen[2].cookie,'cf_session=abc');
+  assert.equal(seen[2].auth,'Bearer tok');
+  assert.ok(seen.every(entry=>entry.remote==='127.0.0.1'));
+  for (const bad of [
+   'http://169.254.169.254/latest/meta-data/',
+   'https://attacker.invalid/steal',
+   '//attacker.invalid/path',
+   '///attacker.invalid/path',
+   '/@attacker.invalid/path',
+   '/%40attacker.invalid/path',
+   '/login#fragment',
+   '/%2e%2e/etc/passwd',
+   '/%5cattacker.invalid',
+   '/login%0d%0aX-Injected:%201',
+   '/bad%ZZencoding',
+   '/path//double',
+   '/',
+  ]) {
+   const r=await request(server,{path:bad});
+   assert.equal(r.status,bad==='/'?200:400,`unexpected status for ${bad}`);
+  }
+  const trace=await request(server,{method:'TRACE',path:'/login'});
+  assert.equal(trace.status,400);
+  assert.equal(seen.length,4);
+  assert.throws(()=>relay(keypair(dir),{upstreamPort:0}),RangeError);
+  assert.throws(()=>relay(keypair(dir),{upstreamPort:70000}),RangeError);
+ } finally {
+  await close(server);await close(upstream);
+ }
+});

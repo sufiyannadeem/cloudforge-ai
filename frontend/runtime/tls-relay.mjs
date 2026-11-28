@@ -28,24 +28,60 @@ export function keypair(directory) {
   tls.createSecureContext({ cert, key, minVersion: 'TLSv1.2' }); // rejects key mismatch/corruption
   return { cert, key, minVersion: 'TLSv1.2' };
 }
-function validatedPath(requestTarget, port) {
-  if (!requestTarget?.startsWith('/') || requestTarget.startsWith('//')
-      || requestTarget.includes('\\') || requestTarget.includes('#')) return null;
-  const destination = new URL(requestTarget, `http://127.0.0.1:${port}`);
-  if (destination.protocol !== 'http:' || destination.hostname !== '127.0.0.1'
-      || destination.port !== String(port) || destination.username || destination.password) return null;
-  return destination.pathname + destination.search;
+const LOOPBACK_HOST = '127.0.0.1';
+const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
+
+function validatedTarget(requestTarget) {
+  if (typeof requestTarget !== 'string' || requestTarget.length === 0 || requestTarget.length > 8192) return null;
+  if (!requestTarget.startsWith('/') || requestTarget.startsWith('//')) return null;
+  if (!/^\/[\x21-\x7E]*$/.test(requestTarget) || requestTarget.includes('\\') || requestTarget.includes('#')) return null;
+  if (/%(?![0-9A-Fa-f]{2})/.test(requestTarget) || /%(?:0[0-9a-f]|1[0-9a-f]|7f|5c)/i.test(requestTarget)) return null;
+  const queryIndex = requestTarget.indexOf('?');
+  const rawPath = queryIndex === -1 ? requestTarget : requestTarget.slice(0, queryIndex);
+  if (rawPath.includes('//') || rawPath.includes('@') || /%40/i.test(rawPath)) return null;
+  for (const segment of rawPath.slice(1).split('/')) {
+    let decoded;
+    try { decoded = decodeURIComponent(segment); }
+    catch { return null; }
+    if (decoded === '.' || decoded === '..' || decoded.includes('\\')) return null;
+  }
+  let parsed;
+  try { parsed = new URL(requestTarget, `http://${LOOPBACK_HOST}`); }
+  catch { return null; }
+  if (parsed.origin !== `http://${LOOPBACK_HOST}` || parsed.protocol !== 'http:'
+      || parsed.hostname !== LOOPBACK_HOST || parsed.port !== '' || parsed.username || parsed.password || parsed.hash) return null;
+  return requestTarget;
 }
 export function relay(credentials, { upstreamPort = 3000, deadline = 45000 } = {}) {
+  if (!Number.isInteger(upstreamPort) || upstreamPort < 1 || upstreamPort > 65535) {
+    throw new RangeError('Invalid upstream loopback port');
+  }
+  if (!Number.isFinite(deadline) || deadline <= 0) {
+    throw new RangeError('Invalid relay deadline');
+  }
+  const destination = Object.freeze({
+    protocol: 'http:',
+    host: LOOPBACK_HOST,
+    hostname: LOOPBACK_HOST,
+    family: 4,
+    port: upstreamPort,
+  });
+  const socketOptions = Object.freeze({ host: LOOPBACK_HOST, port: upstreamPort, family: 4 });
   const server = https.createServer({ ...credentials, minVersion: 'TLSv1.2', handshakeTimeout: 5000, maxHeaderSize: 16384 }, (req, res) => {
     // Never forward CONNECT, upgrades or absolute-form requests to a user destination.
-    const path = validatedPath(req.url, upstreamPort);
-    if (!path || req.method === 'CONNECT') {
+    const method = String(req.method || '').toUpperCase();
+    const target = validatedTarget(req.url);
+    if (!target || !ALLOWED_METHODS.has(method)) {
       res.writeHead(400, { 'content-type': 'text/plain' }); res.end('Invalid request'); return;
     }
     const input = bounded(2 * 1024 * 1024), output = bounded(16 * 1024 * 1024);
-    const upstream = http.request('http://127.0.0.1', { port: upstreamPort, path, method: req.method, headers: headers(req.headers),
-      createConnection: () => createConnection({ host: '127.0.0.1', port: upstreamPort }) });
+    const upstream = http.request({
+      ...destination,
+      path: target,
+      method,
+      headers: headers(req.headers),
+      createConnection: () => createConnection(socketOptions),
+    });
     let ended = false;
     const timer = setTimeout(() => fail(504), deadline);
     function fail(status = 502) {
