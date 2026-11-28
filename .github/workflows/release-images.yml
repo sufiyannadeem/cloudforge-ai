@@ -6,6 +6,30 @@ on:
         description: Publish scanned and signed images (explicit maintainer opt-in)
         type: boolean
         default: false
+      semantic_verification_run_id:
+        description: Successful semantic-release-verification run ID for this exact source SHA
+        type: string
+        default: ''
+      semantic_verification_run_attempt:
+        description: Semantic verification run attempt
+        type: string
+        default: '1'
+      semantic_preparation_run_id:
+        description: Retained semantic-preparation run ID (used when no local runner cache exists)
+        type: string
+        default: ''
+      semantic_preparation_run_attempt:
+        description: Semantic preparation run attempt
+        type: string
+        default: '1'
+      semantic_preparation_sha:
+        description: Source SHA of retained semantic preparation artifact (defaults to current SHA)
+        type: string
+        default: ''
+      semantic_release_tag:
+        description: Retained GitHub Release tag holding verified semantic-candidate.tar.gz
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -14,7 +38,10 @@ concurrency:
 jobs:
   build-scan:
     timeout-minutes: 45
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +61,16 @@ jobs:
           - name: aiops-service
             context: services/aiops-service
             dockerfile: services/aiops-service/Dockerfile
+          - name: aiops-rag
+            context: services/aiops-service
+            dockerfile: services/aiops-service/Dockerfile.rag
+            identity_context: |
+              rag_wheels=./semantic/wheels/wheelhouse
+              rag_lock=./semantic/wheels
+              rag_artifacts=./semantic
+          - name: inference-worker
+            context: services/aiops-service
+            dockerfile: services/aiops-service/Dockerfile.inference
           - name: finops-service
             context: services/finops-service
             dockerfile: services/finops-service/Dockerfile
@@ -47,24 +84,127 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Bind final source revision to semantic verification gate
+        if: matrix.name == 'aiops-rag'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VER_RUN_ID: ${{ inputs.semantic_verification_run_id }}
+          VER_ATTEMPT: ${{ inputs.semantic_verification_run_attempt }}
+        run: |
+          set -euo pipefail
+          test -n "$VER_RUN_ID" || { echo "semantic_verification_run_id is required for aiops-rag release" >&2; exit 1; }
+          python3 scripts/ci/require-same-sha.py --kind semantic-verification --run-id "$VER_RUN_ID" --attempt "$VER_ATTEMPT"
+      - name: Read the hosted verified candidate digest
+        if: matrix.name == 'aiops-rag'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-semantic-${{ github.sha }}-${{ inputs.semantic_verification_run_id }}-${{ inputs.semantic_verification_run_attempt }}
+          path: ${{ runner.temp }}/semantic-verification
+          run-id: ${{ inputs.semantic_verification_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Retrieve retained verified semantic candidate artifact (no model download)
+        if: matrix.name == 'aiops-rag' && inputs.semantic_preparation_run_id != '' && inputs.semantic_release_tag == ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: semantic-candidate-${{ inputs.semantic_preparation_sha || github.sha }}-${{ inputs.semantic_preparation_run_id }}-${{ inputs.semantic_preparation_run_attempt }}
+          path: ${{ runner.temp }}/semantic-downloaded
+          run-id: ${{ inputs.semantic_preparation_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Download retained verified semantic candidate release asset (no model download)
+        if: matrix.name == 'aiops-rag' && inputs.semantic_release_tag != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.semantic_release_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/semantic-downloaded"
+          [[ "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$ ]]
+          gh release download -R "$GITHUB_REPOSITORY" --pattern semantic-candidate.tar.gz --dir "$RUNNER_TEMP/semantic-downloaded" -- "$TAG"
+      - name: Require approved cached or retained semantic candidate (no acquisition fallback)
+        if: matrix.name == 'aiops-rag'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREP_RUN_ID: ${{ inputs.semantic_preparation_run_id }}
+          PREP_ATTEMPT: ${{ inputs.semantic_preparation_run_attempt }}
+          PREP_SHA: ${{ inputs.semantic_preparation_sha || github.sha }}
+          REL_TAG: ${{ inputs.semantic_release_tag }}
+        run: |
+          set -euo pipefail
+          if [ -f /opt/cloudforge/semantic-candidate.tar.gz ]; then
+            ARCHIVE="/opt/cloudforge/semantic-candidate.tar.gz"
+          elif [ -f "$RUNNER_TEMP/semantic-downloaded/semantic-candidate.tar.gz" ]; then
+            if [ -z "$REL_TAG" ] && [ "$PREP_SHA" = "$GITHUB_SHA" ]; then
+              python3 scripts/ci/require-same-sha.py --kind preparation --run-id "$PREP_RUN_ID" --attempt "$PREP_ATTEMPT"
+            fi
+            ARCHIVE="$RUNNER_TEMP/semantic-downloaded/semantic-candidate.tar.gz"
+          else
+            echo "Approved semantic candidate archive unavailable locally or via preparation run/release asset" >&2
+            exit 1
+          fi
+          python3 scripts/package-semantic-release.py --archive "$ARCHIVE" --output semantic --preparation-source "$PREP_SHA"
+          python3 - <<'PYENV'
+          import json,os
+          from pathlib import Path
+          config=json.loads(Path('semantic/configuration.json').read_bytes())
+          binding=json.loads(Path('semantic/release-binding.json').read_bytes())
+          proof=Path(os.environ['RUNNER_TEMP'])/'semantic-verification'/'verified-candidate.sha256'
+          if proof.read_bytes() != (binding['candidate_sha256']+'\n').encode('ascii'):
+              raise SystemExit('Packaged candidate differs from the hosted verified candidate')
+          with open(os.environ['GITHUB_ENV'],'a') as out:
+              out.write('AIOPS_GLIBC_BASE='+config['AIOPS_GLIBC_BASE']+'\n')
+              out.write('SEMANTIC_RUNTIME_SHA256='+binding['runtime_sha256']+'\n')
+          PYENV
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           build-contexts: ${{ matrix.identity_context }}
+          network: ${{ matrix.name == 'aiops-rag' && 'none' || 'default' }}
+          build-args: |
+            AIOPS_GLIBC_BASE=${{ env.AIOPS_GLIBC_BASE }}
+            SEMANTIC_RUNTIME_SHA256=${{ env.SEMANTIC_RUNTIME_SHA256 }}
           tags: cloudforge-${{ matrix.name }}:release
           labels: org.opencontainers.image.revision=${{ github.sha }}
           load: true
           push: false
           provenance: false
+      - name: Offline non-root semantic startup and quality gate
+        if: matrix.name == 'aiops-rag'
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --memory 1g --cpus 1 \
+            -v "$PWD/scripts/verify-rag-release.py:/release/scripts/verify-rag-release.py:ro" \
+            -v "$PWD/services/aiops-service/app/fixtures:/release/services/aiops-service/app/fixtures:ro" \
+            -e RAG_MAX_RSS_MIB=1024 -e RAG_MAX_P95_MS=8000 \
+            --entrypoint python cloudforge-aiops-rag:release -c "from app.semantic_startup import configure; configure(); import runpy; gate=runpy.run_path('/release/scripts/verify-rag-release.py'); import json; print(json.dumps(gate['benchmark']()))"
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: v0.76.2
           image-ref: cloudforge-${{ matrix.name }}:release
           scanners: vuln,secret,misconfig
+          format: json
+          output: ${{ runner.temp }}/raw-release-trivy.json
           severity: HIGH,CRITICAL
           ignore-unfixed: false
           exit-code: '1'
+      - name: Remove credential excerpts from scan evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/raw-release-trivy.json"
+          trap 'rm -f -- "$raw"' EXIT
+          if test -f "$raw"; then python3 -I scripts/redact-trivy-report.py "$raw" scan.json; fi
+      - name: Retain redacted unsuppressed image scan even when the gate fails
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: raw-image-scan-${{ matrix.name }}-${{ github.run_attempt }}
+          path: scan.json
+          retention-days: 3
+          if-no-files-found: warn
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: v0.76.2
@@ -78,15 +218,20 @@ jobs:
           mkdir artifact
           docker save "cloudforge-${SERVICE}:release" --output artifact/image.tar
           mv sbom.json artifact/sbom.json
+          mv scan.json artifact/scan.json
+          if [ "$SERVICE" = aiops-rag ]; then cp semantic/release-binding.json artifact/semantic.json; fi
           python3 - <<'PYMETA'
-          import hashlib,json,os,subprocess
+          import hashlib,json,os,runpy,subprocess
           from pathlib import Path
           archive=Path('artifact/image.tar')
           with archive.open('rb') as stream: checksum=hashlib.file_digest(stream,'sha256').hexdigest()
           image='cloudforge-'+os.environ['SERVICE']+':release'
           image_id=subprocess.check_output(['docker','image','inspect',image,'--format','{{.Id}}'],text=True).strip()
+          config_raw=subprocess.check_output(['docker','image','inspect',image,'--format','{{json .Config}}'],stderr=subprocess.DEVNULL,text=True)
+          config_sha256=runpy.run_path('scripts/release-images.py')['image_config_sha256'](json.loads(config_raw))
+          layers=json.loads(subprocess.check_output(['docker','image','inspect',image,'--format','{{json .RootFS.Layers}}'],text=True))
           sbom_checksum=hashlib.sha256(Path('artifact/sbom.json').read_bytes()).hexdigest()
-          Path('artifact/metadata.json').write_text(json.dumps({'service':os.environ['SERVICE'],'revision':os.environ['GITHUB_SHA'],'local_image':image,'image_id':image_id,'archive_sha256':checksum,'sbom_sha256':sbom_checksum}))
+          Path('artifact/metadata.json').write_text(json.dumps({'service':os.environ['SERVICE'],'revision':os.environ['GITHUB_SHA'],'local_image':image,'image_id':image_id,'config_sha256':config_sha256,'layers':layers,'archive_sha256':checksum,'sbom_sha256':sbom_checksum,'scan_sha256':hashlib.sha256(Path('artifact/scan.json').read_bytes()).hexdigest(),'semantic_sha256':hashlib.sha256(Path('artifact/semantic.json').read_bytes()).hexdigest() if os.environ['SERVICE']=='aiops-rag' else None}))
           PYMETA
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -97,9 +242,9 @@ jobs:
   publish:
     timeout-minutes: 45
     if: inputs.publish && github.ref == 'refs/heads/main'
-    needs: build-scan
+    needs: [build-scan]
     environment: release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
@@ -113,7 +258,7 @@ jobs:
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
           cosign-release: v3.1.4
-      - name: Verify solo release branch policy, download artifacts and authenticate registry
+      - name: Verify independent publication review policy, download artifacts and authenticate registry
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -129,9 +274,16 @@ jobs:
       - name: Publish without rebuilding, sign and verify actual registry digests
         env:
           RELEASE_PUBLISH_APPROVED: 'true'
+          GH_TOKEN: ${{ github.token }}
         run: python3 scripts/release-images.py --publish --artifacts artifacts --revision "$GITHUB_SHA" --output images.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: immutable-release-images
-          path: images.json
+          path: |
+            images.json
+            artifacts/release-contract.json
+            artifacts/release-contract.sigstore.json
+            artifacts/image-*/scan.json
+            artifacts/image-*/sbom.json
+            artifacts/image-aiops-rag/semantic.json
           if-no-files-found: error

@@ -1,0 +1,208 @@
+"""Tests for active CI historical Gitleaks disposition gate and layer-content verification."""
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+GATE = runpy.run_path(str(ROOT / "scripts/ci/evaluate-gitleaks-gate.py"))
+HIST_REPORT = ROOT / "deploy/readiness/phase3a/history-gitleaks.redacted.json"
+
+
+def test_ci_gitleaks_gate_denies_unresolved_historical_credentials(tmp_path):
+    rc, summary = GATE["evaluate_gate"](out_dir=tmp_path, history_report=HIST_REPORT)
+    assert rc == 1
+    assert summary["review_complete"] is False
+    statuses = {item["id"]: item["status"] for item in summary["findings"]}
+    assert statuses["GL-5"] == "VERIFIED_NONSECRET_REVIEW_ONLY"
+    assert statuses["GL-6"] == "VERIFIED_NONSECRET_REVIEW_ONLY"
+    for key in ("GL-1", "GL-2", "GL-3", "GL-4"):
+        assert statuses[key] == "DENIED"
+
+
+def test_ci_gitleaks_gate_rejects_new_or_unknown_finding(tmp_path):
+    findings = json.loads(HIST_REPORT.read_bytes())
+    findings.append({"RuleID": "generic-api-key", "File": "new.py", "StartLine": 1})
+    report = tmp_path / "altered.json"
+    report.write_text(json.dumps(findings), encoding="utf-8")
+    rc, summary = GATE["evaluate_gate"](out_dir=tmp_path, history_report=report)
+    assert rc == 1
+    assert summary["review_complete"] is False
+    assert any(item["id"] == "UNKNOWN_OR_DUPLICATE" and item["status"] == "DENIED" for item in summary["findings"])
+
+
+def test_ci_gitleaks_gate_passes_only_with_clean_scan(tmp_path):
+    clean = tmp_path / "clean.json"
+    clean.write_text("[]\n", encoding="utf-8")
+    rc, summary = GATE["evaluate_gate"](out_dir=tmp_path, history_report=clean)
+    assert rc == 0
+    assert summary["review_complete"] is True
+
+
+def test_ci_gitleaks_gate_solo_mode_enforces_activation_signature_and_rejects_new(tmp_path):
+    import runpy, time
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+    durable = runpy.run_path(str(ROOT / "scripts/durable-release.py"))
+    priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pub_pem = priv.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    pub_path = tmp_path / "owner.pub.pem"
+    pub_path.write_bytes(pub_pem)
+
+    now = 1000
+    conditions = {
+        "project": "cloudforge-local", "namespace": "cf-cloudforge-local",
+        "synthetic_data": True, "customer_credentials": False, "external_ai": False,
+        "protected_reserve_usd": "50.00", "not_before": 900, "expires_at": 900 + 345600,
+    }
+    catalog_sha = hashlib.sha256((ROOT / "deploy/readiness/phase3a/finding-dispositions.PROPOSED.json").read_bytes()).hexdigest()
+    hist_sha = hashlib.sha256(HIST_REPORT.read_bytes()).hexdigest()
+    policy = {
+        "mode": "solo-portfolio-credential-closure", "activation_enabled": False,
+        "source_sha": "a" * 40,
+        "owner_id": 192711715, "issuer": "github", "subject": "sufiyannadeem",
+        "owner_key_sha256": hashlib.sha256(pub_pem).hexdigest(),
+        "scope_sha256": "a" * 64, "conditions": conditions,
+    }
+    ev = {k: {"path": f"{k}.json", "sha256": "b" * 64} for k in (
+        "rotation", "revocation", "session_invalidation",
+        "all_consumer_inventory", "legacy_rejection", "replacement_positive"
+    )}
+    stmt = {
+        "purpose": "solo-portfolio-credential-closure", "authority_kind": "owner-attestation",
+        "source_sha": "a" * 40,
+        "independent_review": False, "owner_id": 192711715, "issuer": "github", "subject": "sufiyannadeem",
+        "scope_sha256": "a" * 64,
+        "restrictions_sha256": hashlib.sha256(durable["canonical"](conditions)).hexdigest(),
+        "catalog_sha256": catalog_sha, "raw_report_sha256": {"history_gitleaks": hist_sha},
+        "finding_ids": ["GL-1", "GL-2", "GL-3", "GL-4"], "reuse": "UNKNOWN",
+        "issued_at": 950, "expires_at": 1050, "evidence": ev,
+    }
+    sig = priv.sign(durable["canonical"](stmt), padding.PKCS1v15(), hashes.SHA256()).hex()
+    env_path = tmp_path / "closure.json"
+    env_path.write_text(json.dumps({"statement": stmt, "signature": sig}))
+    pol_path = tmp_path / "policy.json"
+    pol_path.write_text(json.dumps(policy))
+
+    # Inactive policy must deny
+    with pytest.raises(ValueError, match="Inactive"):
+        GATE["evaluate_gate"](out_dir=tmp_path, solo_policy_path=str(pol_path), solo_closure_path=str(env_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now)
+
+    # Explicitly activated policy passes ONLY for exact GL-1..GL-4 and never claims independent_review
+    policy["activation_enabled"] = True
+    pol_path.write_text(json.dumps(policy))
+    rc, summary = GATE["evaluate_gate"](out_dir=tmp_path, solo_policy_path=str(pol_path), solo_closure_path=str(env_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now, expected_source="a" * 40)
+    assert rc == 0 and summary["independent_review"] is False and summary["authority_kind"] == "owner-attestation"
+    with pytest.raises(ValueError, match="checked source SHA"):
+        GATE["evaluate_gate"](out_dir=tmp_path, solo_policy_path=str(pol_path), solo_closure_path=str(env_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now, expected_source="b" * 40)
+
+    # Adding any new finding denies both via hash mismatch and even if re-signed
+    altered = tmp_path / "new.json"
+    items = json.loads(HIST_REPORT.read_bytes())
+    items.append({"RuleID": "generic-api-key", "File": "x.py", "StartLine": 1})
+    altered.write_text(json.dumps(items))
+    with pytest.raises(ValueError, match="hash mismatch"):
+        GATE["evaluate_gate"](out_dir=tmp_path, solo_policy_path=str(pol_path), solo_closure_path=str(env_path), solo_pubkey_path=str(pub_path), history_report=altered, now=now)
+    stmt["raw_report_sha256"]["history_gitleaks"] = hashlib.sha256(altered.read_bytes()).hexdigest()
+    env_path.write_text(json.dumps({"statement": stmt, "signature": priv.sign(durable["canonical"](stmt), padding.PKCS1v15(), hashes.SHA256()).hex()}))
+    rc_new, _ = GATE["evaluate_gate"](out_dir=tmp_path, solo_policy_path=str(pol_path), solo_closure_path=str(env_path), solo_pubkey_path=str(pub_path), history_report=altered, now=now)
+    assert rc_new == 1
+
+
+def test_publish_rejects_loaded_image_layer_mismatch(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("release_images", ROOT / "scripts/release-images.py")
+    release = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(release)
+    meta = {
+        "service": "postgres",
+        "image_id": "sha256:" + "b" * 64,
+        "archive_sha256": "c" * 64,
+        "sbom_sha256": "d" * 64,
+        "scan_sha256": "f" * 64,
+        "semantic_sha256": None,
+        "local_image": "cloudforge-postgres:release",
+    }
+    folder = tmp_path / "image-postgres"
+    folder.mkdir()
+    archive = folder / "image.tar"
+    archive.write_bytes(b"fixture")
+    (folder / "scan.json").write_text(json.dumps({
+        "Metadata": {"ImageID": meta["image_id"], "DiffIDs": ["sha256:" + "1" * 64]}
+    }))
+    monkeypatch.setattr(release, "artifacts", lambda *_: [(archive, meta)])
+    monkeypatch.setattr(release, "verify_release_environment", lambda *_: None)
+    for k, v in {
+        "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
+        "GITHUB_REF": "refs/heads/main", "RELEASE_PUBLISH_APPROVED": "true",
+        "GITHUB_SHA": "a" * 40, "GITHUB_REPOSITORY": "trusted/platform",
+        "GITHUB_RUN_ID": "42", "GITHUB_RUN_ATTEMPT": "1",
+    }.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(release, "run", lambda *args: "{}" if args[0] == "gh" else "")
+
+    def bad_docker(args, **kwargs):
+        if "{{.Id}}" in args:
+            return meta["image_id"]
+        if "{{json .RootFS.Layers}}" in args:
+            return json.dumps(["sha256:" + "9" * 64])
+        return ""
+
+    monkeypatch.setattr(release.subprocess, "check_output", bad_docker)
+    with pytest.raises(ValueError, match="layer content differs"):
+        release.publish(tmp_path, "a" * 40, tmp_path / "images.json")
+
+
+def test_publish_binds_and_rejects_tampered_image_config_and_layers(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("release_images", ROOT / "scripts/release-images.py")
+    release = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(release)
+
+    cfg = {"Env": ["APP_ENV=production"], "User": "10001:10001"}
+    cfg_raw = json.dumps(cfg)
+    cfg_sha = hashlib.sha256(json.dumps(cfg, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    layers = ["sha256:" + "1" * 64, "sha256:" + "2" * 64]
+    meta = {
+        "service": "postgres",
+        "image_id": "sha256:" + "b" * 64,
+        "config_sha256": cfg_sha,
+        "layers": layers,
+        "archive_sha256": "c" * 64,
+        "sbom_sha256": "d" * 64,
+        "scan_sha256": "f" * 64,
+        "semantic_sha256": None,
+        "local_image": "cloudforge-postgres:release",
+    }
+    prov = release.provenance(meta, "trusted/platform", "a" * 40, "42", "1")
+    assert prov["artifact"]["config_sha256"] == cfg_sha
+    assert prov["artifact"]["layers_sha256"] == hashlib.sha256(json.dumps(layers, separators=(",", ":")).encode()).hexdigest()
+
+    folder = tmp_path / "image-postgres"
+    folder.mkdir()
+    archive = folder / "image.tar"
+    archive.write_bytes(b"fixture")
+    (folder / "scan.json").write_text(json.dumps({"Metadata": {"ImageID": meta["image_id"], "DiffIDs": layers}, "Results": []}))
+    monkeypatch.setattr(release, "artifacts", lambda *_: [(archive, meta)])
+    monkeypatch.setattr(release, "verify_release_environment", lambda *_: None)
+    for k, v in {
+        "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
+        "GITHUB_REF": "refs/heads/main", "RELEASE_PUBLISH_APPROVED": "true",
+        "GITHUB_SHA": "a" * 40, "GITHUB_REPOSITORY": "trusted/platform",
+        "GITHUB_RUN_ID": "42", "GITHUB_RUN_ATTEMPT": "1",
+    }.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(release, "run", lambda *args: "{}" if args[0] == "gh" else "")
+
+    def tampered_config_docker(args, **kwargs):
+        if "{{.Id}}" in args:
+            return meta["image_id"]
+        if "{{json .Config}}" in args:
+            return json.dumps({"Env": ["APP_ENV=development"], "User": "0:0"})
+        return ""
+
+    monkeypatch.setattr(release.subprocess, "check_output", tampered_config_docker)
+    with pytest.raises(ValueError, match="configuration differs"):
+        release.publish(tmp_path, "a" * 40, tmp_path / "images.json")

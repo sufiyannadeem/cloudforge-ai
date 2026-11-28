@@ -1,4 +1,22 @@
-# Solo-maintainer GitHub release setup
+# Historical solo-maintainer configuration — superseded for release
+
+Current policy proposal: [Batch 11.7D readiness](../../docs/BATCH_11_7D_DEPLOYMENT_READINESS.md). Enterprise and isolated portfolio execution both remain denied; no solo exception or failed-CI bypass is activated.
+
+Batch 11.4 supersedes the release-policy instructions below. They are historical
+read-back evidence, not an approved production configuration. The release helper
+now requires required reviewers and prevent_self_review=true. The example ID 0
+is an intentionally unusable placeholder, never apply it. See
+[Batch 11.4 governance](../../docs/BATCH_11_4_RELEASE_GOVERNANCE.md).
+The solo exception remains limited to documented synthetic verification environments.
+
+## Current owner closure and release approval
+
+1. After approval to push, open the PR and obtain the exact checkout SHA from its CI run. The owner policy and signed statement must both name that SHA. Repeat for the final `main` SHA after merge.
+2. At each SHA, rerun the redacted history scan and confirm that every finding matches the reviewed catalog. Check the evidence hashes, retain the distinction between observed and unavailable rejection tests, and update the statement's source, catalog, report and policy restrictions hashes. Use a current issuance time and an expiry within the authorized policy window and 24 hours of issuance. Sign the canonical statement with the existing private owner key using RSA SHA-256. Keep that key and the evidence files private.
+3. Validate the receipt locally with `scripts/ci/evaluate-gitleaks-gate.py --expected-source <sha>` and the explicit policy, closure and public-key files. Set `GITLEAKS_SOLO_POLICY_JSON` and `GITLEAKS_SOLO_PUBLIC_KEY_PEM` as repository variables and `GITLEAKS_SOLO_CLOSURE_JSON` as a repository secret. Rerun the required checks for the bound SHA.
+4. In the `release` environment, register an actual eligible independent reviewer, enable prevention of self-review, restrict deployment to protected branches and disable administrator bypass. The reviewer must review the evidence and approve the pending publication job. The owner's credential attestation supplies no publication approval.
+
+## Historical solo-maintainer GitHub release setup
 
 **Status (Batch 33 read-back):** approved GitHub settings are applied: ruleset
 24049172 requires both aggregate checks, and `release` restricts protected branches

@@ -1,6 +1,9 @@
 title = "CloudForge AI Gitleaks configuration"
 
+[extend]
+useDefault = true
+
 [allowlist]
-description = "Known false-positive metric key"
-regexes = ['''key === "p95_latency_seconds"''']
-paths = ['''frontend/src/app/incidents/\[id\]/page\.tsx''']
+description = "Exact synthetic metric identifier, never an entire file"
+regexTarget = "match"
+regexes = ['''^key === "p95_latency_seconds"$''']

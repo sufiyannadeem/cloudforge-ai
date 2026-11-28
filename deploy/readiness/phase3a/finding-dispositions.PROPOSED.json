@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "status": "PROPOSAL_ONLY_NOT_LOADED_BY_ANY_GATE",
+  "activation_allowed": false,
+  "execution_allowed": false,
+  "raw_reports": {
+    "history": {
+      "path": "deploy/readiness/phase3a/history-gitleaks.redacted.json",
+      "sha256": "a04c9cdb1f7950405ad8af13d416a3e19a70d0ce37342ca7019a674ee19454fb",
+      "fresh_scan": false,
+      "note": "Preserved prior raw report, not rerun or normalized; source report paths refer to its original snapshot."
+    },
+    "working": {
+      "path": "deploy/readiness/phase3a/working-gitleaks.redacted.json",
+      "sha256": "b9578b0c4a54264bb5850ffe425bf04e6f246150803f4bda3f425b92928eefa2",
+      "fresh_scan": false,
+      "note": "Preserved prior raw report, not rerun or normalized; source report paths refer to its original snapshot."
+    }
+  },
+  "records": [
+    {
+      "id": "GL-1",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "fingerprint": "016048576f4d7ebf89e2bce1a83a3d7ae9710f67:deploy/kubernetes/cloudforge-secrets-example.yml:generic-api-key:138",
+      "raw_record_sha256": "54433bdf15ab8972e5ddeb9d9ed78cfbc3990d7b1d8e9e48032cae51edddb721",
+      "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
+      "reuse": "UNKNOWN",
+      "active": false
+    },
+    {
+      "id": "GL-2",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "fingerprint": "504e712a8ed266d399fc03f19168bbf38cadded6:services/deployment-service/internal/handler/router_test.go:generic-api-key:17",
+      "raw_record_sha256": "b9a899c966b4f67dacf90b5d15617911984d3df5df5207b00909bcba2a245534",
+      "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
+      "reuse": "UNKNOWN",
+      "active": false
+    },
+    {
+      "id": "GL-3",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "fingerprint": "504e712a8ed266d399fc03f19168bbf38cadded6:services/infrastructure-service/internal/handler/inventory_readonly_test.go:generic-api-key:23",
+      "raw_record_sha256": "7387326df2079f342dcc2120ca047dcba7ef39e49b73578a21cded83b2a235d5",
+      "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
+      "reuse": "UNKNOWN",
+      "active": false
+    },
+    {
+      "id": "GL-4",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "fingerprint": "e53dc5fee254a7d5bf035b526bb5163820ab4beb:services/deployment-service/internal/handler/router_test.go:generic-api-key:15",
+      "raw_record_sha256": "18dfd1dde5fcd0cc68573dca2ec80ae972cc02ec4264d4848ba5bfc2c3bab06f",
+      "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
+      "reuse": "UNKNOWN",
+      "active": false
+    },
+    {
+      "id": "GL-5",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "fingerprint": "923d1528d0c74cf62844383ae57999f4015c109f:services/aiops-service/app/test_remediation_lifecycle.py:generic-api-key:612",
+      "raw_record_sha256": "2d1a6b90bb23f6563e83ac44e2c4018cd21472dddd4c93120dd84869fcfcb05f",
+      "proposed_disposition": "VERIFIED_NON_AUTHENTICATION_IDENTIFIER_PENDING_POLICY_APPROVAL",
+      "reuse": "NOT_AUTHENTICATION_MATERIAL",
+      "active": false
+    },
+    {
+      "id": "GL-6",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "fingerprint": "923d1528d0c74cf62844383ae57999f4015c109f:services/aiops-service/app/test_remediation_lifecycle.py:generic-api-key:659",
+      "raw_record_sha256": "486619369945ce0da45e319c03d5a5678b62f4a05f405546af2d145769efe760",
+      "proposed_disposition": "VERIFIED_NON_AUTHENTICATION_IDENTIFIER_PENDING_POLICY_APPROVAL",
+      "reuse": "NOT_AUTHENTICATION_MATERIAL",
+      "active": false
+    },
+    {
+      "id": "PF-1",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "deploy/readiness/supplemental-acquisition-inventory.json",
+      "field": "trusted_signing_key_fingerprint",
+      "entry_id": "argo-chart",
+      "line_in_preserved_snapshot": 32,
+      "value": "2B8F22F57260EFA67BE1C5824B11F800CD9D2252",
+      "raw_record_sha256": "5ea76f91d81afd7b658b60a1842983a55b024373287194f19c2c4d5990969369",
+      "proposed_disposition": "VERIFIED_PUBLIC_OPENPGP_FINGERPRINT_PENDING_POLICY_APPROVAL",
+      "active": false
+    },
+    {
+      "id": "PF-2",
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "path": "deploy/readiness/supplemental-acquisition-inventory.json",
+      "field": "trusted_signing_key_fingerprint",
+      "entry_id": "argo-chart-provenance",
+      "line_in_preserved_snapshot": 43,
+      "value": "2B8F22F57260EFA67BE1C5824B11F800CD9D2252",
+      "raw_record_sha256": "bb2dda6bd394dffd7e663c2b6302a77d171ae28fe7a7548be1edcd7f029e612a",
+      "proposed_disposition": "VERIFIED_PUBLIC_OPENPGP_FINGERPRINT_PENDING_POLICY_APPROVAL",
+      "active": false
+    },
+    {
+      "id": "KSV-0056",
+      "scanner": "trivy",
+      "proposed_disposition": "BLOCKED_GENUINE_REMEDIATION_REQUIRED_NO_RISK_ACCEPTANCE",
+      "active": false,
+      "role": "cloudforge-deployer",
+      "namespace": null,
+      "principal": "system:serviceaccount:cloudforge:cloudforge-deployment-service",
+      "resource": "core/services",
+      "verbs": [
+        "get",
+        "create",
+        "patch"
+      ],
+      "scope_sha256": {
+        "deploy/kubernetes/project-deployment-rbac-example.yml": "37e6a2e3af49b69c6020cb725107fd84ca419b230f8333ebf622e2af59369750",
+        "deploy/kubernetes/project-rollout-rbac-example.yml": "9795fc831c20a574af66776e1ef8b40dc356ee7881ead6fa30d47a6091d88f59",
+        "scripts/render-tenant-isolation.py": "f4c72cae8354f746d8eb34e966d0e3246d53bd66d56b8d7b23437c7e0fddf412",
+        "deploy/kubernetes/tenant-isolation/KSV_0056_REVIEW.md": "5ee9889bb36edd37af7e6b63148303a2821b63326a5cc92a2b57bde4661682a8"
+      },
+      "raw_scanner_report_sha256": "1e9a94dce209d26bdcc6a5bc0a033546433b7a5ff086beb688b34e690ebf42b5",
+      "additional_rollout_permissions": "Not implicitly included; enumerate exact rendered rule and matching finding separately before acceptance.",
+      "required_evidence": [
+        "concrete project UUID namespace and exact rendered Role/RoleBinding/finding hashes",
+        "actual fail-closed CEL type/admission negative receipts, Restricted PSA and strict CNI receipts",
+        "successful rolling/canary/blue-green/promotion/rollback lifecycle and application-approval enforcement evidence",
+        "bounded expiry, signed authority, revocation and cleanup evidence"
+      ],
+      "expires_at": null,
+      "architectural_change_requires_approval": true,
+      "risk_acceptance_prohibited": true
+    },
+    {
+      "id": "KSV-0048",
+      "scanner": "trivy",
+      "proposed_disposition": "BLOCKED_GENUINE_REMEDIATION_REQUIRED_NO_RISK_ACCEPTANCE",
+      "active": false,
+      "role": "cloudforge-deployer",
+      "namespace": null,
+      "principal": "system:serviceaccount:cloudforge:cloudforge-deployment-service",
+      "resource": "apps/deployments",
+      "verbs": [
+        "get",
+        "list",
+        "watch",
+        "create",
+        "patch"
+      ],
+      "scope_sha256": {
+        "deploy/kubernetes/project-deployment-rbac-example.yml": "37e6a2e3af49b69c6020cb725107fd84ca419b230f8333ebf622e2af59369750",
+        "deploy/kubernetes/project-rollout-rbac-example.yml": "9795fc831c20a574af66776e1ef8b40dc356ee7881ead6fa30d47a6091d88f59",
+        "scripts/render-tenant-isolation.py": "f4c72cae8354f746d8eb34e966d0e3246d53bd66d56b8d7b23437c7e0fddf412",
+        "deploy/kubernetes/tenant-isolation/KSV_0056_REVIEW.md": "5ee9889bb36edd37af7e6b63148303a2821b63326a5cc92a2b57bde4661682a8"
+      },
+      "raw_scanner_report_sha256": "1e9a94dce209d26bdcc6a5bc0a033546433b7a5ff086beb688b34e690ebf42b5",
+      "additional_rollout_permissions": "Not implicitly included; enumerate exact rendered rule and matching finding separately before acceptance.",
+      "required_evidence": [
+        "concrete project UUID namespace and exact rendered Role/RoleBinding/finding hashes",
+        "actual fail-closed CEL type/admission negative receipts, Restricted PSA and strict CNI receipts",
+        "successful rolling/canary/blue-green/promotion/rollback lifecycle and application-approval enforcement evidence",
+        "bounded expiry, signed authority, revocation and cleanup evidence"
+      ],
+      "expires_at": null,
+      "architectural_change_requires_approval": true,
+      "risk_acceptance_prohibited": true
+    }
+  ],
+  "matching_policy": {
+    "default": "REJECT",
+    "unknown_or_new_finding": "REJECT",
+    "missing_raw_report_or_digest_mismatch": "REJECT",
+    "changed_source_scope_or_value": "REVIEW_REQUIRED_REJECT",
+    "expired_revoked_or_unapproved_disposition": "REJECT",
+    "no_path_rule_severity_wildcard": true,
+    "preserve_scanner_nonzero_exit_and_full_raw_output": true,
+    "credential_closure_requires": "Owner rotation/revocation receipts plus all-consumer negative authentication proof; never UNKNOWN interpreted as non-reuse.",
+    "future_integration": "Standalone offline reviewer implemented; mandatory gate integration disabled and requires separate explicit approval. No automatic activation."
+  },
+  "governance": {
+    "enterprise": "Existing genuine independent reviewer and immutable successful evidence; author cannot approve own disposition or execution.",
+    "solo_portfolio": "Existing separate disabled portfolio policy/owner authority only within its approved scope, bounded local durable ledger and teardown; no enterprise authority implied. Scanner policy proposal does not authorize application operations.",
+    "approvals": []
+  },
+  "constraints": {
+    "free_plan_only": true,
+    "credits_context_usd": "194.53323",
+    "protected_reserve_usd": "50.00",
+    "maximum_allowance_usd": "144.53323",
+    "new_accounts": false,
+    "aws_calls": false
+  },
+  "verified_nonsecret_evidence": {
+    "GL-5": {
+      "commit": "923d1528d0c74cf62844383ae57999f4015c109f",
+      "path": "services/aiops-service/app/test_remediation_lifecycle.py",
+      "sha256": "aa046b0273d98147add6c67751a8385c2f06218b109bdda75006587f68424f89",
+      "classification": "non-authentication idempotency fixture; verified actor authorization remains separate"
+    },
+    "GL-6": {
+      "commit": "923d1528d0c74cf62844383ae57999f4015c109f",
+      "path": "services/aiops-service/app/test_remediation_lifecycle.py",
+      "sha256": "aa046b0273d98147add6c67751a8385c2f06218b109bdda75006587f68424f89",
+      "classification": "non-authentication idempotency fixture; verified actor authorization remains separate"
+    },
+    "PF-1": {
+      "path": "deploy/readiness/supplemental-acquisition-inventory.json",
+      "sha256": "f0f03a33808c81d5a3e299063c6cdc13774b391cd5a08c8eced3c27da38a88d3",
+      "classification": "public OpenPGP fingerprint, no private key material"
+    },
+    "PF-2": {
+      "path": "deploy/readiness/supplemental-acquisition-inventory.json",
+      "sha256": "f0f03a33808c81d5a3e299063c6cdc13774b391cd5a08c8eced3c27da38a88d3",
+      "classification": "public OpenPGP fingerprint, no private key material"
+    }
+  }
+}
