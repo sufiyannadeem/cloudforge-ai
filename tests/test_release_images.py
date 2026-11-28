@@ -22,10 +22,22 @@ def test_image_config_rejects_runtime_credentials_without_logging_values(name):
 
 
 def semantic_fixture():
-    return dict(candidate_sha256='042eb86edbc7fa036ef81aea8cacf5ed2d4d396ff98cca05b528730d84566aa9',
-        preparation_source='5ae73d46166e0aa194c55023ae991892eabcb235',
+    return dict(candidate_sha256='1'*64,
+        preparation_source='a'*40,
         acquisition_sha256=hashlib.sha256((ROOT/'ci/integration-acquisition.json').read_bytes()).hexdigest(),
         configuration_sha256='1'*64,provenance_sha256='2'*64,runtime_sha256='3'*64)
+
+
+def test_semantic_binding_enforces_expected_candidate_and_source(monkeypatch):
+    binding=semantic_fixture()
+    m.validate_semantic_binding(binding,'a'*40)
+    monkeypatch.setenv('SEMANTIC_CANDIDATE_SHA256','f'*64)
+    with pytest.raises(ValueError,match='Semantic acquisition'):
+        m.validate_semantic_binding(binding,'a'*40)
+    monkeypatch.setenv('SEMANTIC_CANDIDATE_SHA256',binding['candidate_sha256'])
+    m.validate_semantic_binding(binding,'a'*40)
+    with pytest.raises(ValueError,match='Semantic acquisition'):
+        m.validate_semantic_binding(binding,'b'*40)
 
 
 def test_all_scanned_artifacts_are_bound_before_publish(tmp_path):

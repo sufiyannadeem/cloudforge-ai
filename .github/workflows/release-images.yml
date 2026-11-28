@@ -143,7 +143,8 @@ jobs:
             echo "Approved semantic candidate archive unavailable locally or via preparation run/release asset" >&2
             exit 1
           fi
-          python3 scripts/package-semantic-release.py --archive "$ARCHIVE" --output semantic --preparation-source "$PREP_SHA"
+          VERIFIED_CANDIDATE=$(tr -d '\r\n' < "$RUNNER_TEMP/semantic-verification/verified-candidate.sha256")
+          python3 scripts/package-semantic-release.py --archive "$ARCHIVE" --output semantic --preparation-source "$PREP_SHA" --expected-candidate "$VERIFIED_CANDIDATE"
           python3 - <<'PYENV'
           import json,os
           from pathlib import Path
@@ -275,6 +276,8 @@ jobs:
         env:
           RELEASE_PUBLISH_APPROVED: 'true'
           GH_TOKEN: ${{ github.token }}
+          SEMANTIC_CANDIDATE_SHA256: ${{ vars.SEMANTIC_CANDIDATE_SHA256 }}
+          SEMANTIC_PREPARATION_SHA: ${{ inputs.semantic_preparation_sha }}
         run: python3 scripts/release-images.py --publish --artifacts artifacts --revision "$GITHUB_SHA" --output images.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

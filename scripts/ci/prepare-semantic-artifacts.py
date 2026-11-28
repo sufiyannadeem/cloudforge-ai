@@ -52,7 +52,19 @@ def archive_candidate(candidate,archive):
                 tar.addfile(info,data)
 
 
-def prepare(folder):
+def _verify_reused_lock(combined, *sources):
+    lines = {re.sub(r'\[[^\]]+\]', '', line.strip()).lower() for line in combined.read_text().splitlines()}
+    for src in sources:
+        for raw in Path(src).read_text().splitlines():
+            item = raw.split('#', 1)[0].rstrip('\\').strip()
+            if not item or item.startswith('-'):
+                continue
+            pkg_ver = re.sub(r'\[[^\]]+\]', '', item.split(';', 1)[0].split(' ', 1)[0]).strip().lower()
+            if not any(line.startswith(pkg_ver) for line in lines):
+                raise ValueError(f'Reused lock missing pinned requirement: {pkg_ver}')
+
+
+def prepare(folder, reuse_archive=None):
     if (os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('RUNNER_ENVIRONMENT')!='github-hosted'
         or os.getenv('SEMANTIC_PREPARATION_APPROVED')!='true'):
         raise ValueError('Protected hosted semantic preparation approval required')
@@ -79,17 +91,34 @@ def prepare(folder):
     (corpus/'manifest.json').write_text(json.dumps(dict(schema_version=2,documents=entries),sort_keys=True,indent=2)+'\n')
     wheels=folder/'candidate/wheels';wheels.mkdir()
     combined=wheels/'requirements-embeddings.lock'
-    command([sys.executable,'-m','piptools','compile','--generate-hashes','--allow-unsafe',
-        '--no-header','--no-annotate','--no-emit-index-url','--no-emit-trusted-host','--pip-args=--only-binary=:all:',
-        '--output-file',combined,ROOT/'services/aiops-service/requirements.lock',ROOT/'services/aiops-service/requirements-embeddings.txt'])
-    wheelhouse=wheels/'wheelhouse';wheelhouse.mkdir()
-    command([sys.executable,'-m','pip','download','--only-binary=:all:','--require-hashes','--dest',wheelhouse,'-r',combined])
+    wheelhouse=wheels/'wheelhouse'
+    staging=folder/'model-source';staging.mkdir()
+    if reuse_archive is not None:
+        reused=folder/'reused'
+        ACQUIRE['unpack'](Path(reuse_archive),reused,'tar.gz')
+        reused_lock=reused/'wheels/requirements-embeddings.lock'
+        reused_wh=reused/'wheels/wheelhouse'
+        if not reused_lock.is_file() or not reused_wh.is_dir():
+            raise ValueError('Reused archive missing wheel artifacts')
+        _verify_reused_lock(reused_lock,ROOT/'services/aiops-service/requirements.lock',ROOT/'services/aiops-service/requirements-embeddings.txt')
+        shutil.copyfile(reused_lock,combined)
+        shutil.copytree(reused_wh,wheelhouse)
+        for name,item in prep['files'].items():
+            src_file=reused/'model'/name
+            if not src_file.is_file() or sha(src_file)!=item['sha256']:
+                raise ValueError(f'Reused model artifact hash mismatch: {name}')
+            shutil.copyfile(src_file,staging/name)
+    else:
+        command([sys.executable,'-m','piptools','compile','--generate-hashes','--allow-unsafe',
+            '--no-header','--no-annotate','--no-emit-index-url','--no-emit-trusted-host','--pip-args=--only-binary=:all:',
+            '--output-file',combined,ROOT/'services/aiops-service/requirements.lock',ROOT/'services/aiops-service/requirements-embeddings.txt'])
+        wheelhouse.mkdir()
+        command([sys.executable,'-m','pip','download','--only-binary=:all:','--require-hashes','--dest',wheelhouse,'-r',combined])
+        for name,item in prep['files'].items():ACQUIRE['fetch'](item,staging/name)
     # Separate model runtime from the pinned pip-tools bootstrap environment.
     runtime=folder/'runtime';command([sys.executable,'-m','venv',runtime]);python=runtime/'bin/python'
     command([python,'-m','pip','install','--no-index','--find-links',wheelhouse,'--only-binary=:all:',
-        '--require-hashes','-r',combined])
-    staging=folder/'model-source';staging.mkdir()
-    for name,item in prep['files'].items():ACQUIRE['fetch'](item,staging/name)
+        '--require-hashes','-r',ROOT/'services/aiops-service/requirements.lock','-r',combined])
     model=folder/'candidate/model'
     command([python,ROOT/'scripts/prepare-embedding-artifact.py','--source',staging,'--output',model,
         '--source-revision',prep['revision'],'--reviewed-by',reviewer])
@@ -118,5 +147,5 @@ def prepare(folder):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
-    prepare(args.output.resolve())
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--reuse-archive',type=Path);args=parser.parse_args()
+    prepare(args.output.resolve(),reuse_archive=args.reuse_archive.resolve() if args.reuse_archive else None)

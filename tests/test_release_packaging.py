@@ -127,3 +127,18 @@ def test_failed_raw_scan_is_retained_without_weakening_the_gate():
     assert retained['if']=='always()'
     assert retained['with']['name'].startswith('raw-image-scan-')
     assert job['steps'].index(scan)<job['steps'].index(retained)
+
+
+def test_rag_distroless_base_and_reused_lock_checks(tmp_path):
+    lock=json.loads((ROOT/'ci/integration-acquisition.json').read_bytes())
+    assert lock['semantic']['glibc_base'].startswith('mcr.microsoft.com/azurelinux/distroless/python@sha256:')
+    rag=(ROOT/'services/aiops-service/Dockerfile.rag').read_text()
+    assert 'mcr.microsoft.com/azurelinux/base/python:3.12@sha256:' in rag
+    assert 'ARG AIOPS_GLIBC_BASE\nFROM ${AIOPS_GLIBC_BASE}' in rag
+    prep=runpy.run_path(str(ROOT/'scripts/ci/prepare-semantic-artifacts.py'))
+    bad_lock=tmp_path/'bad.lock'; bad_lock.write_text('fastapi==0.0.1\n')
+    with pytest.raises(ValueError,match='Reused lock missing'):
+        prep['_verify_reused_lock'](bad_lock, ROOT/'services/aiops-service/requirements-embeddings.txt')
+    good_archive=tmp_path/'cand.tar.gz'; good_archive.write_bytes(b'not-a-tar')
+    with pytest.raises(ValueError,match='corrupt'):
+        pack['prepare'](good_archive,tmp_path/'out','a'*40,'f'*64)

@@ -81,14 +81,23 @@ def run(*args):
     return subprocess.check_output(list(args), stderr=subprocess.DEVNULL, text=True, timeout=180).strip()
 
 
-def validate_semantic_binding(binding, revision=None):
-    allowed_sources = {'5ae73d46166e0aa194c55023ae991892eabcb235'}
+def validate_semantic_binding(binding, revision=None, expected_candidate=None):
+    expected = (expected_candidate or os.getenv('SEMANTIC_CANDIDATE_SHA256') or '').strip()
+    allowed_sources = set()
     if revision:
         allowed_sources.add(revision)
+    prep_sha = (os.getenv('SEMANTIC_PREPARATION_SHA') or '').strip()
+    if re.fullmatch(r'[0-9a-f]{40}', prep_sha):
+        allowed_sources.add(prep_sha)
     if (set(binding) != {'candidate_sha256','preparation_source','acquisition_sha256',
                          'configuration_sha256','provenance_sha256','runtime_sha256'}
-            or binding['candidate_sha256'] != '042eb86edbc7fa036ef81aea8cacf5ed2d4d396ff98cca05b528730d84566aa9'
-            or binding['preparation_source'] not in allowed_sources
+            or not isinstance(binding['candidate_sha256'], str)
+            or not re.fullmatch(r'[0-9a-f]{64}', binding['candidate_sha256'])
+            or binding['candidate_sha256'] == '0' * 64
+            or (expected and binding['candidate_sha256'] != expected)
+            or not isinstance(binding['preparation_source'], str)
+            or not re.fullmatch(r'[0-9a-f]{40}', binding['preparation_source'])
+            or (allowed_sources and binding['preparation_source'] not in allowed_sources)
             or binding['acquisition_sha256'] != hashlib.sha256((Path(__file__).resolve().parents[1]/'ci/integration-acquisition.json').read_bytes()).hexdigest()
             or any(not isinstance(binding[key],str) or not re.fullmatch(r'[0-9a-f]{64}',binding[key])
                    for key in ['configuration_sha256','provenance_sha256','runtime_sha256'])):
@@ -250,8 +259,7 @@ def artifacts(root, revision):
         if service == 'aiops-rag':
             binding = json.loads((folder/'semantic.json').read_bytes())
             validate_semantic_binding(binding, revision)
-            if (meta.get('semantic_sha256') != hashlib.sha256((folder/'semantic.json').read_bytes()).hexdigest()
-                    or binding.get('candidate_sha256') != '042eb86edbc7fa036ef81aea8cacf5ed2d4d396ff98cca05b528730d84566aa9'):
+            if meta.get('semantic_sha256') != hashlib.sha256((folder/'semantic.json').read_bytes()).hexdigest():
                 raise ValueError('Approved semantic artifact binding required')
         elif meta.get('semantic_sha256') is not None:
             raise ValueError('Semantic artifacts forbidden in other images')

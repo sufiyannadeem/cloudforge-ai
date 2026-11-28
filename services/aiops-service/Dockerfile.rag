@@ -1,17 +1,24 @@
 # Release CI must validate a reviewed glibc Python 3.12 image@sha256; no tag default.
 ARG AIOPS_GLIBC_BASE
-FROM ${AIOPS_GLIBC_BASE}
+FROM mcr.microsoft.com/azurelinux/base/python:3.12@sha256:e313bff6397a9b36059990af1383bcde23f84126751d8dc6d8763601f5ecc314 AS builder
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-WORKDIR /app
+WORKDIR /build
 # Named local build contexts supplied by the reviewed release job, never fetched here.
 COPY --from=rag_wheels . /wheelhouse/
 COPY --from=rag_lock requirements-embeddings.lock /tmp/requirements-embeddings.lock
 COPY requirements.lock /tmp/requirements.lock
-RUN python -m pip install --no-index --find-links=/wheelhouse --only-binary=:all: --require-hashes \
-    -r /tmp/requirements.lock -r /tmp/requirements-embeddings.lock \
-    && rm -rf /wheelhouse \
-    && groupadd --gid 10001 appgroup \
-    && useradd --uid 10001 --gid 10001 --no-create-home appuser
+RUN python3 -m pip install --no-index --find-links=/wheelhouse --only-binary=:all: --require-hashes \
+    --target=/opt/rag-packages -r /tmp/requirements.lock -r /tmp/requirements-embeddings.lock \
+    && mkdir -p /opt/rag-bin \
+    && ln -s /usr/bin/python3 /opt/rag-bin/python \
+    && rm -rf /wheelhouse /tmp/requirements.lock /tmp/requirements-embeddings.lock
+
+ARG AIOPS_GLIBC_BASE
+FROM ${AIOPS_GLIBC_BASE}
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/opt/rag-packages PATH=/opt/rag-packages/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+WORKDIR /app
+COPY --from=builder /opt/rag-bin/ /usr/local/bin/
+COPY --from=builder /opt/rag-packages /opt/rag-packages
 COPY app ./app
 COPY --from=rag_artifacts model /semantic/model
 COPY --from=rag_artifacts corpus /semantic/corpus

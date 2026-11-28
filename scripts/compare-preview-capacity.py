@@ -7,6 +7,10 @@ import importlib.util
 import json
 from decimal import Decimal
 from pathlib import Path
+import runpy
+_RW=runpy.run_path(str(Path(__file__).resolve().parent/'review_workspace.py'))
+_load=lambda p: json.loads(_RW['read_review_bytes'](p))
+
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'deploy/preview'
@@ -98,6 +102,6 @@ def compare(catalog=None, evidence=None, now=None):
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--catalog',type=Path,required=True);parser.add_argument('--evidence',type=Path,required=True);args=parser.parse_args()
-    try: result=compare(json.loads(args.catalog.read_text()), json.loads(args.evidence.read_text()))
+    try: result=compare(_load(args.catalog), _load(args.evidence))
     except (OSError,KeyError,ValueError,TypeError,AssertionError):parser.exit(2,'NO-GO: missing, invalid or stale external capacity inputs\n')
     print(json.dumps(result,indent=2));raise SystemExit(2)

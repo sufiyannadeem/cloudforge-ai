@@ -9,7 +9,6 @@ import re
 import runpy
 
 ROOT = Path(__file__).resolve().parents[1]
-APPROVED_CANDIDATE = '042eb86edbc7fa036ef81aea8cacf5ed2d4d396ff98cca05b528730d84566aa9'
 ACQUIRE = runpy.run_path(str(ROOT/'scripts/ci/acquire-integration-inputs.py'))
 WORKSPACE = runpy.run_path(str(ROOT/'scripts/review_workspace.py'))
 
@@ -61,11 +60,14 @@ def validate(root, lock, expected_source):
     return config
 
 
-def prepare(archive, output, expected_source):
+def prepare(archive, output, expected_source, expected_candidate=None):
+    expected = (expected_candidate or os.getenv('SEMANTIC_CANDIDATE_SHA256') or '').strip()
     output = WORKSPACE['checked_path'](output)
     lock = json.loads((ROOT/'ci/integration-acquisition.json').read_bytes())
     with WORKSPACE['open_review_file'](archive, extra_roots=(Path('/opt/cloudforge'),)) as stream:
-        if os.fstat(stream.fileno()).st_size > 400*1024*1024 or hashlib.file_digest(stream, 'sha256').hexdigest() != APPROVED_CANDIDATE:
+        if (not re.fullmatch(r'[0-9a-f]{64}', expected) or expected == '0' * 64
+                or os.fstat(stream.fileno()).st_size > 400*1024*1024
+                or hashlib.file_digest(stream, 'sha256').hexdigest() != expected):
             raise ValueError('Approved candidate archive unavailable or corrupt')
         stream.seek(0)
         ACQUIRE['unpack'](None, output, 'tar.gz', archive_stream=stream)
@@ -79,7 +81,7 @@ def prepare(archive, output, expected_source):
         'AI_KNOWLEDGE_DIR':'/semantic/corpus', 'AI_KNOWLEDGE_INDEX_FILE':'/semantic/index.json',
         **{key:config[key] for key in ['AI_EMBEDDING_MANIFEST_SHA256','AI_KNOWLEDGE_MANIFEST_SHA256','AI_KNOWLEDGE_INDEX_SHA256']}}
     (output/'runtime.json').write_text(json.dumps(env,sort_keys=True)+'\n')
-    (output/'release-binding.json').write_text(json.dumps(dict(candidate_sha256=APPROVED_CANDIDATE,
+    (output/'release-binding.json').write_text(json.dumps(dict(candidate_sha256=expected,
         preparation_source=expected_source, acquisition_sha256=sha(ROOT/'ci/integration-acquisition.json'),
         configuration_sha256=sha(output/'configuration.json'),provenance_sha256=sha(output/'provenance.json'),
         runtime_sha256=sha(output/'runtime.json')),sort_keys=True)+'\n')
@@ -91,5 +93,6 @@ if __name__ == '__main__':
     parser.add_argument('--archive',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--preparation-source',required=True)
+    parser.add_argument('--expected-candidate')
     args=parser.parse_args()
-    prepare(args.archive,args.output,args.preparation_source)
+    prepare(args.archive,args.output,args.preparation_source,args.expected_candidate)

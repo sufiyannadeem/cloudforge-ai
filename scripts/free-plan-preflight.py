@@ -6,6 +6,10 @@ from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 import hashlib
 import json
 from pathlib import Path
+import runpy
+_RW=runpy.run_path(str(Path(__file__).resolve().parent/'review_workspace.py'))
+_load=lambda p: json.loads(_RW['read_review_bytes'](p))
+
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,7 +143,7 @@ if __name__ == '__main__':
     parser.add_argument('--evidence',required=True,type=Path)
     args=parser.parse_args()
     try:
-        result=audit(json.loads(args.evidence.read_text()))
+        result=audit(_load(args.evidence))
     except (KeyError,TypeError,ValueError,OSError,ArithmeticError):
         parser.exit(2,'NO-GO: missing, invalid or incomplete preflight evidence\n')
     print(json.dumps(result,indent=2))
