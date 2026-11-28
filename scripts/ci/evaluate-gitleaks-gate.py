@@ -23,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CATALOG = ROOT / "deploy/readiness/phase3a/finding-dispositions.PROPOSED.json"
 REVIEW_SCRIPT = ROOT / "scripts/review-scanner-dispositions.py"
 DURABLE_SCRIPT = ROOT / "scripts/durable-release.py"
+WORKSPACE = runpy.run_path(str(ROOT / "scripts/review_workspace.py"))
+checked_path = WORKSPACE["checked_path"]
+read_review_bytes = WORKSPACE["read_review_bytes"]
 SNAPSHOT_ONLY_IDS = {"PF-1", "PF-2"}
 GL_CREDENTIAL_IDS = {"GL-1", "GL-2", "GL-3", "GL-4"}
 EVIDENCE_KINDS = {
@@ -43,25 +46,31 @@ def find_gitleaks() -> str:
     raise FileNotFoundError("gitleaks binary not found on PATH or RUNNER_TOOL_CACHE")
 
 
-def run_gitleaks(binary: str, report_path: Path) -> int:
+def run_gitleaks(report_path: Path) -> int:
+    report_path = checked_path(report_path)
+    with tempfile.TemporaryDirectory(prefix="cloudforge-gitleaks-") as directory:
+        proc = subprocess.run(
+            [find_gitleaks(), "detect", "--source", str(ROOT),
+             "--config", str(ROOT / ".gitleaks.toml"), "--redact",
+             "--report-format", "json", "--report-path", "report.json", "--no-banner"],
+            cwd=directory,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if proc.returncode not in (0, 1):
+            raise RuntimeError(f"Gitleaks failed unexpectedly (exit {proc.returncode})")
+        scanned = Path(directory) / "report.json"
+        raw = read_review_bytes(scanned) if scanned.exists() else b"[]\n"
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run(
-        [binary, "detect", "--config", str(ROOT / ".gitleaks.toml"), "--redact",
-         "--report-format", "json", "--report-path", str(report_path), "--no-banner"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode not in (0, 1):
-        raise RuntimeError(f"gitleaks failed unexpectedly (exit {proc.returncode}): {proc.stderr.strip()}")
-    if not report_path.exists():
-        report_path.write_text("[]\n", encoding="utf-8")
+    fd = WORKSPACE["open_review_descriptor"](report_path, os.O_WRONLY | os.O_EXCL | os.O_CREAT)
+    with os.fdopen(fd, "wb") as output:
+        output.write(raw)
     return proc.returncode
 
 
 def load_optional_json(path_str: str | None, env_name: str, strict_json) -> dict | None:
     if path_str:
-        return strict_json(Path(path_str).read_bytes())
+        return strict_json(read_review_bytes(path_str))
     raw_env = os.environ.get(env_name, "").strip()
     if raw_env:
         return strict_json(raw_env.encode("utf-8"))
@@ -70,7 +79,7 @@ def load_optional_json(path_str: str | None, env_name: str, strict_json) -> dict
 
 def load_optional_text(path_str: str | None, env_name: str) -> str | None:
     if path_str:
-        return Path(path_str).read_text(encoding="utf-8")
+        return read_review_bytes(path_str).decode("utf-8")
     raw_env = os.environ.get(env_name, "").strip()
     return raw_env or None
 
@@ -172,11 +181,11 @@ def evaluate_gate(
 
     hist_path = history_report or (out_dir / "gitleaks-history.redacted.json")
     if history_report is None:
-        hist_rc = run_gitleaks(find_gitleaks(), hist_path)
+        hist_rc = run_gitleaks(hist_path)
     else:
-        hist_rc = 1 if strict_json(hist_path.read_bytes()) else 0
+        hist_rc = 1 if strict_json(read_review_bytes(hist_path)) else 0
 
-    hist_bytes = hist_path.read_bytes()
+    hist_bytes = read_review_bytes(hist_path)
     hist_findings = strict_json(hist_bytes)
     if hist_rc == 0 and hist_findings == []:
         return 0, {
@@ -202,7 +211,7 @@ def evaluate_gate(
                 policy=solo_policy,
                 envelope=solo_env,
                 public_key_pem=solo_pub,
-                catalog_bytes=catalog.read_bytes(),
+                catalog_bytes=read_review_bytes(catalog),
                 history_sha256=hashlib.sha256(hist_bytes).hexdigest(),
                 history_records_sha256=history_records_digest(hist_findings),
                 now=now,

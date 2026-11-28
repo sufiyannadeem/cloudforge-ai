@@ -3,18 +3,19 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import runpy
-import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 APPROVED_CANDIDATE = '042eb86edbc7fa036ef81aea8cacf5ed2d4d396ff98cca05b528730d84566aa9'
 ACQUIRE = runpy.run_path(str(ROOT/'scripts/ci/acquire-integration-inputs.py'))
+WORKSPACE = runpy.run_path(str(ROOT/'scripts/review_workspace.py'))
 
 
 def sha(path):
-    with Path(path).open('rb') as stream:
+    with WORKSPACE['open_review_file'](path) as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
@@ -61,10 +62,13 @@ def validate(root, lock, expected_source):
 
 
 def prepare(archive, output, expected_source):
-    if archive.is_symlink() or archive.stat().st_size > 400*1024*1024 or sha(archive) != APPROVED_CANDIDATE:
-        raise ValueError('Approved candidate archive unavailable or corrupt')
+    output = WORKSPACE['checked_path'](output)
     lock = json.loads((ROOT/'ci/integration-acquisition.json').read_bytes())
-    ACQUIRE['unpack'](archive, output, 'tar.gz')
+    with WORKSPACE['open_review_file'](archive, extra_roots=(Path('/opt/cloudforge'),)) as stream:
+        if os.fstat(stream.fileno()).st_size > 400*1024*1024 or hashlib.file_digest(stream, 'sha256').hexdigest() != APPROVED_CANDIDATE:
+            raise ValueError('Approved candidate archive unavailable or corrupt')
+        stream.seek(0)
+        ACQUIRE['unpack'](None, output, 'tar.gz', archive_stream=stream)
     config = validate(output, lock, expected_source)
     # Build context contains no dependencies, wheel tools or operational knowledge
     # outside the explicit semantic contexts. UID 10001 can read all packaged files.

@@ -1,8 +1,11 @@
 """Immutable semantic image entry point; never chooses a default embedding backend."""
 import hashlib
+from ipaddress import IPv4Address
 import json
 import os
 from pathlib import Path
+import socket
+from contextlib import ExitStack
 
 
 def configure(root=Path('/semantic')):
@@ -27,12 +30,27 @@ def configure(root=Path('/semantic')):
     return config
 
 
-if __name__=='__main__':
+def listener_addresses():
+    address = IPv4Address(socket.gethostbyname(socket.gethostname()))
+    if address.is_unspecified:
+        raise ValueError('Semantic service requires a concrete container address')
+    return tuple(dict.fromkeys(('127.0.0.1', str(address))))
+
+
+def serve():
     configure()
     from app.knowledge_config import load_knowledge
     load_knowledge()  # Hash, model/index and corpus checks must pass before serving.
     import uvicorn
     maximum=int(os.getenv('CLOUDFORGE_HTTP_MAX_CONCURRENCY','16'))
     if not 1<=maximum<=16:raise ValueError('Invalid HTTP concurrency bound')
-    uvicorn.run('app.main:app',host='0.0.0.0',port=8090,limit_concurrency=maximum,
-                timeout_keep_alive=5,timeout_graceful_shutdown=20)
+    server = uvicorn.Server(uvicorn.Config('app.main:app', limit_concurrency=maximum,
+                                         timeout_keep_alive=5, timeout_graceful_shutdown=20))
+    with ExitStack() as stack:
+        listeners = [stack.enter_context(socket.create_server((host, 8090)))
+                     for host in listener_addresses()]
+        server.run(sockets=listeners)
+
+
+if __name__=='__main__':
+    serve()

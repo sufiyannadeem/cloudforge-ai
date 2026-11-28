@@ -32,6 +32,14 @@ def test_startup_contract_without_network_or_model(tmp_path,monkeypatch):
     assert __import__('os').environ['HF_HUB_OFFLINE']=='1'
 
 
+def test_semantic_listener_uses_concrete_container_and_loopback_addresses(monkeypatch):
+    monkeypatch.setattr(startup["socket"], "gethostbyname", lambda _: "192.0.2.10")
+    assert startup["listener_addresses"]() == ("127.0.0.1", "192.0.2.10")
+    monkeypatch.setattr(startup["socket"], "gethostbyname", lambda _: "0.0.0.0")
+    with pytest.raises(ValueError, match="concrete container address"):
+        startup["listener_addresses"]()
+
+
 @pytest.mark.parametrize('failure',['missing','corrupt','override','fallback','paths'])
 def test_semantic_startup_rejects_missing_corrupt_or_substitution(tmp_path,monkeypatch,failure):
     config=runtime(tmp_path)

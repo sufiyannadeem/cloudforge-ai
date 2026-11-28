@@ -9,12 +9,14 @@ from pathlib import Path
 import re
 import runpy
 import subprocess
-import stat
 import tempfile
 
 # Load the trusted sibling, independent of caller cwd/PYTHONPATH.
 _review = runpy.run_path(str(Path(__file__).with_name('review_workspace.py')))
 read_review_json = _review['read_review_json']
+read_review_bytes = _review['read_review_bytes']
+checked_path = _review['checked_path']
+write_review_text = _review['write_review_text']
 
 
 
@@ -169,12 +171,8 @@ def verify_contract(contract, bundle, expected_sha256, repository, revision):
     identity = workflow_identity(repository)
     if not isinstance(expected_sha256, str) or not re.fullmatch(r'[0-9a-f]{64}', expected_sha256):
         raise ValueError('Independently approved contract SHA256 required')
-    fd = os.open(contract, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(fd, 'rb') as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            raise ValueError('Regular contract file required')
-        raw = stream.read(8*1024*1024+1)
-    if len(raw)>8*1024*1024 or hashlib.sha256(raw).hexdigest()!=expected_sha256:
+    raw = read_review_bytes(contract)
+    if hashlib.sha256(raw).hexdigest()!=expected_sha256:
         raise ValueError('Exact release contract hash mismatch')
     manifest = json.loads(raw)
     if not isinstance(manifest,dict) or manifest.get('revision')!=revision:
@@ -189,7 +187,7 @@ def verify_contract(contract, bundle, expected_sha256, repository, revision):
             '--certificate-github-workflow-repository',repository,
             '--certificate-github-workflow-ref','refs/heads/main',
             '--certificate-github-workflow-trigger','workflow_dispatch',
-            '--bundle',str(bundle),str(snapshot))
+            '--bundle',str(checked_path(bundle)),str(snapshot))
     return manifest
 
 
@@ -411,7 +409,8 @@ def publish(root, revision, output):
     if os.getenv('GITHUB_SHA') != revision:
         raise ValueError('Publication source differs from hosted source')
     verify_release_environment(json.loads(run('gh', 'api', f'repos/{repository}/environments/release')))
-    root = Path(root)
+    root = checked_path(root)
+    output = checked_path(output)
     run_id, run_attempt = os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT']
     checked = artifacts(root,revision)
     images = {}
@@ -458,13 +457,13 @@ def publish(root, revision, output):
         evidence[meta['service']] = predicate['artifact']
     manifest = {'revision':revision,'run_id':run_id,
                 'run_attempt':run_attempt,'images':images,'provenance':evidence,
-                'semantic_binding':base64.b64encode((root/'image-aiops-rag/semantic.json').read_bytes()).decode()}
+                'semantic_binding':base64.b64encode(read_review_bytes(root/'image-aiops-rag/semantic.json')).decode()}
     verify_manifest(manifest,repository,revision,run_id,run_attempt)
     # One exact contract binds source, all nine images, raw scans/SBOMs and semantic inputs.
     # A detached keyless bundle permits independent offline persistence and verification.
     contract = root/'release-contract.json'
-    with contract.open('x') as stream:
-        stream.write(json.dumps(manifest,sort_keys=True,separators=(',',':'))+'\n')
+    contract_text = json.dumps(manifest,sort_keys=True,separators=(',',':'))+'\n'
+    write_review_text(contract, contract_text)
     bundle = root/'release-contract.sigstore.json'
     run('cosign','sign-blob','--yes','--bundle',str(bundle),str(contract))
     run('cosign','verify-blob','--certificate-identity',workflow_identity(repository),
@@ -474,8 +473,7 @@ def publish(root, revision, output):
         '--certificate-github-workflow-trigger','workflow_dispatch',
         '--bundle',str(bundle),str(contract))
     # No consumable release manifest until every signature and claim verifies.
-    with output.open('x') as stream:
-        stream.write(contract.read_text())
+    write_review_text(output, contract_text)
 
 
 if __name__=='__main__':
@@ -505,5 +503,4 @@ if __name__=='__main__':
             parser.error('Compatibility manifest differs from authenticated contract')
         verify_manifest(manifest,args.repository,args.revision,args.run_id,args.run_attempt)
         config=select_images(args.config,manifest)
-        with args.output.open('x') as stream:
-            stream.write(json.dumps(config,indent=2)+'\n')
+        write_review_text(args.output, json.dumps(config,indent=2)+'\n')

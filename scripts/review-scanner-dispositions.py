@@ -5,10 +5,14 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import re
 import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+WORKSPACE = runpy.run_path(str(ROOT/'scripts/review_workspace.py'))
+checked_path = WORKSPACE['checked_path']
+read_review_bytes = WORKSPACE['read_review_bytes']
 ALLOWED_FP = {'GL-5', 'GL-6', 'PF-1', 'PF-2'}
 
 def strict_json(data):
@@ -31,17 +35,17 @@ def verify_closure(bundle, trust, catalog_sha, now):
     # Trust is protected operator input, never obtained from a scan or bundle.
     if not trust or trust.get('revocation_checked_at', 0) > now or now-trust.get('revocation_checked_at', 0) > 300:
         raise ValueError('Fresh protected enrollment/revocation state required')
-    key = Path(trust['authority_key'])
-    if digest(key.read_bytes()) != trust['authority_key_sha256']:
+    key = checked_path(trust['authority_key'])
+    if digest(read_review_bytes(key)) != trust['authority_key_sha256']:
         raise ValueError('Authority pin mismatch')
     approval = runpy.run_path(str(ROOT / 'services/security-runtime/approval_service.py'))
     enrollment = bundle['enrollment']
     reviewer = approval['verify_enrollment'](enrollment, bytes.fromhex(bundle['enrollment_signature']), key,
-        trust['reviewer_key'], trust['policy'], now=now)
+        checked_path(trust['reviewer_key']), trust['policy'], now=now)
     if reviewer in trust['revoked_reviewers'] or reviewer == trust['requester_id']:
         raise ValueError('Revoked or non-independent reviewer')
     receipt = bundle['receipt']
-    approval['DURABLE']['verify_signature'](approval['canonical'](receipt), bytes.fromhex(bundle['signature']), trust['reviewer_key'])
+    approval['DURABLE']['verify_signature'](approval['canonical'](receipt), bytes.fromhex(bundle['signature']), checked_path(trust['reviewer_key']))
     if (receipt['purpose'] != 'historical-credential-remediation' or receipt['reviewer_id'] != reviewer
             or receipt['requester_id'] != trust['requester_id'] or receipt['catalog_sha256'] != catalog_sha
             or receipt['source_sha'] != trust['source_sha'] or receipt['scope_sha256'] != trust['policy']['scope_sha256']
@@ -54,7 +58,7 @@ def verify_closure(bundle, trust, catalog_sha, now):
     if set(artifacts) != needed:
         raise ValueError('Incomplete actual remediation evidence')
     for artifact in artifacts.values():
-        if digest(Path(artifact['path']).read_bytes()) != artifact['sha256']:
+        if digest(read_review_bytes(artifact['path'])) != artifact['sha256']:
             raise ValueError('Evidence changed')
     if not set(receipt['finding_ids']) <= {'GL-1', 'GL-2', 'GL-3', 'GL-4'}:
         raise ValueError('Invalid credential scope')
@@ -62,7 +66,7 @@ def verify_closure(bundle, trust, catalog_sha, now):
 
 def evaluate(reports, catalog_path, closure=None, trust=None, now=None, source_evidence=None):
     now = int(time.time()) if now is None else now
-    catalog_bytes = Path(catalog_path).read_bytes()
+    catalog_bytes = read_review_bytes(catalog_path)
     catalog = strict_json(catalog_bytes)
     known = {}
     for record in catalog['records']:
@@ -76,7 +80,7 @@ def evaluate(reports, catalog_path, closure=None, trust=None, now=None, source_e
     decisions, seen = [], set()
     # No type/severity filtering. Trivy and all unknown report shapes deny.
     for path in reports:
-        raw = Path(path).read_bytes()
+        raw = read_review_bytes(path)
         report = strict_json(raw)
         if not isinstance(report, list):
             raise ValueError('Unsupported report: undispositioned findings denied')
@@ -91,11 +95,15 @@ def evaluate(reports, catalog_path, closure=None, trust=None, now=None, source_e
                 evidence = catalog['verified_nonsecret_evidence'][rid]
                 evidence_key=(evidence.get('commit') or 'worktree')+':'+evidence['path']
                 if source_evidence is not None:
-                    content=Path(source_evidence[evidence_key]).read_bytes()
+                    content=read_review_bytes(source_evidence[evidence_key])
                 elif evidence.get('commit'):
-                    content = subprocess.check_output(['git', 'show', evidence['commit']+':'+evidence['path']], cwd=ROOT, stderr=subprocess.DEVNULL)
+                    commit = re.fullmatch(r'[a-f0-9]{40}', evidence['commit'])
+                    relative = re.fullmatch(r'[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*', evidence['path'])
+                    if not commit or not relative or {'.', '..'} & set(relative[0].split('/')):
+                        raise ValueError('Invalid historical Git evidence reference')
+                    content = subprocess.check_output(['git', 'show', commit[0]+':'+relative[0], '--'], cwd=ROOT, stderr=subprocess.DEVNULL)
                 else:
-                    content = (ROOT / evidence['path']).read_bytes()
+                    content = read_review_bytes(ROOT / evidence['path'])
                 if digest(content) == evidence['sha256']:
                     status = 'VERIFIED_NONSECRET_REVIEW_ONLY'
             elif rid in closed:
@@ -105,7 +113,7 @@ def evaluate(reports, catalog_path, closure=None, trust=None, now=None, source_e
     missing = sorted(required-seen)
     return {'execution_allowed': False, 'gate_integration_enabled': False,
             'review_complete': not missing and all(x['status'] != 'DENIED' for x in decisions),
-            'missing_findings': missing, 'raw_report_sha256': {str(p): digest(Path(p).read_bytes()) for p in reports},
+            'missing_findings': missing, 'raw_report_sha256': {str(p): digest(read_review_bytes(p)) for p in reports},
             'findings': decisions, 'ksv_status': 'BLOCKED_GENUINE_LEAST_PRIVILEGE_REMEDIATION_REQUIRED'}
 
 class HistoricalDispositionGate:
@@ -132,17 +140,17 @@ class HistoricalDispositionGate:
                 or p['requester_id']!=t['requester_id'] or p['reviewer_id']==p['requester_id']
                 or any(p[k]!=intent[k] for k in ['source','repository','workflow','run_id','run_attempt','scope_sha256'])
                 or p['source']!=t['source_sha'] or p['scope_sha256']!=t['policy']['scope_sha256']
-                or p['catalog_sha256']!=t['catalog_sha256'] or digest(self.catalog.read_bytes())!=p['catalog_sha256']
+                or p['catalog_sha256']!=t['catalog_sha256'] or digest(read_review_bytes(self.catalog))!=p['catalog_sha256']
                 or any(type(p[k]) is not int for k in ['issued_at','expires_at','reviewer_id','requester_id','run_id','run_attempt'])
                 or not p['issued_at']<=now<p['expires_at'] or not 0<p['expires_at']-p['issued_at']<=86400
                 or set(p['allowed_ids'])!={'GL-1','GL-2','GL-3','GL-4','GL-5','GL-6','PF-1','PF-2'}
                 or len(p['allowed_ids'])!=8 or set(reports)!={'history_gitleaks','working_gitleaks'}
-                or p['raw_report_sha256']!={k:digest(Path(v).read_bytes()) for k,v in reports.items()}):
+                or p['raw_report_sha256']!={k:digest(read_review_bytes(v)) for k,v in reports.items()}):
             raise ValueError('Exact independently approved disposition scope required')
         if (not 0<=now-rev['checked_at']<=30 or rev['source']!=p['source'] or rev['scope_sha256']!=p['scope_sha256']
                 or p['id'] in rev['approval_ids'] or p['reviewer_id'] in rev['reviewers']):
             raise ValueError('Stale or revoked disposition policy')
-        if digest(Path(t['authority_key']).read_bytes())!=t['authority_key_sha256']:
+        if digest(read_review_bytes(t['authority_key']))!=t['authority_key_sha256']:
             raise ValueError('Disposition authority pin mismatch')
         approval=runpy.run_path(str(ROOT/'services/security-runtime/approval_service.py'))
         reviewer=approval['verify_enrollment'](self.envelope['enrollment'],bytes.fromhex(self.envelope['enrollment_signature']),
@@ -173,8 +181,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         result = evaluate(args.report, args.catalog,
-            strict_json(Path(args.closure).read_bytes()) if args.closure else None,
-            strict_json(Path(args.trust).read_bytes()) if args.trust else None)
+            strict_json(read_review_bytes(args.closure)) if args.closure else None,
+            strict_json(read_review_bytes(args.trust)) if args.trust else None)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         parser.exit(1, 'Disposition review denied: invalid, missing or unauthenticated evidence.\n')
     print(json.dumps(result, indent=2))

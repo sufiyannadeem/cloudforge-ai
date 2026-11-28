@@ -127,7 +127,7 @@ def fetch(item,target):
     if sha.hexdigest()!=item['sha256']:raise ValueError('Artifact checksum mismatch')
 
 
-def unpack(archive,dest,kind):
+def unpack(archive,dest,kind,*,archive_stream=None):
     dest.mkdir(exist_ok=False)
     def checked(name,size):
         path=dest/name
@@ -137,7 +137,7 @@ def unpack(archive,dest,kind):
         return path
     expanded=0
     if kind=='tar.gz':
-        with tarfile.open(archive,'r:gz') as stream:
+        with tarfile.open(archive,'r:gz',fileobj=archive_stream) as stream:
             for member in stream:
                 if not (member.isfile() or member.isdir()):raise ValueError('Archive links/devices are forbidden')
                 path=checked(member.name,member.size);expanded+=member.size

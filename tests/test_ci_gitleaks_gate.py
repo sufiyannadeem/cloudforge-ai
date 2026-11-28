@@ -57,6 +57,18 @@ def test_ci_gitleaks_gate_passes_only_with_clean_scan(tmp_path):
     assert summary["review_complete"] is True
 
 
+def test_report_and_trust_paths_reject_symlinked_parent(tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "input.json").write_text("[]")
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    with pytest.raises(ValueError, match="symbolic links"):
+        GATE["evaluate_gate"](out_dir=tmp_path, history_report=link / "input.json")
+    with pytest.raises(ValueError, match="symbolic links"):
+        GATE["load_optional_json"](str(link / "input.json"), "UNUSED", json.loads)
+
+
 def test_ci_gitleaks_gate_solo_mode_enforces_activation_signature_and_rejects_new(tmp_path):
     import runpy, time
     from cryptography.hazmat.primitives import hashes, serialization
