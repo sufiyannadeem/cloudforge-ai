@@ -82,6 +82,7 @@ def verify_solo_owner_closure(
     public_key_pem: str,
     catalog_bytes: bytes,
     history_sha256: str,
+    history_records_sha256: str | None = None,
     now: int | None = None,
     expected_source: str | None = None,
 ) -> set[str]:
@@ -108,6 +109,13 @@ def verify_solo_owner_closure(
         raise ValueError("Solo-owner public key pin mismatch")
 
     stmt = envelope.get("statement") or {}
+    report_hashes = stmt.get("raw_report_sha256") or {}
+    original_report = report_hashes.get("history_gitleaks", "")
+    equivalent_report = (
+        history_records_sha256 is not None
+        and re.fullmatch(r"[0-9a-f]{64}", original_report)
+        and report_hashes.get("history_gitleaks_records") == history_records_sha256
+    )
     if expected_source is not None and (
         not re.fullmatch(r"[0-9a-f]{40}", expected_source)
         or policy.get("source_sha") != expected_source
@@ -124,7 +132,7 @@ def verify_solo_owner_closure(
         or stmt.get("scope_sha256") != policy.get("scope_sha256")
         or stmt.get("restrictions_sha256") != hashlib.sha256(canonical(c)).hexdigest()
         or stmt.get("catalog_sha256") != hashlib.sha256(catalog_bytes).hexdigest()
-        or (stmt.get("raw_report_sha256") or {}).get("history_gitleaks") != history_sha256
+        or (original_report != history_sha256 and not equivalent_report)
         or set(stmt.get("finding_ids") or []) != GL_CREDENTIAL_IDS
         or stmt.get("reuse") != "UNKNOWN"
         or not int(c["not_before"]) <= int(stmt["issued_at"]) <= now < int(stmt["expires_at"]) <= int(c["expires_at"])
@@ -196,6 +204,7 @@ def evaluate_gate(
                 public_key_pem=solo_pub,
                 catalog_bytes=catalog.read_bytes(),
                 history_sha256=hashlib.sha256(hist_bytes).hexdigest(),
+                history_records_sha256=history_records_digest(hist_findings),
                 now=now,
                 expected_source=expected_source,
             )
@@ -220,6 +229,11 @@ def evaluate_gate(
         "raw_report_sha256": review["raw_report_sha256"],
     }
     return (0 if passed else 1), summary
+
+
+def history_records_digest(findings: list) -> str:
+    records = sorted(json.dumps(item, sort_keys=True, separators=(",", ":")) for item in findings)
+    return hashlib.sha256(("\n".join(records) + "\n").encode()).hexdigest()
 
 
 def main() -> int:

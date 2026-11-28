@@ -115,6 +115,14 @@ def test_ci_gitleaks_gate_solo_mode_enforces_activation_signature_and_rejects_ne
     with pytest.raises(ValueError, match="checked source SHA"):
         GATE["evaluate_gate"](out_dir=tmp_path, solo_policy_path=str(pol_path), solo_closure_path=str(env_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now, expected_source="b" * 40)
 
+    records = json.loads(HIST_REPORT.read_bytes())
+    stmt["raw_report_sha256"]["history_gitleaks_records"] = GATE["history_records_digest"](records)
+    env_path.write_text(json.dumps({"statement": stmt, "signature": priv.sign(durable["canonical"](stmt), padding.PKCS1v15(), hashes.SHA256()).hex()}))
+    reordered = tmp_path / "reordered.json"
+    reordered.write_text(json.dumps(records[::-1]))
+    rc, summary = GATE["evaluate_gate"](out_dir=tmp_path, solo_policy_path=str(pol_path), solo_closure_path=str(env_path), solo_pubkey_path=str(pub_path), history_report=reordered, now=now, expected_source="a" * 40)
+    assert rc == 0 and summary["history_findings"] == 6
+
     # Adding any new finding denies both via hash mismatch and even if re-signed
     altered = tmp_path / "new.json"
     items = json.loads(HIST_REPORT.read_bytes())

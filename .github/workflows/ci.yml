@@ -76,6 +76,11 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
 
+      - name: Set up Terraform for policy tests
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "1.17.2"
+
       - name: Run repository security, release, and GitOps policy tests
         run: |
           set -euo pipefail
