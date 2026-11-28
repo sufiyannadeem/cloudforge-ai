@@ -1,5 +1,15 @@
 # Dedicated database principals (Batch 28)
 
+## Batch 12 production prerequisites
+
+Supply the production RDS `FINOPS_PROJECT_DATABASE_URL` through the existing
+secret configuration. It must use `cf_finops_project`, the certificate-matching
+RDS DNS endpoint, and `sslmode=verify-full`. Mount the approved RDS CA bundle
+at `/etc/cloudforge/db-ca/ca.crt` using `POSTGRES_CA_FILE`. Use the approved
+immutable PostgreSQL registry reference for `POSTGRES_IMAGE` once available.
+Final production rendering and connectivity require these inputs. Local DSNs,
+CI database images, and retired release digests are unsuitable.
+
 Production runtime now requires `cf_project`, `cf_infrastructure`, `cf_deployment`,
 `cf_aiops`, `cf_finops_project`, `cf_finops_audit` and the scheduled worker
 `cf_drift` respectively, and verified
@@ -66,3 +76,15 @@ production DBA role, TLS proxy/RDS behavior and cutover remain BLOCKED until
 separately approved and tested. The older recovery drill explicitly uses
 **development** policy for its isolated non-TLS fixtures; it is not a production
 TLS acceptance test.
+
+## Batch 11.6 RDS IAM profile
+
+After the principal, migrations and ACL audit, use DBA-only `006_rds_iam.sql` on
+RDS PostgreSQL 16. It grants authentication membership with ADMIN/INHERIT/SET FALSE,
+clears passwords and does not grant business privileges. Existing unrestricted
+rds_iam memberships must be normalized by the DBA before re-running the strict
+principal audits. Never mix IAM memberships with the password profile or put an
+expiring token into a Secret/DSN. All IAM clients regenerate tokens at physical
+connection time and require direct RDS DNS, verify-full and a reviewed CA.
+Real RDS authentication/rotation with these membership options remains unverified.
+See [security review](../../docs/BATCH_11_6_INFRASTRUCTURE_SECURITY.md).

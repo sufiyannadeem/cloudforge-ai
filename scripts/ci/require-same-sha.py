@@ -11,10 +11,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 
 
-def require(run_id,attempt,workflow,job):
+def require(run_id,attempt,workflow,job,*,preparation_source=None):
     if not re.fullmatch('[1-9][0-9]*',str(run_id)) or not re.fullmatch('[1-9][0-9]*',str(attempt)):
         raise ValueError('Exact positive run ID/attempt required')
     repo=os.environ['GITHUB_REPOSITORY'];sha=os.environ['GITHUB_SHA']
+    if preparation_source is not None:
+        if job != 'semantic-preparation':
+            raise ValueError('Only semantic preparation may use a retained source')
+        sha=preparation_source
     if not re.fullmatch('[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repo) or not re.fullmatch('[a-f0-9]{40}',sha):
         raise ValueError('Invalid source identity')
     def get(path):
@@ -38,8 +42,14 @@ def require(run_id,attempt,workflow,job):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--run-id',required=True);parser.add_argument('--attempt',required=True)
-    parser.add_argument('--kind',choices=['integration','preparation'],required=True);args=parser.parse_args()
+    parser.add_argument('--kind',choices=['integration','preparation','semantic-verification'],required=True)
+    parser.add_argument('--preparation-source')
+    args=parser.parse_args()
     if os.getenv('GITHUB_ACTIONS')!='true':parser.exit(2,'GitHub Actions evidence binding only\n')
-    require(args.run_id,args.attempt,
-        '.github/workflows/consolidated-release-verification.yml' if args.kind=='integration' else '.github/workflows/semantic-release-verification.yml',
-        'integration-verification' if args.kind=='integration' else 'semantic-preparation')
+    targets={
+        'integration':('.github/workflows/consolidated-release-verification.yml','integration-verification'),
+        'preparation':('.github/workflows/semantic-release-verification.yml','semantic-preparation'),
+        'semantic-verification':('.github/workflows/semantic-release-verification.yml','semantic-gate'),
+    }
+    workflow,job=targets[args.kind]
+    require(args.run_id,args.attempt,workflow,job,preparation_source=args.preparation_source)

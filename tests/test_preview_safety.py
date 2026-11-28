@@ -97,12 +97,12 @@ def test_terraform_credit_mode_expression_uses_standard_only_for_burstable(tmp_p
     (tmp_path/'main.tf').write_text('variable "eks_node_instance_types" { type = list(string) }\n')
     for instances,expected in [(['t3.medium'],1),(['t3a.large'],1),(['t3.large'],1),(['m6a.large'],0)]:
         query=expression.replace('var.eks_node_instance_types',json.dumps(instances))
-        p=subprocess.run(['terraform',f'-chdir={tmp_path}','console','-no-color'],input='length('+query+')\n',text=True,capture_output=True,check=True)
+        p=subprocess.run(['terraform',f'-chdir={tmp_path}','console','-no-color'],input='length('+query+')\n',text=True,capture_output=True,check=True,timeout=15)
         assert int(p.stdout.strip())==expected
     condition=re.search(r'condition = (.*?)\n      error_message',text,re.S).group(1).strip()
     for instances,expected in [(['t3a.large'],True),(['m6a.large'],True),([],False),(['t3a.large','m6a.large'],False)]:
         query=condition.replace('var.eks_node_instance_types',json.dumps(instances)).replace('\n',' ')
-        p=subprocess.run(['terraform',f'-chdir={tmp_path}','console','-no-color'],input=query+'\n',text=True,capture_output=True,check=True)
+        p=subprocess.run(['terraform',f'-chdir={tmp_path}','console','-no-color'],input=query+'\n',text=True,capture_output=True,check=True,timeout=15)
         assert p.stdout.strip()==str(expected).lower()
 
 

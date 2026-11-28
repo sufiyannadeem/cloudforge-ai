@@ -1,5 +1,7 @@
 # Release checklist
 
+Mandatory current gate: [Batch 11.7D](../docs/BATCH_11_7D_DEPLOYMENT_READINESS.md) and the ordered [readiness checklist](readiness/deployment-readiness-checklist.json). Existing Free Plan only, four days, no Paid upgrade or out-of-pocket commitment. Do not apply unverified sizing/resources or use raw Terraform apply to test entitlement; eligibility-only evidence is separate from independent execution approval. Both execution paths remain denied.
+
 Historical pre-Batch-23 verification on 2026-11-19 passed the frontend production image build, TypeScript, targeted lint, 11 frontend test files, four Playwright tests, Go race/security suites, 232 Python tests, and isolated PostgreSQL tests. The optional FinOps audit fixture passed separately with its database configured. All 22 Go-service migrations applied in order and passed a second idempotence run, including browser administration migration 006. npm audit reported zero vulnerabilities.
 
 Those results are historical, not a fresh build of the current checkout. Current recovery evidence covers 23 migrations; see [the Batch 27 audit](PRODUCTION_READINESS_AUDIT.md) before release.
@@ -8,6 +10,7 @@ The historical local frontend image ID is `sha256:405ca951da593e1f97263288954a92
 
 ## Images and local verification
 
+- Inspect Docker objects with an explicit field allowlist such as `docker container inspect --format '{{.State.Status}}' NAME`. Keep full inspection output, container environments, and rendered Compose configuration out of terminals, logs, and artifacts. Use `docker compose config --quiet` for syntax and record only status codes from credential probes. Docker daemon access still permits reading container environment variables.
 - [ ] Build immutable images for frontend, project, infrastructure, deployment, AIOps and FinOps from the reviewed checkout. Record image digests and retain the previous release.
 - [ ] Verify frontend Next.js 16.4.5, a non-root standalone runtime, and Node 22. Node 20 is end-of-life according to the [Node.js release schedule](https://nodejs.org/en/about/previous-releases).
 - [ ] Run frontend tests, TypeScript, lint, Playwright with disposable accounts, Go race/security tests, and the FinOps PostgreSQL runner. Record npm audit results and any unresolved applicable advisories.
@@ -101,3 +104,23 @@ The historical local frontend image ID is `sha256:405ca951da593e1f97263288954a92
 - [ ] Review Argo/ESO controller versions/privileges, trusted SSO groups, exact repo/revision, CA/secret readiness and migration/grant hooks before any sync. Plain kubectl apply does not enforce hook ordering.
 - [ ] Keep scheduled drift disabled until its dedicated DB/IRSA credentials, provider/secret read permissions and metric delivery are verified. Read-only observation is not approval for apply/remediation.
 - [ ] Implement and independently verify the central collector/signature/immutable-anchor design before claiming centralized tamper-evident audit. Retain existing per-feature histories and external recovery authorization.
+
+
+## Mandatory tenant acceptance (Batch 11.3)
+
+Technical prerequisites only; independent release/production approvals are unchanged.
+
+- [ ] Install reviewed cluster admission policies/bindings and each project's
+  namespace baseline under the separately authorized operator process. Bind the
+  deployer only after admission, service account, quota and networking controls
+  exist. Never apply synthetic test inputs.
+- [ ] For every target project and exact context run
+  `python3 scripts/verify-tenant-acceptance.py PRIVATE_REVIEWED_INPUTS.json --live --context EXACT_APPROVED_CONTEXT`.
+  Nonzero exit, missing probe evidence, CEL warnings, unexpected policies/RBAC,
+  denied positive cases or allowed negative cases are NO-GO. Retain evidence bound
+  to reviewed source and configuration; synthetic/static runs cannot satisfy it.
+- [ ] Test actual delivery/ALB source paths, monitoring, DNS, approved dependency
+  egress, denied cross-project/API/metadata/business-database traffic, rollback,
+  rollout strategies and approved remediation. See baseline compatibility limits.
+- [ ] Repeat after policy/CNI/namespace/identity/workload/network changes. A green
+  source/image check never substitutes for live admission acceptance.

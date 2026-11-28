@@ -26,6 +26,7 @@ jobs:
   security-gate-ci:
     name: Secret & Dependency Security Gates
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]'))"
 
     steps:
@@ -35,11 +36,65 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Gitleaks Secret Scan
+      - name: Gitleaks Secret Scan (raw scan)
+        id: raw_gitleaks
+        continue-on-error: true
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+      - name: Set up Python 3.12 for security and release gates
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install hash-locked CI security test dependencies
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/ci-security-venv"
+          "$RUNNER_TEMP/ci-security-venv/bin/python" -m pip install --only-binary=:all: --require-hashes -r tests/requirements-ci.lock -r tests/requirements-security-ci.lock
+
+      - name: Verify exact Gitleaks findings and closure evidence
+        env:
+          GITLEAKS_CLOSURE_JSON: ${{ secrets.GITLEAKS_CLOSURE_JSON }}
+          GITLEAKS_TRUST_JSON: ${{ vars.GITLEAKS_TRUST_JSON }}
+          GITLEAKS_SOLO_POLICY_JSON: ${{ vars.GITLEAKS_SOLO_POLICY_JSON }}
+          GITLEAKS_SOLO_CLOSURE_JSON: ${{ secrets.GITLEAKS_SOLO_CLOSURE_JSON }}
+          GITLEAKS_SOLO_PUBLIC_KEY_PEM: ${{ vars.GITLEAKS_SOLO_PUBLIC_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/ci-security-venv/bin/python" scripts/ci/evaluate-gitleaks-gate.py --out-dir "$RUNNER_TEMP/gitleaks-evidence"
+
+      - name: Retain redacted raw Gitleaks reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.6.2
+        with:
+          name: gitleaks-raw-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gitleaks-evidence/
+          retention-days: 3
+          if-no-files-found: warn
+
+      - name: Set up Terraform for policy tests
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+
+      - name: Run repository security, release, and GitOps policy tests
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/ci-security-venv/bin/python" -m pytest \
+            tests/test_ci_gitleaks_gate.py \
+            tests/test_release_images.py \
+            tests/test_release_packaging.py \
+            tests/test_preview_safety.py \
+            tests/test_gitops.py \
+            tests/test_ci_pipeline_hardening.py \
+            -k "not test_gitleaks_secret_scan and not test_terraform_formatting and not test_terraform_validate_bootstrap_and_dev" \
+            -v
 
       - name: Trivy Filesystem & Dependency Vulnerability Scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -52,7 +107,19 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: false
           exit-code: "1"
-          format: table
+          format: json
+          output: ${{ runner.temp }}/raw-security-trivy.json
+
+      - name: Report findings without credential excerpts
+        if: always()
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/raw-security-trivy.json"
+          trap 'rm -f -- "$raw" "$RUNNER_TEMP/safe-security-trivy.json"' EXIT
+          if test -f "$raw"; then
+            python3 -I scripts/redact-trivy-report.py "$raw" "$RUNNER_TEMP/safe-security-trivy.json"
+            cat "$RUNNER_TEMP/safe-security-trivy.json"
+          fi
 
   # ============================================================
   # 2. Terraform IaC Formatting, Validation & Policy Checks
@@ -94,7 +161,19 @@ jobs:
           scan-ref: infrastructure/terraform
           severity: HIGH,CRITICAL
           exit-code: "1"
-          format: table
+          format: json
+          output: ${{ runner.temp }}/raw-security-trivy.json
+
+      - name: Report findings without credential excerpts
+        if: always()
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/raw-security-trivy.json"
+          trap 'rm -f -- "$raw" "$RUNNER_TEMP/safe-security-trivy.json"' EXIT
+          if test -f "$raw"; then
+            python3 -I scripts/redact-trivy-report.py "$raw" "$RUNNER_TEMP/safe-security-trivy.json"
+            cat "$RUNNER_TEMP/safe-security-trivy.json"
+          fi
 
   # ============================================================
   # 3. Project Service (Go 1.26)

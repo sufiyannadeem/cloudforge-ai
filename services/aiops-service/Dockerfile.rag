@@ -13,7 +13,13 @@ RUN python -m pip install --no-index --find-links=/wheelhouse --only-binary=:all
     && groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid 10001 --no-create-home appuser
 COPY app ./app
-COPY knowledge ./knowledge
+COPY --from=rag_artifacts model /semantic/model
+COPY --from=rag_artifacts corpus /semantic/corpus
+COPY --from=rag_artifacts index.json /semantic/index.json
+COPY --from=rag_artifacts runtime.json /semantic/runtime.json
+COPY --from=rag_artifacts release-binding.json /semantic/release-binding.json
+ARG SEMANTIC_RUNTIME_SHA256
+ENV SEMANTIC_RUNTIME_SHA256=${SEMANTIC_RUNTIME_SHA256}
 USER 10001:10001
 EXPOSE 8090
-CMD ["uvicorn","app.main:app","--host","0.0.0.0","--port","8090","--timeout-graceful-shutdown","20","--timeout-keep-alive","5","--limit-concurrency","16"]
+CMD ["python","-m","app.semantic_startup"]

@@ -43,14 +43,13 @@ spec:
             limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 64Mi}
           env:
             - {name: AI_WORKLOAD, value: inference}
-            - {name: AI_PROVIDER, value: gemini}
-            - {name: AI_MODEL, value: gemini-2.5-flash}
+            - {name: AI_PROVIDER, value: disabled}
+            - {name: AI_MODEL, value: ''}
             - {name: APP_ENV, value: production}
             - {name: AI_BILLING_MODE, value: free_only}
             - {name: AI_DISCLOSURE_APPROVED, value: 'false'}
             - {name: AI_TERMS_APPROVED, value: 'false'}
             - {name: AI_TIMEOUT_SECONDS, value: '3'}
-            - {name: AI_GEMINI_SECRET_ARN, value: REPLACE_WITH_EXACT_API_SECRET_ARN}
             - {name: AWS_REGION, value: eu-west-1}
             - {name: AWS_ROLE_ARN, value: REPLACE_WITH_EXACT_INFERENCE_ROLE_ARN}
             - {name: AWS_WEB_IDENTITY_TOKEN_FILE, value: /var/run/aws-identity/token}

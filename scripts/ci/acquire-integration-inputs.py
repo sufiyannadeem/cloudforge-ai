@@ -127,7 +127,7 @@ def fetch(item,target):
     if sha.hexdigest()!=item['sha256']:raise ValueError('Artifact checksum mismatch')
 
 
-def unpack(archive,dest,kind):
+def unpack(archive,dest,kind,*,archive_stream=None):
     dest.mkdir(exist_ok=False)
     def checked(name,size):
         path=dest/name
@@ -137,7 +137,7 @@ def unpack(archive,dest,kind):
         return path
     expanded=0
     if kind=='tar.gz':
-        with tarfile.open(archive,'r:gz') as stream:
+        with tarfile.open(archive,'r:gz',fileobj=archive_stream) as stream:
             for member in stream:
                 if not (member.isfile() or member.isdir()):raise ValueError('Archive links/devices are forbidden')
                 path=checked(member.name,member.size);expanded+=member.size
@@ -301,10 +301,17 @@ def acquire(lock,group,dest):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('mode',choices=['plan','native','postgres'])
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('mode',choices=['plan','native','postgres','controllers-plan','controllers-quarantine'])
     parser.add_argument('--output',type=Path);args=parser.parse_args()
     if os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('RUNNER_ENVIRONMENT')!='github-hosted':parser.exit(2,'CI-only acquisition; local execution forbidden\n')
     lock=load(ROOT/'ci/integration-acquisition.json')
+    if args.mode.startswith('controllers-'):
+        import runpy
+        try:
+            runpy.run_path(str(ROOT/'scripts/ci/controller-acquisition.py'))['main'](args.mode,args.output)
+        except (ValueError,KeyError,TypeError,OSError):
+            parser.exit(2,'Controller acquisition denied; incomplete pins, approval or verification inputs.\n')
+        raise SystemExit(0)
     if args.mode=='plan':
         with Path(os.environ['GITHUB_OUTPUT']).open('a') as stream:stream.write('postgres_image='+lock['postgres_image']+'\n')
     else:
