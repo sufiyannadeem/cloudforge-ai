@@ -19,7 +19,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
 # Runtime stage
 FROM alpine:3.22
 
-RUN apk add --no-cache ca-certificates wget kubectl aws-cli \
+RUN apk add --no-cache ca-certificates wget 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' kubectl aws-cli \
     && addgroup -g 1000 -S appgroup \
     && adduser -u 1000 -S appuser -G appgroup \
     && mkdir -p /var/lib/cloudforge/kube /home/appuser/.kube /home/appuser/.aws \

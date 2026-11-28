@@ -64,9 +64,14 @@ def evaluate(reports, catalog_path, closure=None, trust=None, now=None, source_e
     now = int(time.time()) if now is None else now
     catalog_bytes = Path(catalog_path).read_bytes()
     catalog = strict_json(catalog_bytes)
-    known = {r['raw_record_sha256']: r for r in catalog['records'] if 'raw_record_sha256' in r}
-    if len(known) != sum('raw_record_sha256' in r for r in catalog['records']):
-        raise ValueError('Duplicate record identity')
+    known = {}
+    for record in catalog['records']:
+        if 'raw_record_sha256' not in record:
+            continue
+        for fingerprint in (record['raw_record_sha256'], *record.get('hosted_record_sha256', [])):
+            if fingerprint in known:
+                raise ValueError('Duplicate record identity')
+            known[fingerprint] = record
     closed = verify_closure(closure, trust, digest(catalog_bytes), now) if closure else set()
     decisions, seen = [], set()
     # No type/severity filtering. Trivy and all unknown report shapes deny.

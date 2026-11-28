@@ -26,7 +26,10 @@
       "raw_record_sha256": "54433bdf15ab8972e5ddeb9d9ed78cfbc3990d7b1d8e9e48032cae51edddb721",
       "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
       "reuse": "UNKNOWN",
-      "active": false
+      "active": false,
+      "hosted_record_sha256": [
+        "6c14dd8b0d9830f68e856f3cfd62c38c45ca035009c6ba5315c8fd6c5256c140"
+      ]
     },
     {
       "id": "GL-2",
@@ -36,7 +39,10 @@
       "raw_record_sha256": "b9a899c966b4f67dacf90b5d15617911984d3df5df5207b00909bcba2a245534",
       "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
       "reuse": "UNKNOWN",
-      "active": false
+      "active": false,
+      "hosted_record_sha256": [
+        "f4047e8ba3ff36a8d7c2c9aa4a212eacadae0c1179ac08fa799f975a1c6e074c"
+      ]
     },
     {
       "id": "GL-3",
@@ -46,7 +52,10 @@
       "raw_record_sha256": "7387326df2079f342dcc2120ca047dcba7ef39e49b73578a21cded83b2a235d5",
       "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
       "reuse": "UNKNOWN",
-      "active": false
+      "active": false,
+      "hosted_record_sha256": [
+        "018ee844e9168913374aa05b989b1389f156a2138739520a12d8c66141fc725d"
+      ]
     },
     {
       "id": "GL-4",
@@ -56,7 +65,10 @@
       "raw_record_sha256": "18dfd1dde5fcd0cc68573dca2ec80ae972cc02ec4264d4848ba5bfc2c3bab06f",
       "proposed_disposition": "POTENTIALLY_EXPOSED_PENDING_ROTATION_AND_REJECTION_EVIDENCE",
       "reuse": "UNKNOWN",
-      "active": false
+      "active": false,
+      "hosted_record_sha256": [
+        "e5328f90d10735deeaf7ca234e5cc7b62dd6ed94a46dec6d896afde8add6640a"
+      ]
     },
     {
       "id": "GL-5",
@@ -66,7 +78,10 @@
       "raw_record_sha256": "2d1a6b90bb23f6563e83ac44e2c4018cd21472dddd4c93120dd84869fcfcb05f",
       "proposed_disposition": "VERIFIED_NON_AUTHENTICATION_IDENTIFIER_PENDING_POLICY_APPROVAL",
       "reuse": "NOT_AUTHENTICATION_MATERIAL",
-      "active": false
+      "active": false,
+      "hosted_record_sha256": [
+        "9d62b906d5865008ea8ff371953af9829b8c43be505c632613e4bc231e111315"
+      ]
     },
     {
       "id": "GL-6",
@@ -76,7 +91,10 @@
       "raw_record_sha256": "486619369945ce0da45e319c03d5a5678b62f4a05f405546af2d145769efe760",
       "proposed_disposition": "VERIFIED_NON_AUTHENTICATION_IDENTIFIER_PENDING_POLICY_APPROVAL",
       "reuse": "NOT_AUTHENTICATION_MATERIAL",
-      "active": false
+      "active": false,
+      "hosted_record_sha256": [
+        "4db4b4a0d338c2a42053b6d9fec861e7511efd76814e54db11fefdbe7761e6b7"
+      ]
     },
     {
       "id": "PF-1",

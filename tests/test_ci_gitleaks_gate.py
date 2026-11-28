@@ -32,6 +32,23 @@ def test_ci_gitleaks_gate_rejects_new_or_unknown_finding(tmp_path):
     assert any(item["id"] == "UNKNOWN_OR_DUPLICATE" and item["status"] == "DENIED" for item in summary["findings"])
 
 
+def test_exact_hosted_record_is_recognized_but_duplicate_is_denied(tmp_path):
+    source = ROOT / "deploy/readiness/phase3a/finding-dispositions.PROPOSED.json"
+    catalog = json.loads(source.read_bytes())
+    original = json.loads(HIST_REPORT.read_bytes())[0]
+    def record_hash(item):
+        return hashlib.sha256(json.dumps(item, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    record = next(r for r in catalog["records"] if r.get("raw_record_sha256") == record_hash(original))
+    hosted = {**original, "Description": "synthetic hosted metadata"}
+    record["hosted_record_sha256"] = [record_hash(hosted)]
+    catalog_file = tmp_path / "catalog.json"
+    catalog_file.write_text(json.dumps(catalog))
+    report = tmp_path / "report.json"
+    report.write_text(json.dumps([hosted, original]))
+    _, summary = GATE["evaluate_gate"](out_dir=tmp_path, catalog=catalog_file, history_report=report)
+    assert [item["id"] for item in summary["findings"]] == [record["id"], "UNKNOWN_OR_DUPLICATE"]
+
+
 def test_ci_gitleaks_gate_passes_only_with_clean_scan(tmp_path):
     clean = tmp_path / "clean.json"
     clean.write_text("[]\n", encoding="utf-8")
