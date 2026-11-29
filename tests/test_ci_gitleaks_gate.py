@@ -2,7 +2,9 @@
 import hashlib
 import json
 from pathlib import Path
+import os
 import runpy
+import subprocess
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -341,3 +343,34 @@ def test_ci_gitleaks_gate_pr_closure_and_main_isolation(tmp_path, monkeypatch):
     verifier = ROOT / ".github/workflows/pr-gitleaks-verifier.yml"
     assert verifier.exists()
     assert "secrets.GITLEAKS" not in verifier.read_text(encoding="utf-8")
+
+def test_trusted_pr_gitleaks_installer_rejects_tampered_download(tmp_path):
+    import yaml
+
+    workflow = ROOT / ".github/workflows/pr-gitleaks-verifier.yml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["verify-pr-gitleaks"]["steps"]
+    installer = next(step for step in steps if step["name"].startswith("Install checksum-pinned Gitleaks"))
+    assert not installer.get("continue-on-error", False)
+    assert "env" not in installer
+    assert "v8.24.3" in installer["run"]
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    curl = fake_bin / "curl"
+    curl.write_text('#!/bin/bash\nprintf tampered > "${!#}"\n')
+    curl.chmod(0o755)
+    github_path = tmp_path / "github-path"
+    env = {
+        "PATH": f"{fake_bin}:{os.environ['PATH']}",
+        "RUNNER_TEMP": str(tmp_path),
+        "GITHUB_PATH": str(github_path),
+    }
+
+    result = subprocess.run(
+        ["bash", "-c", installer["run"]], env=env, capture_output=True, text=True, check=False,
+    )
+
+    assert result.returncode != 0
+    assert "FAILED" in result.stdout
+    assert not github_path.exists()
+    assert not list(tmp_path.glob("gitleaks.*/gitleaks"))
