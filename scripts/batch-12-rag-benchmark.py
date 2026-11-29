@@ -41,19 +41,26 @@ try:
 
         def query(case):
             started = time.perf_counter()
-            paths = [hit.chunk.path for hit in knowledge.search(case["query"])]
+            try:
+                paths = [hit.chunk.path for hit in knowledge.search(case["query"])]
+            except ValueError as exc:
+                if str(exc) != "Embedding capacity exhausted":
+                    raise
+                return (time.perf_counter() - started) * 1000, "capacity_rejected"
             expected = case["expected"]
             return (time.perf_counter() - started) * 1000, (
-                expected in paths if expected else not paths
+                "pass" if (expected in paths if expected else not paths) else "quality_failure"
             )
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             samples = list(pool.map(query, cases * 10))
-        latencies = sorted(ms for ms, _ in samples)
-        failures = sum(not valid for _, valid in samples)
+        latencies = sorted(ms for ms, outcome in samples if outcome == "pass")
+        rejected = sum(outcome == "capacity_rejected" for _, outcome in samples)
+        failures = sum(outcome == "quality_failure" for _, outcome in samples)
         results.append({
-            "queries": len(latencies), "failures": failures,
-            "p95_ms": latencies[int(0.95 * (len(latencies) - 1))],
+            "queries": len(samples), "succeeded": len(latencies), "quality_failures": failures,
+            "capacity_rejected": rejected,
+            "success_p95_ms": latencies[int(0.95 * (len(latencies) - 1))] if latencies else None,
         })
         if failures:
             errors.append("RetrievalQualityFailure")
