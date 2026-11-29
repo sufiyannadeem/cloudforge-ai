@@ -69,10 +69,13 @@ def test_report_and_trust_paths_reject_symlinked_parent(tmp_path):
         GATE["load_optional_json"](str(link / "input.json"), "UNUSED", json.loads)
 
 
-def test_ci_gitleaks_gate_solo_mode_enforces_activation_signature_and_rejects_new(tmp_path):
+def test_ci_gitleaks_gate_solo_mode_enforces_activation_signature_and_rejects_new(tmp_path, monkeypatch):
     import runpy, time
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    monkeypatch.delenv("GITLEAKS_GATE_MODE", raising=False)
 
     durable = runpy.run_path(str(ROOT / "scripts/durable-release.py"))
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
