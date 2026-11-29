@@ -1,0 +1,53 @@
+name: Batch 12 exact RAG container benchmark
+on:
+  push:
+    branches: [codex/batch-12-exact-image-benchmark]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Resolve exact signed release input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 46238320999 -n immutable-portfolio-images -D "$RUNNER_TEMP/release"
+          contract="$RUNNER_TEMP/release/artifacts/release-contract.json"
+          echo "c62203ae8e9ca42aff7eb5c1656f7c06e7f6804bee186abf5cb9fc17291f92d7  $contract" | sha256sum --check
+          image=$(jq -er '.images["aiops-rag"] | select(test("^ghcr\\.io/sufiyannadeem/cloudforge-ai/aiops-rag@sha256:[a-f0-9]{64}$"))' "$contract")
+          docker pull --platform linux/amd64 "$image"
+          expected=$(jq -er '.provenance["aiops-rag"].image_id' "$contract")
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Id}}' "$image")" = "linux/amd64 $expected"
+          printf 'RAG_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
+      - name: Offline startup, retrieval, overlap and concurrent load
+        run: |
+          set -euo pipefail
+          run() {
+            docker run --rm --pull never --network none --read-only --user 10001:10001 \
+              --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+              --memory 1g --cpus 0.8 \
+              -v "$PWD/scripts/verify-rag-release.py:/release/scripts/verify-rag-release.py:ro" \
+              -v "$PWD/services/aiops-service/app/fixtures:/release/services/aiops-service/app/fixtures:ro" \
+              -v "$PWD/scripts/batch-12-rag-benchmark.py:/benchmark.py:ro" \
+              -e RAG_MAX_RSS_MIB=1024 -e RAG_MAX_P95_MS=8000 \
+              --entrypoint python "$RAG_IMAGE" /benchmark.py "$1"
+          }
+          set +e
+          run steady
+          steady=$?
+          run rollout-old & old=$!
+          sleep 1
+          run rollout-new & new=$!
+          wait "$old"; old_result=$?
+          wait "$new"; new_result=$?
+          run concurrent
+          concurrent=$?
+          printf 'exit_codes steady=%s old=%s new=%s concurrent=%s\n' "$steady" "$old_result" "$new_result" "$concurrent"
+          test "$steady$old_result$new_result$concurrent" = 0000
