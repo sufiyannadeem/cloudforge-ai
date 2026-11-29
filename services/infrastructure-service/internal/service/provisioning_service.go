@@ -138,14 +138,16 @@ func (s *ProvisioningService) acquireExecutionOwnership(
 	}
 	fencingToken = lease.FencingToken
 
-	var cancelExec context.CancelFunc
-	execCtx, cancelExec = context.WithCancel(ctx)
+	started := make(chan context.Context, 1)
 	stopHeartbeat := make(chan struct{})
 	var heartbeatWg sync.WaitGroup
 	heartbeatWg.Add(1)
 
 	go func() {
 		defer heartbeatWg.Done()
+		execCtx, cancelExec := context.WithCancel(ctx)
+		defer cancelExec()
+		started <- execCtx
 		ticker := time.NewTicker(hbInterval)
 		defer ticker.Stop()
 
@@ -160,19 +162,18 @@ func (s *ProvisioningService) acquireExecutionOwnership(
 				hbErr := s.store.HeartbeatExecutionLease(hbCtx, id, ownerID, fencingToken, ttl)
 				hbCancel()
 				if hbErr != nil {
-					cancelExec()
 					return
 				}
 			}
 		}
 	}()
 
+	execCtx = <-started
 	var once sync.Once
 	cleanup = func() {
 		once.Do(func() {
 			close(stopHeartbeat)
 			heartbeatWg.Wait()
-			cancelExec()
 
 			relCtx, relCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			defer relCancel()

@@ -17,3 +17,8 @@ availability_zones = [
 single_nat_gateway = true
 
 ecr_image_tag_mutability = "IMMUTABLE"
+
+# Required existing resources for the private API Gateway to ALB hop.
+# alb_access_log_bucket        = "REVIEWED_SAME_REGION_BUCKET"
+# internal_alb_certificate_arn = "REVIEWED_REGIONAL_ACM_CERTIFICATE_ARN"
+# internal_alb_server_name     = "REVIEWED_CERTIFICATE_HOSTNAME"

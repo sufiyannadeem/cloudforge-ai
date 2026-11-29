@@ -1,33 +1,24 @@
-# Private ingress and security exceptions
+# Private ingress security
 
-Public application traffic follows HTTPS API Gateway → VPC Link → internal ALB
-HTTP80 → private frontend pods HTTP3000. API Gateway's default execute-api
-endpoint provides client TLS; the ALB is not internet-facing. ALB ingress allows
-only the VPC Link SG, VPC Link egress allows only ALB80, and ALB egress only private
-frontend3000. Invalid ALB headers are dropped. No public ALB/listener is created.
+Public requests use HTTPS API Gateway and the VPC Link connects to the internal
+ALB on HTTPS 443. API Gateway uses the configured certificate hostname for SNI
+and certificate validation. The dedicated VPC Link security group can reach
+only the ALB on port 443. The internal ALB forwards over HTTPS to private
+frontend pod IPs on port 30443. ALB target encryption does not validate backend
+certificates. Invalid headers are dropped.
 
-## AVD-AWS-0054 — one expiring resource exception
+Supply an existing issued, publicly trusted regional ACM certificate and the
+exact covered hostname. The existing API Gateway public endpoint stays in place.
+Use an approved non-exportable ACM certificate and verify DNS validation and
+renewal ownership before deployment. Supply an existing private, same-region
+SSE-S3 bucket with reviewed log delivery policy and bounded retention. See the
+[release checklist](../../../../deploy/RELEASE_CHECKLIST.md) for delivery checks.
+Validate successful HTTPS and rejection of mismatched or untrusted certificates
+during separately authorized acceptance.
 
-The annotation immediately before **aws_lb_listener.internal_http** in
-api_gateway.tf applies only to that listener and only to AVD-AWS-0054. It expires
-**2026-12-22**. It is not a file, directory or global suppression. Global Trivy
-severity, scanners and gates are unchanged; other HTTP listeners must still fail.
-
-This is an explicit transport tradeoff, not a claim that VPC HTTP is encrypted.
-API Gateway terminates public TLS and the existing private integration uses HTTP;
-adding ALB TLS/certificates would change the requested transport/certificate
-lifecycle. A VPC-level observer or sufficiently privileged compromised resource
-could see private-hop content. The bounded source/destination SG identities,
-private subnets, internal scheme and default-deny application policies are required
-compensating controls. No credential/session payload may be logged. The exception
-must be re-reviewed before expiry or any listener, SG, subnet, API integration or
-certificate-lifecycle change. Do not extend it automatically or add a global ID.
-If those controls cannot be established on the actual target, deployment is blocked.
-
-Regression checks assert this topology, prove removing this annotation restores
-AWS-0054, and require an unrelated deliberately unsafe fixture to trigger all five
-AWS checks. EFS/RDS must retain stateful replies without blanket outbound rules;
-no AWS-0104, AWS-0040, AWS-0041 or AWS-0052 exception is allowed.
+Regression checks require HTTPS, hostname verification, access logging and the
+source and target security-group boundaries. An unsafe fixture must still
+trigger all five network misconfiguration checks.
 
 ## EKS management and service traffic
 

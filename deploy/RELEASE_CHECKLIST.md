@@ -15,7 +15,8 @@ SSE-S3 bucket with bounded retention. Grant
 `logdelivery.elasticloadbalancing.amazonaws.com` only `s3:PutObject` under
 `cloudforge/internal-alb/AWSLogs/<account-id>/*`. Restrict the grant to the
 load balancer account and Region. Verify delivery of `ELBAccessLogTestFile`
-after activation. Terraform leaves logging unset until the bucket is supplied.
+after activation. The ALB requires this bucket. The VPC Link also requires an
+issued regional ACM certificate ARN and its verified DNS hostname.
 
 The prepared ALB HTTPS backend configuration encrypts backend traffic. AWS ALB
 cannot validate target certificates, so independent backend certificate
