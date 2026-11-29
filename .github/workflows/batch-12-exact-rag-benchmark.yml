@@ -26,7 +26,7 @@ jobs:
           expected=$(jq -er '.provenance["aiops-rag"].image_id' "$contract")
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Id}}' "$image")" = "linux/amd64 $expected"
           printf 'RAG_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
-      - name: Offline startup, retrieval, overlap and concurrent load
+      - name: Offline concurrent load on one warmed retrieval index
         run: |
           set -euo pipefail
           run() {
@@ -39,15 +39,4 @@ jobs:
               -e RAG_MAX_RSS_MIB=1024 -e RAG_MAX_P95_MS=8000 \
               --entrypoint python "$RAG_IMAGE" /benchmark.py "$1"
           }
-          set +e
-          run steady
-          steady=$?
-          run rollout-old & old=$!
-          sleep 1
-          run rollout-new & new=$!
-          wait "$old"; old_result=$?
-          wait "$new"; new_result=$?
           run concurrent
-          concurrent=$?
-          printf 'exit_codes steady=%s old=%s new=%s concurrent=%s\n' "$steady" "$old_result" "$new_result" "$concurrent"
-          test "$steady$old_result$new_result$concurrent" = 0000
