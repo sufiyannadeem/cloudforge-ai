@@ -245,7 +245,8 @@ func TestFencingTokenHeartbeatFailureCancelsExecutionContext(t *testing.T) {
 		},
 	}
 
-	contextCanceled := make(chan struct{})
+	failHeartbeat := make(chan struct{})
+	store.failHeartbeat = failHeartbeat
 	planPath, planHash := writePlanFile(t, dir, "plan.tfplan", "plan-bytes")
 	runner := &mockProvisionRunner{
 		planResult: terraform.PlanResult{
@@ -263,7 +264,7 @@ func TestFencingTokenHeartbeatFailureCancelsExecutionContext(t *testing.T) {
 
 	// Hook into Plan: when runner is called, simulate heartbeat failure (lease lost)
 	runner.planFunc = func() {
-		store.heartbeatLeaseErr = repository.ErrLeaseLost
+		close(failHeartbeat)
 		time.Sleep(50 * time.Millisecond)
 	}
 
@@ -277,7 +278,6 @@ func TestFencingTokenHeartbeatFailureCancelsExecutionContext(t *testing.T) {
 
 	// Wait for plan to exit
 	wg.Wait()
-	_ = contextCanceled
 
 	if planErr == nil {
 		t.Fatal("expected error due to canceled context / lease lost, got nil")
