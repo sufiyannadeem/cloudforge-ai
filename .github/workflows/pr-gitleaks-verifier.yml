@@ -1,52 +1,40 @@
 name: Trusted PR Gitleaks Verifier
 
 on:
-  workflow_run:
-    workflows:
-      - CloudForge AI CI
-      - CloudForge AI Security
-    types:
-      - completed
+  pull_request_target:
     branches:
       - main
+      - develop
+    types:
+      - opened
+      - synchronize
+      - reopened
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-gitleaks-verifier-${{ github.event.workflow_run.head_sha }}
+  group: pr-gitleaks-verifier-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   verify-pr-gitleaks:
-    name: Verify PR Gitleaks Closure from Main
+    name: Verify PR Gitleaks Closure from Base Branch
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event.workflow_run.event == 'pull_request'
 
     steps:
-      - name: Checkout trusted main verification tooling
+      - name: Checkout trusted base branch tooling
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
-          path: trusted
           persist-credentials: false
 
-      - name: Checkout PR source tree with full history for scanning only
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ github.event.workflow_run.head_repository.full_name }}
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 0
-          path: pr-head
-          persist-credentials: false
-
-      - name: Install Gitleaks binary using trusted main configuration
+      - name: Install Gitleaks binary using trusted base configuration
         continue-on-error: true
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: trusted/.gitleaks.toml
+          GITLEAKS_CONFIG: .gitleaks.toml
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
           GITLEAKS_ENABLE_COMMENTS: "false"
 
@@ -55,21 +43,40 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install hash-locked CI security test dependencies from main
+      - name: Install hash-locked CI security test dependencies from base branch
         run: |
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/ci-security-venv"
-          "$RUNNER_TEMP/ci-security-venv/bin/python" -m pip install --only-binary=:all: --require-hashes -r trusted/tests/requirements-ci.lock -r trusted/tests/requirements-security-ci.lock
+          "$RUNNER_TEMP/ci-security-venv/bin/python" -m pip install --only-binary=:all: --require-hashes -r tests/requirements-ci.lock -r tests/requirements-security-ci.lock
 
-      - name: Run trusted main verifier against PR head commit (zero closure secrets)
+      - name: Fetch PR object history into bare non-executable store
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          bare_repo="$RUNNER_TEMP/pr-mirror.git"
+          rm -rf "$bare_repo"
+          git -c core.hooksPath=/dev/null init --bare "$bare_repo"
+          git -C "$bare_repo" -c core.hooksPath=/dev/null -c core.symlinks=false -c core.fsmonitor=false \
+            fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "+refs/pull/${GITHUB_PR_NUMBER}/head:refs/heads/pr-head"
+          git -C "$bare_repo" symbolic-ref HEAD refs/heads/pr-head
+          fetched_sha="$(git -C "$bare_repo" rev-parse HEAD)"
+          if [ "$fetched_sha" != "$GITHUB_PR_HEAD_SHA" ]; then
+            echo "Fetched PR SHA ($fetched_sha) does not match event head SHA ($GITHUB_PR_HEAD_SHA)" >&2
+            exit 1
+          fi
+
+      - name: Run trusted base verifier against bare PR history (zero closure secrets)
         env:
           GITLEAKS_GATE_MODE: pr
           GITLEAKS_PR_SOLO_CLOSURES_JSON: ${{ vars.GITLEAKS_PR_SOLO_CLOSURES_JSON }}
           GITLEAKS_SOLO_PUBLIC_KEY_PEM: ${{ vars.GITLEAKS_SOLO_PUBLIC_KEY_PEM }}
-          GITLEAKS_SCAN_SOURCE: ${{ github.workspace }}/pr-head
-          GITHUB_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
-          GITHUB_BASE_REF: ${{ github.event.workflow_run.pull_requests[0].base.ref }}
-          GITHUB_PR_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          GITLEAKS_SCAN_SOURCE: ${{ runner.temp }}/pr-mirror.git
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/ci-security-venv/bin/python" trusted/scripts/ci/evaluate-gitleaks-gate.py --out-dir "$RUNNER_TEMP/gitleaks-evidence"
+          "$RUNNER_TEMP/ci-security-venv/bin/python" scripts/ci/evaluate-gitleaks-gate.py --out-dir "$RUNNER_TEMP/gitleaks-evidence"
