@@ -32,6 +32,17 @@ EVIDENCE_KINDS = {
     "rotation", "revocation", "session_invalidation",
     "all_consumer_inventory", "legacy_rejection", "replacement_positive",
 }
+MAIN_CLOSURE_MODE = "solo-portfolio-credential-closure"
+PR_CLOSURE_MODE = "solo-portfolio-pr-credential-closure"
+OWNER_TRUST_PIN_DIGEST = "1ea4291cb9c7f6e5136c08bd272e2e1742cd138593fddbe6db616baeab3844a5"
+MAX_PR_CLOSURE_ENTRIES = 16
+MAIN_CLOSURE_ENV_VARS = (
+    "GITLEAKS_CLOSURE_JSON",
+    "GITLEAKS_TRUST_JSON",
+    "GITLEAKS_SOLO_POLICY_JSON",
+    "GITLEAKS_SOLO_CLOSURE_JSON",
+)
+ALLOWED_PR_BASE_REFS = {"main", "develop"}
 
 
 def find_gitleaks() -> str:
@@ -46,11 +57,14 @@ def find_gitleaks() -> str:
     raise FileNotFoundError("gitleaks binary not found on PATH or RUNNER_TOOL_CACHE")
 
 
-def run_gitleaks(report_path: Path) -> int:
+def run_gitleaks(report_path: Path, source_dir: Path | None = None) -> int:
     report_path = checked_path(report_path)
+    scan_root = checked_path(source_dir) if source_dir is not None else ROOT
+    if source_dir is not None and not scan_root.is_dir():
+        raise ValueError("Scan source must be an existing directory")
     with tempfile.TemporaryDirectory(prefix="cloudforge-gitleaks-") as directory:
         proc = subprocess.run(
-            [find_gitleaks(), "detect", "--source", str(ROOT),
+            [find_gitleaks(), "detect", "--source", str(scan_root),
              "--config", str(ROOT / ".gitleaks.toml"), "--redact",
              "--report-format", "json", "--report-path", "report.json", "--no-banner"],
             cwd=directory,
@@ -84,24 +98,28 @@ def load_optional_text(path_str: str | None, env_name: str) -> str | None:
     return raw_env or None
 
 
-def verify_solo_owner_closure(
+def _verify_solo_statement(
     *,
     policy: dict,
     envelope: dict,
     public_key_pem: str,
     catalog_bytes: bytes,
     history_sha256: str,
-    history_records_sha256: str | None = None,
-    now: int | None = None,
-    expected_source: str | None = None,
-) -> set[str]:
-    """Verify explicit owner-attested solo-portfolio closure without claiming independent review."""
+    history_records_sha256: str | None,
+    now: int | None,
+    expected_source: str | None,
+    expected_mode: str,
+    max_policy_ttl: int,
+    normalize_pubkey: bool = False,
+    pinned_owner_key_sha256: str | None = None,
+) -> tuple[dict, dict, set[str]]:
+    """Verify policy scope, timestamps, hashes, and RSA-SHA256 signature for solo-owner closures."""
     now = int(time.time()) if now is None else now
     durable = runpy.run_path(str(DURABLE_SCRIPT))
     canonical = durable["canonical"]
     c = policy.get("conditions") or {}
     if (
-        policy.get("mode") != "solo-portfolio-credential-closure"
+        policy.get("mode") != expected_mode
         or policy.get("activation_enabled") is not True
         or type(policy.get("owner_id")) is not int
         or policy["owner_id"] <= 0
@@ -109,13 +127,16 @@ def verify_solo_owner_closure(
         or c.get("customer_credentials") is not False
         or c.get("external_ai") is not False
         or c.get("protected_reserve_usd") != "50.00"
-        or not 0 < int(c["expires_at"]) - int(c["not_before"]) <= 345600
+        or not 0 < int(c["expires_at"]) - int(c["not_before"]) <= max_policy_ttl
     ):
         raise ValueError("Inactive or out-of-scope solo-owner closure policy")
 
-    pub_bytes = public_key_pem.encode("utf-8")
-    if hashlib.sha256(pub_bytes).hexdigest() != policy.get("owner_key_sha256"):
+    pub_bytes = public_key_pem.strip().encode("utf-8") if normalize_pubkey else public_key_pem.encode("utf-8")
+    pub_sha256 = hashlib.sha256(pub_bytes).hexdigest()
+    if pub_sha256 != policy.get("owner_key_sha256"):
         raise ValueError("Solo-owner public key pin mismatch")
+    if pinned_owner_key_sha256 is not None and pub_sha256 != pinned_owner_key_sha256:
+        raise ValueError("Solo-owner public key does not match pinned key digest")
 
     stmt = envelope.get("statement") or {}
     report_hashes = stmt.get("raw_report_sha256") or {}
@@ -132,7 +153,7 @@ def verify_solo_owner_closure(
     ):
         raise ValueError("Solo-owner closure does not match checked source SHA")
     if (
-        stmt.get("purpose") != "solo-portfolio-credential-closure"
+        stmt.get("purpose") != expected_mode
         or stmt.get("authority_kind") != "owner-attestation"
         or stmt.get("independent_review") is not False
         or stmt.get("owner_id") != policy["owner_id"]
@@ -160,7 +181,99 @@ def verify_solo_owner_closure(
         key_path = Path(td) / "owner.pub.pem"
         key_path.write_bytes(pub_bytes)
         durable["verify_signature"](canonical(stmt), bytes.fromhex(envelope["signature"]), key_path)
-    return set(stmt["finding_ids"])
+    return policy, stmt, set(stmt["finding_ids"])
+
+
+def verify_solo_owner_closure(
+    *,
+    policy: dict,
+    envelope: dict,
+    public_key_pem: str,
+    catalog_bytes: bytes,
+    history_sha256: str,
+    history_records_sha256: str | None = None,
+    now: int | None = None,
+    expected_source: str | None = None,
+) -> set[str]:
+    """Verify explicit owner-attested solo-portfolio closure for main without claiming independent review."""
+    _, _, finding_ids = _verify_solo_statement(
+        policy=policy,
+        envelope=envelope,
+        public_key_pem=public_key_pem,
+        catalog_bytes=catalog_bytes,
+        history_sha256=history_sha256,
+        history_records_sha256=history_records_sha256,
+        now=now,
+        expected_source=expected_source,
+        expected_mode=MAIN_CLOSURE_MODE,
+        max_policy_ttl=345600,
+    )
+    return finding_ids
+
+
+def verify_pr_solo_owner_closure(
+    *,
+    pr_closures: dict,
+    public_key_pem: str,
+    catalog_bytes: bytes,
+    history_sha256: str,
+    expected_source: str | None,
+    expected_pr_number: int | None,
+    expected_base_ref: str | None,
+    history_records_sha256: str | None = None,
+    now: int | None = None,
+    pinned_owner_key_sha256: str | None = OWNER_TRUST_PIN_DIGEST,
+) -> set[str]:
+    """Verify non-secret, SHA-bound PR solo-owner closure without touching main's closure secrets."""
+    if not expected_source or not re.fullmatch(r"[0-9a-f]{40}", expected_source):
+        raise ValueError("PR solo-owner closure requires a valid 40-hex head source SHA")
+    if type(expected_pr_number) is not int or expected_pr_number <= 0:
+        raise ValueError("PR solo-owner closure requires a positive PR number")
+    if not expected_base_ref or expected_base_ref not in ALLOWED_PR_BASE_REFS:
+        raise ValueError("PR solo-owner closure requires an approved base branch")
+
+    entries = pr_closures.get("entries")
+    if (
+        not isinstance(pr_closures, dict)
+        or pr_closures.get("schema_version") != 1
+        or not isinstance(entries, dict)
+        or not 1 <= len(entries) <= MAX_PR_CLOSURE_ENTRIES
+        or any(not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha) for sha in entries)
+    ):
+        raise ValueError("Malformed PR solo-owner closure map")
+
+    entry = entries.get(expected_source)
+    if not isinstance(entry, dict) or not isinstance(entry.get("policy"), dict) or not isinstance(entry.get("envelope"), dict):
+        raise ValueError("Missing PR solo-owner closure for checked PR head SHA")
+
+    policy, stmt, finding_ids = _verify_solo_statement(
+        policy=entry["policy"],
+        envelope=entry["envelope"],
+        public_key_pem=public_key_pem,
+        catalog_bytes=catalog_bytes,
+        history_sha256=history_sha256,
+        history_records_sha256=history_records_sha256,
+        now=now,
+        expected_source=expected_source,
+        expected_mode=PR_CLOSURE_MODE,
+        max_policy_ttl=86400,
+        normalize_pubkey=True,
+        pinned_owner_key_sha256=pinned_owner_key_sha256,
+    )
+    if (
+        policy.get("pr_number") != expected_pr_number
+        or stmt.get("pr_number") != expected_pr_number
+        or policy.get("base_ref") != expected_base_ref
+        or stmt.get("base_ref") != expected_base_ref
+    ):
+        raise ValueError("PR solo-owner closure does not match PR number or base branch")
+    return finding_ids
+
+
+def _parse_positive_int(raw: str | None) -> int | None:
+    if not raw or not re.fullmatch(r"[1-9][0-9]*", raw.strip()):
+        return None
+    return int(raw.strip())
 
 
 def evaluate_gate(
@@ -171,17 +284,35 @@ def evaluate_gate(
     trust_path: str | None = None,
     solo_policy_path: str | None = None,
     solo_closure_path: str | None = None,
+    pr_closures_path: str | None = None,
     solo_pubkey_path: str | None = None,
     history_report: Path | None = None,
     now: int | None = None,
     expected_source: str | None = None,
+    pr_mode: bool | None = None,
+    expected_pr_number: int | None = None,
+    expected_base_ref: str | None = None,
+    scan_source: Path | None = None,
+    pinned_owner_key_sha256: str | None = OWNER_TRUST_PIN_DIGEST,
 ) -> tuple[int, dict]:
+    is_pr_mode = (
+        os.getenv("GITHUB_EVENT_NAME") == "pull_request" or os.getenv("GITLEAKS_GATE_MODE") == "pr"
+        if pr_mode is None else pr_mode
+    )
+    if is_pr_mode:
+        if any(os.environ.get(name, "").strip() for name in MAIN_CLOSURE_ENV_VARS) or any(
+            x is not None for x in (closure_path, trust_path, solo_policy_path, solo_closure_path)
+        ):
+            raise ValueError("Main closure secrets/policies must not be exposed or used in pull_request mode")
+    elif pr_closures_path is not None:
+        raise ValueError("PR closure inputs cannot be used outside pull_request mode")
+
     reviewer = runpy.run_path(str(REVIEW_SCRIPT))
     strict_json = reviewer["strict_json"]
 
     hist_path = history_report or (out_dir / "gitleaks-history.redacted.json")
     if history_report is None:
-        hist_rc = run_gitleaks(hist_path)
+        hist_rc = run_gitleaks(hist_path, source_dir=scan_source)
     else:
         hist_rc = 1 if strict_json(read_review_bytes(hist_path)) else 0
 
@@ -195,33 +326,60 @@ def evaluate_gate(
             "status": "CLEAN_NO_FINDINGS",
         }
 
-    closure = load_optional_json(closure_path, "GITLEAKS_CLOSURE_JSON", strict_json)
-    trust = load_optional_json(trust_path, "GITLEAKS_TRUST_JSON", strict_json)
-    review = reviewer["evaluate"]([hist_path], catalog, closure=closure, trust=trust, now=now)
-
-    authority_kind = "independent-reviewer" if (closure and trust) else "none"
-    independent_review = bool(closure and trust)
-
-    if not (closure and trust):
-        solo_policy = load_optional_json(solo_policy_path, "GITLEAKS_SOLO_POLICY_JSON", strict_json)
-        solo_env = load_optional_json(solo_closure_path, "GITLEAKS_SOLO_CLOSURE_JSON", strict_json)
+    if is_pr_mode:
+        review = reviewer["evaluate"]([hist_path], catalog, now=now)
+        authority_kind = "none"
+        independent_review = False
+        pr_closures = load_optional_json(pr_closures_path, "GITLEAKS_PR_SOLO_CLOSURES_JSON", strict_json)
         solo_pub = load_optional_text(solo_pubkey_path, "GITLEAKS_SOLO_PUBLIC_KEY_PEM")
-        if solo_policy and solo_env and solo_pub:
-            closed_solo = verify_solo_owner_closure(
-                policy=solo_policy,
-                envelope=solo_env,
+        if pr_closures and solo_pub:
+            pr_num = expected_pr_number if expected_pr_number is not None else _parse_positive_int(os.getenv("GITHUB_PR_NUMBER"))
+            base_ref = expected_base_ref if expected_base_ref is not None else (os.getenv("GITHUB_BASE_REF", "").strip() or None)
+            pr_source = expected_source if expected_source is not None else (os.getenv("GITHUB_PR_HEAD_SHA", "").strip() or None)
+            closed_solo = verify_pr_solo_owner_closure(
+                pr_closures=pr_closures,
                 public_key_pem=solo_pub,
                 catalog_bytes=read_review_bytes(catalog),
                 history_sha256=hashlib.sha256(hist_bytes).hexdigest(),
+                expected_source=pr_source,
+                expected_pr_number=pr_num,
+                expected_base_ref=base_ref,
                 history_records_sha256=history_records_digest(hist_findings),
                 now=now,
-                expected_source=expected_source,
+                pinned_owner_key_sha256=pinned_owner_key_sha256,
             )
-            authority_kind = "owner-attestation"
-            independent_review = False
+            authority_kind = "owner-attestation-pr"
             for item in review["findings"]:
                 if item["id"] in closed_solo and item["status"] == "DENIED":
                     item["status"] = "OWNER_ATTESTED_SOLO_ONLY"
+    else:
+        closure = load_optional_json(closure_path, "GITLEAKS_CLOSURE_JSON", strict_json)
+        trust = load_optional_json(trust_path, "GITLEAKS_TRUST_JSON", strict_json)
+        review = reviewer["evaluate"]([hist_path], catalog, closure=closure, trust=trust, now=now)
+
+        authority_kind = "independent-reviewer" if (closure and trust) else "none"
+        independent_review = bool(closure and trust)
+
+        if not (closure and trust):
+            solo_policy = load_optional_json(solo_policy_path, "GITLEAKS_SOLO_POLICY_JSON", strict_json)
+            solo_env = load_optional_json(solo_closure_path, "GITLEAKS_SOLO_CLOSURE_JSON", strict_json)
+            solo_pub = load_optional_text(solo_pubkey_path, "GITLEAKS_SOLO_PUBLIC_KEY_PEM")
+            if solo_policy and solo_env and solo_pub:
+                closed_solo = verify_solo_owner_closure(
+                    policy=solo_policy,
+                    envelope=solo_env,
+                    public_key_pem=solo_pub,
+                    catalog_bytes=read_review_bytes(catalog),
+                    history_sha256=hashlib.sha256(hist_bytes).hexdigest(),
+                    history_records_sha256=history_records_digest(hist_findings),
+                    now=now,
+                    expected_source=expected_source,
+                )
+                authority_kind = "owner-attestation"
+                independent_review = False
+                for item in review["findings"]:
+                    if item["id"] in closed_solo and item["status"] == "DENIED":
+                        item["status"] = "OWNER_ATTESTED_SOLO_ONLY"
 
     denied = [item for item in review["findings"] if item["status"] == "DENIED"]
     missing = [fid for fid in review["missing_findings"] if fid not in SNAPSHOT_ONLY_IDS]
@@ -245,7 +403,14 @@ def history_records_digest(findings: list) -> str:
     return hashlib.sha256(("\n".join(records) + "\n").encode()).hexdigest()
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    in_actions = os.getenv("GITHUB_ACTIONS") == "true"
+    default_pr_mode = os.getenv("GITHUB_EVENT_NAME") == "pull_request" or os.getenv("GITLEAKS_GATE_MODE") == "pr"
+    default_expected_source = (
+        (os.getenv("GITHUB_PR_HEAD_SHA", "").strip() or None)
+        if default_pr_mode and in_actions
+        else (os.getenv("GITHUB_SHA") if in_actions else None)
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
@@ -253,11 +418,26 @@ def main() -> int:
     parser.add_argument("--trust")
     parser.add_argument("--solo-policy")
     parser.add_argument("--solo-closure")
+    parser.add_argument("--pr-closures")
     parser.add_argument("--solo-pubkey")
     parser.add_argument("--history-report", type=Path)
-    parser.add_argument("--expected-source", default=os.getenv("GITHUB_SHA") if os.getenv("GITHUB_ACTIONS") == "true" else None)
-    args = parser.parse_args()
+    parser.add_argument("--expected-source", default=default_expected_source)
+    parser.add_argument("--pr-number", type=int)
+    parser.add_argument("--base-ref")
+    args = parser.parse_args(argv)
     try:
+        if in_actions and (
+            args.catalog != DEFAULT_CATALOG
+            or args.expected_source != default_expected_source
+            or any(x is not None for x in (
+                args.closure, args.trust, args.solo_policy, args.solo_closure,
+                args.pr_closures, args.solo_pubkey, args.history_report,
+                args.pr_number, args.base_ref,
+            ))
+        ):
+            raise ValueError("CLI disposition/evidence overrides are forbidden in GitHub Actions")
+        env_scan = os.environ.get("GITLEAKS_SCAN_SOURCE", "").strip()
+        scan_source = Path(env_scan) if env_scan and os.getenv("GITHUB_EVENT_NAME") != "pull_request" else None
         rc, summary = evaluate_gate(
             out_dir=args.out_dir,
             catalog=args.catalog,
@@ -265,9 +445,14 @@ def main() -> int:
             trust_path=args.trust,
             solo_policy_path=args.solo_policy,
             solo_closure_path=args.solo_closure,
+            pr_closures_path=args.pr_closures,
             solo_pubkey_path=args.solo_pubkey,
             history_report=args.history_report,
             expected_source=args.expected_source,
+            pr_mode=default_pr_mode,
+            expected_pr_number=args.pr_number,
+            expected_base_ref=args.base_ref,
+            scan_source=scan_source,
         )
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         print(json.dumps({"review_complete": False, "error": str(exc)}, indent=2), file=sys.stderr)

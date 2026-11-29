@@ -243,3 +243,98 @@ def test_publish_binds_and_rejects_tampered_image_config_and_layers(tmp_path, mo
     monkeypatch.setattr(release.subprocess, "check_output", tampered_config_docker)
     with pytest.raises(ValueError, match="configuration differs"):
         release.publish(tmp_path, "a" * 40, tmp_path / "images.json")
+
+
+def test_ci_gitleaks_gate_pr_closure_and_main_isolation(tmp_path, monkeypatch):
+    import runpy
+    import yaml
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+    durable = runpy.run_path(str(ROOT / "scripts/durable-release.py"))
+    priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pub_pem = priv.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode("utf-8")
+    pinned_sha = hashlib.sha256(pub_pem.strip().encode("utf-8")).hexdigest()
+
+    now = 1000
+    pr_sha = "c" * 40
+    conditions = {
+        "project": "cloudforge-local", "namespace": "cf-cloudforge-local",
+        "synthetic_data": True, "customer_credentials": False, "external_ai": False,
+        "protected_reserve_usd": "50.00", "not_before": 900, "expires_at": 900 + 86400,
+    }
+    catalog_sha = hashlib.sha256((ROOT / "deploy/readiness/phase3a/finding-dispositions.PROPOSED.json").read_bytes()).hexdigest()
+    records = json.loads(HIST_REPORT.read_bytes())
+    records_sha = GATE["history_records_digest"](records)
+    hist_sha = hashlib.sha256(HIST_REPORT.read_bytes()).hexdigest()
+    policy = {
+        "mode": "solo-portfolio-pr-credential-closure", "activation_enabled": True,
+        "pr_number": 67, "base_ref": "main", "source_sha": pr_sha,
+        "owner_id": 192711715, "issuer": "github", "subject": "sufiyannadeem",
+        "owner_key_sha256": pinned_sha,
+        "scope_sha256": "a" * 64, "conditions": conditions,
+    }
+    ev = {k: {"path": f"{k}.json", "sha256": "b" * 64} for k in (
+        "rotation", "revocation", "session_invalidation",
+        "all_consumer_inventory", "legacy_rejection", "replacement_positive"
+    )}
+    stmt = {
+        "purpose": "solo-portfolio-pr-credential-closure", "authority_kind": "owner-attestation",
+        "pr_number": 67, "base_ref": "main", "source_sha": pr_sha,
+        "independent_review": False, "owner_id": 192711715, "issuer": "github", "subject": "sufiyannadeem",
+        "scope_sha256": "a" * 64,
+        "restrictions_sha256": hashlib.sha256(durable["canonical"](conditions)).hexdigest(),
+        "catalog_sha256": catalog_sha,
+        "raw_report_sha256": {"history_gitleaks": hist_sha, "history_gitleaks_records": records_sha},
+        "finding_ids": ["GL-1", "GL-2", "GL-3", "GL-4"], "reuse": "UNKNOWN",
+        "issued_at": 950, "expires_at": 1050, "evidence": ev,
+    }
+    sig = priv.sign(durable["canonical"](stmt), padding.PKCS1v15(), hashes.SHA256()).hex()
+    closures_path = tmp_path / "pr-closures.json"
+    pub_path = tmp_path / "owner.pub.pem"
+    pub_path.write_text(pub_pem, encoding="utf-8")
+    closures_path.write_text(json.dumps({"schema_version": 1, "entries": {pr_sha: {"policy": policy, "envelope": {"statement": stmt, "signature": sig}}}}))
+
+    rc, summary = GATE["evaluate_gate"](
+        out_dir=tmp_path, pr_closures_path=str(closures_path), solo_pubkey_path=str(pub_path),
+        history_report=HIST_REPORT, now=now, expected_source=pr_sha,
+        pr_mode=True, expected_pr_number=67, expected_base_ref="main", pinned_owner_key_sha256=pinned_sha,
+    )
+    assert rc == 0 and summary["authority_kind"] == "owner-attestation-pr" and summary["independent_review"] is False
+
+    # Rejects wrong SHA, wrong PR number, wrong base branch, and unpinned key
+    with pytest.raises(ValueError, match="Missing PR solo-owner closure"):
+        GATE["evaluate_gate"](out_dir=tmp_path, pr_closures_path=str(closures_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now, expected_source="d" * 40, pr_mode=True, expected_pr_number=67, expected_base_ref="main", pinned_owner_key_sha256=pinned_sha)
+    with pytest.raises(ValueError, match="PR number or base branch"):
+        GATE["evaluate_gate"](out_dir=tmp_path, pr_closures_path=str(closures_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now, expected_source=pr_sha, pr_mode=True, expected_pr_number=68, expected_base_ref="main", pinned_owner_key_sha256=pinned_sha)
+    with pytest.raises(ValueError, match="pinned key digest"):
+        GATE["evaluate_gate"](out_dir=tmp_path, pr_closures_path=str(closures_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now, expected_source=pr_sha, pr_mode=True, expected_pr_number=67, expected_base_ref="main")
+
+    # Rejects main-mode replay and leaked main closure env vars on pull_request
+    main_pol = {**policy, "mode": "solo-portfolio-credential-closure"}
+    closures_path.write_text(json.dumps({"schema_version": 1, "entries": {pr_sha: {"policy": main_pol, "envelope": {"statement": stmt, "signature": sig}}}}))
+    with pytest.raises(ValueError, match="Inactive or out-of-scope"):
+        GATE["evaluate_gate"](out_dir=tmp_path, pr_closures_path=str(closures_path), solo_pubkey_path=str(pub_path), history_report=HIST_REPORT, now=now, expected_source=pr_sha, pr_mode=True, expected_pr_number=67, expected_base_ref="main", pinned_owner_key_sha256=pinned_sha)
+
+    monkeypatch.setenv("GITLEAKS_SOLO_CLOSURE_JSON", "{}")
+    with pytest.raises(ValueError, match="must not be exposed"):
+        GATE["evaluate_gate"](out_dir=tmp_path, history_report=HIST_REPORT, pr_mode=True)
+    monkeypatch.delenv("GITLEAKS_SOLO_CLOSURE_JSON")
+
+    # Rejects CLI evidence overrides when running in GitHub Actions
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("GITHUB_PR_HEAD_SHA", pr_sha)
+    assert GATE["main"](["--out-dir", str(tmp_path), "--pr-closures", str(closures_path)]) == 1
+
+    # Workflows must never reference closure secrets on pull_request steps
+    for wf_rel in (".github/workflows/ci.yml", ".github/workflows/security.yml"):
+        wf = yaml.safe_load((ROOT / wf_rel).read_text(encoding="utf-8"))
+        for job in wf["jobs"].values():
+            for step in job.get("steps", []):
+                if "pull_request" in str(step.get("if", "")) and "==" in str(step.get("if", "")):
+                    env_dump = json.dumps(step.get("env", {}))
+                    assert "secrets." not in env_dump, f"Secret leaked into PR step in {wf_rel}"
+    verifier = ROOT / ".github/workflows/pr-gitleaks-verifier.yml"
+    assert verifier.exists()
+    assert "secrets.GITLEAKS" not in verifier.read_text(encoding="utf-8")

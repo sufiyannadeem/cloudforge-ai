@@ -57,13 +57,26 @@ jobs:
           python -m venv "$RUNNER_TEMP/ci-security-venv"
           "$RUNNER_TEMP/ci-security-venv/bin/python" -m pip install --only-binary=:all: --require-hashes -r tests/requirements-ci.lock -r tests/requirements-security-ci.lock
 
-      - name: Verify exact Gitleaks findings and closure evidence
+      - name: Verify exact Gitleaks findings and closure evidence (main/non-PR)
+        if: github.event_name != 'pull_request'
         env:
           GITLEAKS_CLOSURE_JSON: ${{ secrets.GITLEAKS_CLOSURE_JSON }}
           GITLEAKS_TRUST_JSON: ${{ vars.GITLEAKS_TRUST_JSON }}
           GITLEAKS_SOLO_POLICY_JSON: ${{ vars.GITLEAKS_SOLO_POLICY_JSON }}
           GITLEAKS_SOLO_CLOSURE_JSON: ${{ secrets.GITLEAKS_SOLO_CLOSURE_JSON }}
           GITLEAKS_SOLO_PUBLIC_KEY_PEM: ${{ vars.GITLEAKS_SOLO_PUBLIC_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/ci-security-venv/bin/python" scripts/ci/evaluate-gitleaks-gate.py --out-dir "$RUNNER_TEMP/gitleaks-evidence"
+
+      - name: Verify exact Gitleaks findings and PR closure evidence
+        if: github.event_name == 'pull_request'
+        env:
+          GITLEAKS_PR_SOLO_CLOSURES_JSON: ${{ vars.GITLEAKS_PR_SOLO_CLOSURES_JSON }}
+          GITLEAKS_SOLO_PUBLIC_KEY_PEM: ${{ vars.GITLEAKS_SOLO_PUBLIC_KEY_PEM }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/ci-security-venv/bin/python" scripts/ci/evaluate-gitleaks-gate.py --out-dir "$RUNNER_TEMP/gitleaks-evidence"

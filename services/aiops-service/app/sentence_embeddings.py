@@ -84,7 +84,7 @@ class LocalSentenceEncoder:
         self.lock = threading.Lock()
 
     def __call__(self, text):
-        if not self.lock.acquire(blocking=False):
+        if not self.lock.acquire(timeout=_LOCK_WAIT_SECONDS):
             raise ValueError('Embedding capacity exhausted')
         try:
             encoded = self.tokenizer.encode(text[:2000])
@@ -111,10 +111,11 @@ def _load(root, raw, identity):
     return LocalSentenceEncoder(root, manifest)
 
 
+_LOCK_WAIT_SECONDS = 5.0
 _configuration_lock = threading.Lock()
 
 def configured_encoder():
-    if not _configuration_lock.acquire(blocking=False):
+    if not _configuration_lock.acquire(timeout=_LOCK_WAIT_SECONDS):
         raise ValueError('Embedding initialization busy')
     try:
         return _configured_encoder()
