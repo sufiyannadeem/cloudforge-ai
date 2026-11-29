@@ -16,6 +16,7 @@ def cgroup():
     }
 
 
+sys.path.insert(0, str(Path.cwd()))
 phase = sys.argv[1]
 start = time.perf_counter()
 before = cgroup()
