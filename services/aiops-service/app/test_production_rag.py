@@ -292,3 +292,81 @@ def test_attention_mask_pooling_and_normalization_without_runtime():
         with pytest.raises(ValueError):embedding.pool_sentence(rows,invalid)
     rows[0][0]=float('nan')
     with pytest.raises(ValueError):embedding.pool_sentence(rows,mask)
+
+
+def test_bounded_parallel_encoder_and_knowledge_requests(corpus, tmp_path, monkeypatch):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    raw_files = {'model.onnx': b'offline stub', 'tokenizer.json': b'{}', 'LICENSE': b'Apache-2.0'}
+    model_dir = tmp_path / 'model'
+    model_dir.mkdir()
+    for name, raw in raw_files.items():
+        (model_dir / name).write_bytes(raw)
+    manifest = dict(
+        schema_version=1, model_id=embedding.MODEL_ID, revision=embedding.MODEL_REVISION,
+        dimension=384, max_tokens=256, pooling='attention_mask_mean_l2', license='Apache-2.0',
+        reviewed_by='offline-review', files={n: digest(r) for n, r in raw_files.items()},
+    )
+    mraw = json.dumps(manifest).encode()
+    (model_dir / 'manifest.json').write_bytes(mraw)
+
+    class Tokenizer:
+        @classmethod
+        def from_str(cls, text): return cls()
+        def enable_truncation(self, **kw): pass
+        def enable_padding(self, **kw): pass
+        def encode(self, text):
+            return SimpleNamespace(ids=[1] * 256, attention_mask=[1] + [0] * 255, type_ids=[0] * 256)
+
+    class FakeArray:
+        def __init__(self, data): self.data = data
+        @property
+        def shape(self): return (1, 256, 384)
+        def __getitem__(self, idx): return FakeArray(self.data[idx])
+        def tolist(self): return self.data
+
+    class Session:
+        def __init__(self, model, **kw): pass
+        def get_inputs(self):
+            return [SimpleNamespace(name=n) for n in ['input_ids', 'attention_mask', 'token_type_ids']]
+        def run(self, out, feed):
+            time.sleep(0.02)
+            row = [[1.0] + [0.0] * 383 for _ in range(256)]
+            return [FakeArray([row])]
+
+    monkeypatch.setitem(sys.modules, 'numpy', SimpleNamespace(asarray=lambda d, dtype=None: d, int64='int64'))
+    monkeypatch.setitem(sys.modules, 'tokenizers', SimpleNamespace(Tokenizer=Tokenizer))
+    monkeypatch.setitem(
+        sys.modules, 'onnxruntime',
+        SimpleNamespace(
+            SessionOptions=SimpleNamespace,
+            ExecutionMode=SimpleNamespace(ORT_SEQUENTIAL='sequential'),
+            InferenceSession=Session,
+            disable_telemetry_events=lambda: None,
+        ),
+    )
+    monkeypatch.setenv('AI_EMBEDDING_ARTIFACT_DIR', str(model_dir))
+    monkeypatch.setenv('AI_EMBEDDING_MANIFEST_SHA256', digest(mraw))
+    monkeypatch.setattr(embedding, '_LOCK_WAIT_SECONDS', 2.0)
+    embedding._load.cache_clear()
+
+    def call_encoder(_):
+        enc = embedding.configured_encoder()
+        return enc('requests take too long to respond')[0]
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        results = list(pool.map(call_encoder, range(16)))
+    assert len(results) == 16 and all(abs(v - 1.0) < 1e-6 for v in results)
+
+    monkeypatch.setattr(embedding, '_LOCK_WAIT_SECONDS', 0.05)
+    enc = embedding.configured_encoder()
+    enc.lock.acquire()
+    try:
+        with pytest.raises(ValueError, match='capacity'):
+            enc('stuck inference')
+    finally:
+        enc.lock.release()
+    embedding._load.cache_clear()
+

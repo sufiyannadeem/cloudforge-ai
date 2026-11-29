@@ -70,6 +70,11 @@ variable "eks_cluster_version" {
   description = "Kubernetes version for the EKS control plane. Must be in AWS EKS Standard Support. Verified: 1.35 EOL 2027-03-27; 1.32 EOL 2026-03-23 (extended support, $0.60/hr total)."
   type        = string
   default     = "1.35"
+
+  validation {
+    condition     = can(regex("^1\\.(3[5-9]|[4-9][0-9])$", var.eks_cluster_version))
+    error_message = "Tenant admission requires reviewed Kubernetes 1.35 or later (1.x)."
+  }
 }
 
 variable "eks_node_instance_types" {
