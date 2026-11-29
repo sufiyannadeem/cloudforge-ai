@@ -238,6 +238,76 @@ def test_wrong_signed_provenance_rejected(monkeypatch,field):
     with pytest.raises(ValueError):m.verify_manifest(manifest,'trusted/platform','a'*40,'42','1')
 
 
+def release_fixture_seven_field():
+    manifest = release_fixture()
+    config_sha = m.image_config_sha256({'Env': ['APP_ENV=production'], 'User': '10001:10001'})
+    layers_sha = hashlib.sha256(json.dumps(['sha256:' + '1' * 64, 'sha256:' + '2' * 64], separators=(',', ':')).encode()).hexdigest()
+    for name in m.SERVICES:
+        manifest['provenance'][name]['config_sha256'] = config_sha
+        manifest['provenance'][name]['layers_sha256'] = layers_sha
+    return manifest
+
+
+def test_seven_field_provenance_verifies(monkeypatch):
+    manifest = release_fixture_seven_field()
+    def command(*args):
+        service = args[-1].split('@')[0].split('/')[-1]
+        return encoded(envelope(manifest, service)) if args[1] == 'verify-attestation' else '[]'
+    monkeypatch.setattr(m, 'run', command)
+    m.verify_manifest(manifest, 'trusted/platform', 'a' * 40, '42', '1')
+
+
+@pytest.mark.parametrize('tamper', ['config_sha256', 'layers_sha256'])
+def test_seven_field_tampered_attestation_rejected(monkeypatch, tamper):
+    manifest = release_fixture_seven_field()
+    def command(*args):
+        if args[1] == 'verify':
+            return '[]'
+        service = args[-1].split('@')[0].split('/')[-1]
+        statement = envelope(manifest, service)
+        statement['predicate']['artifact'][tamper] = '9' * 64
+        return encoded(statement)
+    monkeypatch.setattr(m, 'run', command)
+    with pytest.raises(ValueError, match='Signed provenance does not match'):
+        m.verify_manifest(manifest, 'trusted/platform', 'a' * 40, '42', '1')
+
+
+@pytest.mark.parametrize('case', ['missing_config', 'missing_layers', 'unknown_field', 'bad_config_format', 'bad_layers_format', 'raw_layers_key'])
+def test_seven_field_invalid_schema_rejected(monkeypatch, case):
+    manifest = release_fixture_seven_field()
+    target = manifest['provenance']['postgres']
+    if case == 'missing_config':
+        del target['config_sha256']
+    elif case == 'missing_layers':
+        del target['layers_sha256']
+    elif case == 'unknown_field':
+        target['extra_field'] = '0' * 64
+    elif case == 'bad_config_format':
+        target['config_sha256'] = 'sha256:' + '1' * 64
+    elif case == 'bad_layers_format':
+        target['layers_sha256'] = 'not-a-digest'
+    elif case == 'raw_layers_key':
+        del target['layers_sha256']
+        target['layers'] = ['sha256:' + '1' * 64]
+    monkeypatch.setattr(m, 'run', lambda *args: encoded(envelope(release_fixture_seven_field(), args[-1].split('@')[0].split('/')[-1])) if args[1] == 'verify-attestation' else '[]')
+    with pytest.raises(ValueError):
+        m.verify_manifest(manifest, 'trusted/platform', 'a' * 40, '42', '1')
+
+
+def test_verify_signed_image_rejects_mismatched_or_arbitrary_seven_fields(monkeypatch):
+    manifest = release_fixture_seven_field()
+    pred = m.provenance({'service': 'postgres', **manifest['provenance']['postgres']}, 'trusted/platform', 'a' * 40, '42', '1')
+    image = manifest['images']['postgres']
+    options = ['--certificate-identity', m.workflow_identity('trusted/platform')]
+    monkeypatch.setattr(m, 'run', lambda *args: '[]')
+    with pytest.raises(ValueError, match='Unexpected provenance fields'):
+        m.verify_signed_image(image, image.split('@')[0], pred, options, set(pred['artifact']) - {'config_sha256'})
+    with pytest.raises(ValueError, match='Unexpected provenance fields'):
+        m.verify_signed_image(image, image.split('@')[0], pred, options, {'a', 'b', 'c', 'd', 'e', 'f', 'g'})
+    with pytest.raises(ValueError, match='Incomplete image configuration or layers'):
+        m.provenance({'service': 'postgres', **{k: v for k, v in manifest['provenance']['postgres'].items() if k != 'layers_sha256'}}, 'trusted/platform', 'a' * 40, '42', '1')
+
+
 def test_invalid_signature_and_untrusted_manifest_cannot_be_selected(monkeypatch):
     manifest=release_fixture()
     def reject(*args):raise m.subprocess.CalledProcessError(1,args)

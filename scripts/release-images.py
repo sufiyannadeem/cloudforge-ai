@@ -23,11 +23,47 @@ write_review_text = _review['write_review_text']
 CONTROLLER_IMAGES = {'valkey-core', 'argocd'}
 CONTROLLER_EVIDENCE = {'image_id','archive_sha256','gates_index_sha256'}
 ARGO_EVIDENCE = CONTROLLER_EVIDENCE | {'sbom_sha256','inputs_sha256'}
+SERVICE_BASE_EVIDENCE = {'image_id','archive_sha256','sbom_sha256','scan_sha256','semantic_sha256'}
+SERVICE_EVIDENCE = SERVICE_BASE_EVIDENCE | {'config_sha256','layers_sha256'}
 ARGO_DIR = Path(__file__).resolve().parents[1]/'deploy/release/argocd'
 SERVICES = {'project-service','infrastructure-service','deployment-service','aiops-service','finops-service','frontend','postgres','aiops-rag','inference-worker'}
 DIGEST = re.compile(r'[a-z0-9][a-z0-9.:/_-]*@sha256:[0-9a-f]{64}')
 PREDICATE = 'https://github.com/sufiyannadeem/cloudforge-ai/attestations/scanned-image-release/v1'
 ISSUER = 'https://token.actions.githubusercontent.com'
+
+
+def validate_provenance_artifact(service, artifact, *, expected_fields=None):
+    """Validate an exact supported provenance artifact field set and field formats."""
+    if not isinstance(artifact, dict):
+        raise ValueError('Invalid artifact evidence')
+    if service == 'valkey-core':
+        allowed = (CONTROLLER_EVIDENCE,)
+    elif service == 'argocd':
+        allowed = (ARGO_EVIDENCE,)
+    elif service in SERVICES:
+        allowed = (SERVICE_BASE_EVIDENCE, SERVICE_EVIDENCE)
+    else:
+        raise ValueError('Unknown service in provenance')
+    actual_fields = set(artifact)
+    if expected_fields is not None:
+        if not isinstance(expected_fields, (set, frozenset)) or actual_fields != set(expected_fields):
+            raise ValueError('Unexpected provenance fields')
+    if not any(actual_fields == fields for fields in allowed):
+        raise ValueError('Unexpected provenance fields')
+    image_id = artifact.get('image_id')
+    if not isinstance(image_id, str) or not re.fullmatch(r'sha256:[0-9a-f]{64}', image_id):
+        raise ValueError('Invalid artifact evidence')
+    for key in actual_fields - {'image_id', 'semantic_sha256'}:
+        value = artifact.get(key)
+        if not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{64}', value):
+            raise ValueError('Invalid artifact evidence')
+    if service in SERVICES:
+        semantic = artifact.get('semantic_sha256')
+        if service == 'aiops-rag':
+            if not isinstance(semantic, str) or not re.fullmatch(r'[0-9a-f]{64}', semantic):
+                raise ValueError('Semantic binding required only for isolated RAG runtime')
+        elif semantic is not None:
+            raise ValueError('Semantic binding required only for isolated RAG runtime')
 
 
 def image_config_sha256(config):
@@ -50,28 +86,34 @@ def workflow_identity(repository):
 
 
 def provenance(meta, repository, revision, run_id, run_attempt):
-    if (not re.fullmatch(r'[0-9a-f]{40}', revision) or not re.fullmatch(r'[1-9][0-9]*', run_id)
+    if (not isinstance(meta, dict) or meta.get('service') not in SERVICES
+            or not re.fullmatch(r'[0-9a-f]{40}', revision) or not re.fullmatch(r'[1-9][0-9]*', run_id)
             or not re.fullmatch(r'[1-9][0-9]*', run_attempt)):
         raise ValueError('Exact revision and hosted run/attempt required')
-    artifact = {key: meta[key] for key in ['image_id','archive_sha256','sbom_sha256','scan_sha256','semantic_sha256']}
-    if (not re.fullmatch(r'sha256:[0-9a-f]{64}', artifact['image_id'])
-            or any(not re.fullmatch(r'[0-9a-f]{64}', artifact[key]) for key in ['archive_sha256','sbom_sha256','scan_sha256'])):
+    if not all(key in meta for key in SERVICE_BASE_EVIDENCE):
         raise ValueError('Invalid artifact evidence')
-    if 'config_sha256' in meta:
-        if not re.fullmatch(r'[0-9a-f]{64}', str(meta['config_sha256'])):
+    artifact = {key: meta[key] for key in ['image_id','archive_sha256','sbom_sha256','scan_sha256','semantic_sha256']}
+    has_config = 'config_sha256' in meta
+    has_layers = 'layers_sha256' in meta or 'layers' in meta
+    if has_config != has_layers:
+        raise ValueError('Incomplete image configuration or layers evidence')
+    if has_config:
+        if not isinstance(meta['config_sha256'], str) or not re.fullmatch(r'[0-9a-f]{64}', meta['config_sha256']):
             raise ValueError('Invalid image configuration digest')
         artifact['config_sha256'] = meta['config_sha256']
-    if 'layers_sha256' in meta:
-        if not re.fullmatch(r'[0-9a-f]{64}', str(meta['layers_sha256'])):
-            raise ValueError('Invalid image layers digest')
-        artifact['layers_sha256'] = meta['layers_sha256']
-    elif 'layers' in meta:
+    if 'layers' in meta:
         layers = meta['layers']
         if not isinstance(layers, list) or not layers or any(not isinstance(layer, str) or not re.fullmatch(r'sha256:[0-9a-f]{64}', layer) for layer in layers):
             raise ValueError('Invalid image layers list')
-        artifact['layers_sha256'] = hashlib.sha256(json.dumps(layers, separators=(',',':')).encode()).hexdigest()
-    if (meta['service'] == 'aiops-rag' and not re.fullmatch(r'[0-9a-f]{64}',artifact['semantic_sha256'] or '')) or (meta['service'] != 'aiops-rag' and artifact['semantic_sha256'] is not None):
-        raise ValueError('Semantic binding required only for isolated RAG runtime')
+        layers_digest = hashlib.sha256(json.dumps(layers, separators=(',',':')).encode()).hexdigest()
+        if 'layers_sha256' in meta and meta['layers_sha256'] != layers_digest:
+            raise ValueError('Invalid image layers digest')
+        artifact['layers_sha256'] = layers_digest
+    elif 'layers_sha256' in meta:
+        if not isinstance(meta['layers_sha256'], str) or not re.fullmatch(r'[0-9a-f]{64}', meta['layers_sha256']):
+            raise ValueError('Invalid image layers digest')
+        artifact['layers_sha256'] = meta['layers_sha256']
+    validate_provenance_artifact(meta['service'], artifact)
     return {'service':meta['service'], 'source':{'repository':repository,'revision':revision},
             'workflow':{'identity':workflow_identity(repository),'run_id':run_id,'run_attempt':run_attempt},
             'artifact':artifact}
@@ -126,8 +168,10 @@ def verify_manifest(manifest, repository, revision, run_id, run_attempt, *, port
                '--certificate-github-workflow-ref','refs/heads/main',
                '--certificate-github-workflow-trigger','workflow_dispatch']
     for service in sorted(SERVICES):
+        evidence = manifest['provenance'][service]
+        validate_provenance_artifact(service, evidence)
         verify_signed_image(manifest['images'][service],f'ghcr.io/{repository}/{service}',
-            provenance({'service':service, **manifest['provenance'][service]},repository,revision,run_id,run_attempt),options,set(manifest['provenance'][service]))
+            provenance({'service':service, **evidence},repository,revision,run_id,run_attempt),options,set(evidence))
     historical = ('controller_images','controller_provenance','argocd_provenance')
     if not any(key in manifest for key in historical):
         return
@@ -155,7 +199,9 @@ def controller_provenance(evidence, repository, revision, run_id, run_attempt, s
 def verify_signed_image(image, expected_name, expected, options, fields):
     name, digest = image.split('@sha256:')
     if name != expected_name: raise ValueError('Image is outside the trusted repository')
-    if len(fields) not in (3,5): raise ValueError('Unexpected provenance fields')
+    if not isinstance(expected, dict):
+        raise ValueError('Invalid provenance predicate')
+    validate_provenance_artifact(expected.get('service'), expected.get('artifact'), expected_fields=fields)
     run('cosign','verify',*options,image)
     # Cosign emits a JSON stream of DSSE envelopes, not necessarily an array.
     remaining = run('cosign','verify-attestation',*options,'--type',PREDICATE,image).strip()
@@ -169,6 +215,8 @@ def verify_signed_image(image, expected_name, expected, options, fields):
         statement = json.loads(base64.b64decode(envelope['payload'],validate=True))
         if (statement.get('_type') in ['https://in-toto.io/Statement/v1','https://in-toto.io/Statement/v0.1']
                 and statement.get('predicateType') == PREDICATE and statement.get('predicate') == expected
+                and isinstance(statement.get('predicate', {}).get('artifact'), dict)
+                and set(statement['predicate']['artifact']) == set(fields)
                 and statement.get('subject') == [{'name':name,'digest':{'sha256':digest}}]):
             matched = True
     if not matched: raise ValueError('Signed provenance does not match the release')
