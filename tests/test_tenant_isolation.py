@@ -38,7 +38,7 @@ def test_rendered_namespace_isolation_and_minimal_rbac():
             assert not set(rule['verbs']) & {'*','delete','update','escalate','bind','impersonate'}
             assert not set(rule['resources']) & {'*','secrets','pods/exec','networkpolicies','serviceaccounts'}
     service_rule=next(r for role in roles for r in role['rules'] if r['resources']==['services'])
-    assert service_rule['verbs']==['get','create','patch']
+    assert service_rule['verbs']==['get']
     assert next(r for role in roles for r in role['rules'] if r['resources']==['rollouts/status'])['verbs']==['patch']
     assert yaml.safe_load((ROOT/'deploy/kubernetes/trivy-rbac-exceptions.yaml').read_text())['misconfigurations']==[]
 
@@ -119,7 +119,8 @@ def test_actual_generated_all_strategy_manifests(tmp_path):
     subprocess.run([str(go),'-C',str(ROOT/'services/deployment-service'),'test','./internal/executor','-run','^TestTenantSecurityAllStrategies$','-count=1'],env=env,check=True,capture_output=True,timeout=60)
     for name in ['rolling','canary','blue-green']:
         docs=list(yaml.safe_load_all((tmp_path/(name+'.yaml')).read_text()))
-        assert len(docs)==(1 if name=='canary' else 2)
+        assert len(docs)==1
+        assert all(d['kind']!='Service' for d in docs)
         workload=docs[0];spec=workload['spec']['template']['spec']
         assert spec['serviceAccountName']=='cloudforge-tenant' and spec['automountServiceAccountToken'] is False
         assert spec['securityContext']['runAsUser']==10001

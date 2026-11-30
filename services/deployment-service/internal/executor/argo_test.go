@@ -122,7 +122,19 @@ func (f *argoFixture) run(_ context.Context, stdin []byte, _ string, args ...str
 		if f.legacyServicePort || (f.legacyPreviewPort && strings.HasSuffix(args[2], "-preview")) {
 			port = 80
 		}
-		return marshal(map[string]any{"metadata": metadata(args[2]), "spec": map[string]any{"type": "ClusterIP", "selector": selector, "ports": []map[string]int{{"port": port, "targetPort": 8080}}}})
+		meta := metadata(args[2])
+		meta["labels"].(map[string]string)["app.kubernetes.io/name"] = name
+		return marshal(map[string]any{
+			"kind":     "Service",
+			"metadata": meta,
+			"spec": map[string]any{
+				"type":     "ClusterIP",
+				"selector": selector,
+				"ports": []map[string]any{
+					{"port": port, "targetPort": 8080, "protocol": "TCP"},
+				},
+			},
+		})
 	case "get analysistemplates.argoproj.io":
 		if f.unsafeTemplate {
 			return []byte(`{"kind":"AnalysisTemplate","metadata":{"annotations":{"cloudforge.ai/evidence-verified":"true"}},"spec":{"dryRun":[{"metricName":".*"}],"metrics":[{"provider":{"prometheus":{}},"successCondition":"true","failureCondition":"false"}]}}`), nil
@@ -182,7 +194,7 @@ func TestStrategyManifestsPreserveReadinessAndControllerOwnership(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
-	if !strings.Contains(manifest, "autoPromotionEnabled: false") || strings.Count(manifest, "kind: Service") != 1 || !strings.Contains(manifest, "name: "+sanitizeWorkloadName(f.d)+"-preview") {
+	if !strings.Contains(manifest, "autoPromotionEnabled: false") || strings.Contains(manifest, "kind: Service") || !strings.Contains(manifest, "previewService: "+sanitizeWorkloadName(f.d)+"-preview") {
 		t.Fatal(manifest)
 	}
 	f.d.Strategy = model.DeploymentStrategy{Type: "rolling", MaxUnavailable: 1, ReadinessGates: []string{"example.test/Ready"}}

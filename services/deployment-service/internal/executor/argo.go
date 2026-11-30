@@ -306,8 +306,8 @@ func (k *KubernetesExecutor) argoManifest(d model.Deployment) string {
 	baseDeployment := d
 	baseDeployment.Strategy = model.DeploymentStrategy{ReadinessGates: d.Strategy.ReadinessGates}
 	base := generateKubernetesManifest(baseDeployment, name, 600)
-	parts := strings.SplitN(base, "---", 2)
-	workload := strings.Replace(parts[0], "apiVersion: apps/v1\nkind: Deployment", "apiVersion: argoproj.io/v1alpha1\nkind: Rollout", 1)
+
+	workload := strings.Replace(base, "apiVersion: apps/v1\nkind: Deployment", "apiVersion: argoproj.io/v1alpha1\nkind: Rollout", 1)
 	rolling := "  strategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0\n"
 	strategy := fmt.Sprintf("  progressDeadlineAbort: true\n  strategy:\n    blueGreen:\n      activeService: %s\n      previewService: %s-preview\n      autoPromotionEnabled: false\n      scaleDownDelaySeconds: 30\n", name, name)
 	if d.Strategy.Type == "canary" {
@@ -317,13 +317,9 @@ func (k *KubernetesExecutor) argoManifest(d model.Deployment) string {
 		}
 	}
 	workload = strings.Replace(workload, rolling, strategy, 1)
-	// Do not reapply the active Service: Argo owns its hash selector. Resetting it
-	// could send traffic to an unapproved revision before promotion.
-	preview := strings.Replace(parts[1], "  name: "+name+"\n", "  name: "+name+"-preview\n", 1)
-	if d.Strategy.Type == "canary" {
-		return workload
-	}
-	return workload + "---" + preview
+	// Active and preview Services are provisioned independently.
+	// Never overwrite controller-owned traffic selectors.
+	return workload
 }
 
 func (k *KubernetesExecutor) waitArgo(ctx context.Context, id uuid.UUID) error {

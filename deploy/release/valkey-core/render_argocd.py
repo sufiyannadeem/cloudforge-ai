@@ -3,7 +3,8 @@
   1. Dex removed (all argocd-dex-server* objects).            2. upstream Redis objects replaced by ../argocd/valkey-replacement.yaml (Valkey 9.0.8, mTLS-only, own NetworkPolicy/Service/secret-init).
   3. server, repo-server, application-controller: reviewed redis TLS flags + client-cert volume (per-component secret) + redis CA mount.
   4. argocd-cmd-params-cm redis.server=argocd-redis:6380.      5. every Argo image pinned to the signed digest.
-Everything else (RBAC, NetworkPolicies, metrics Services, ports, securityContexts, CRDs) is byte-for-byte upstream and re-checked by verify_argocd_manifests.py.
+  6. Explicit non-root and RuntimeDefault seccomp pod security for four Argo workloads.
+Other upstream fields remain subject to equivalence verification.
 Usage: render_argocd.py UPSTREAM_DIR [--write]   (UPSTREAM_DIR = output of authenticate_upstream.py; default: verify committed == fresh render)"""
 import copy,hashlib,json,re,sys,yaml
 from pathlib import Path
@@ -27,6 +28,15 @@ def patch(up,repl):
         d=copy.deepcopy(d)
         if k=='ConfigMap' and n=='argocd-cmd-params-cm':d.setdefault('data',{})['redis.server']='argocd-redis:6380'
         if k in('Deployment','StatefulSet'):
+            if n in {
+                'argocd-applicationset-controller',
+                'argocd-repo-server',
+                'argocd-server',
+                'argocd-application-controller',
+            }:
+                security=d['spec']['template']['spec'].setdefault('securityContext',{})
+                security['runAsNonRoot']=True
+                security['seccompProfile']={'type':'RuntimeDefault'}
             for c in containers(d):
                 if c.get('image')==IMAGE:c['image']=PINNED
                 elif 'quay.io/argoproj/argocd' in c.get('image',''):raise SystemExit('FAIL: unexpected Argo image '+c['image'])

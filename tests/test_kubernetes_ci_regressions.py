@@ -49,7 +49,7 @@ def test_deployer_permissions_remain_project_scoped_and_minimal():
     permissions = {(tuple(rule["apiGroups"]), tuple(rule["resources"])): set(rule["verbs"]) for rule in role["rules"]}
     assert permissions[(("apps",), ("replicasets",))] == {"list"}
     assert permissions[(("apps",), ("deployments",))] == {"get", "list", "watch", "create", "patch"}
-    assert permissions[(("",), ("services",))] == {"get", "create", "patch"}
+    assert permissions[(("",), ("services",))] == {"get"}
     forbidden_resources = {"*", "secrets", "pods/exec", "nodes", "namespaces", "roles", "rolebindings"}
     forbidden_verbs = {"*", "delete", "deletecollection", "bind", "escalate", "impersonate"}
     for (_groups, resources), verbs in permissions.items():

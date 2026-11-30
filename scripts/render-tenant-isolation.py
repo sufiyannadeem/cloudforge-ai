@@ -71,13 +71,44 @@ def policies():
         ("has(object.spec.selector) && 'cloudforge.ai/project-id' in object.spec.selector && 'cf-' + object.spec.selector['cloudforge.ai/project-id'] == request.namespace && 'app.kubernetes.io/name' in object.spec.selector", 'tenant-service-project-selector'),
         ("has(object.metadata.labels) && object.metadata.labels['cloudforge.ai/project-id'] == object.spec.selector['cloudforge.ai/project-id'] && object.metadata.labels['app.kubernetes.io/name'] == object.spec.selector['app.kubernetes.io/name'] && object.spec.selector['app.kubernetes.io/name'] != '' && (object.metadata.name == object.spec.selector['app.kubernetes.io/name'] || object.metadata.name == object.spec.selector['app.kubernetes.io/name'] + '-preview') && object.spec.selector.all(k, k in ['app.kubernetes.io/name','cloudforge.ai/project-id','rollouts-pod-template-hash'])", 'tenant-service-identity'),
         ("oldObject == null || (object.spec.selector['app.kubernetes.io/name'] == oldObject.spec.selector['app.kubernetes.io/name'] && object.spec.selector['cloudforge.ai/project-id'] == oldObject.spec.selector['cloudforge.ai/project-id'])", 'tenant-service-selector-immutable'),
-        ("request.userInfo.username != 'system:serviceaccount:cloudforge:cloudforge-deployment-service' || (!('rollouts-pod-template-hash' in object.spec.selector) && (oldObject == null || !('rollouts-pod-template-hash' in oldObject.spec.selector))) || (oldObject != null && 'rollouts-pod-template-hash' in oldObject.spec.selector && 'rollouts-pod-template-hash' in object.spec.selector && object.spec.selector['rollouts-pod-template-hash'] == oldObject.spec.selector['rollouts-pod-template-hash'])", 'tenant-service-controller-hash'),
+        ("has(object.metadata.labels) && 'cloudforge.ai/environment' in object.metadata.labels && object.metadata.labels['cloudforge.ai/environment'].matches('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$') && (oldObject == null || (has(oldObject.metadata.labels) && 'cloudforge.ai/environment' in oldObject.metadata.labels && object.metadata.labels['cloudforge.ai/environment'] == oldObject.metadata.labels['cloudforge.ai/environment']))", 'tenant-service-environment-immutable'),
+        ("oldObject == null || (('rollouts-pod-template-hash' in object.spec.selector) == ('rollouts-pod-template-hash' in oldObject.spec.selector) && (!('rollouts-pod-template-hash' in object.spec.selector) || object.spec.selector['rollouts-pod-template-hash'] == oldObject.spec.selector['rollouts-pod-template-hash']))", 'tenant-service-controller-hash'),
         ("size(object.spec.ports) == 1 && object.spec.ports.all(p, p.port == 8080 && p.targetPort == 8080 && p.protocol == 'TCP' && (!has(p.nodePort) || p.nodePort == 0))", 'tenant-service-port-contract'),
     ])
     out += policy('cloudforge-tenant-namespaces', ['namespaces'], [
         ("object.metadata.name.matches('^cf-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') && has(object.metadata.labels) && object.metadata.labels['cloudforge.ai/tenant'] == 'true' && 'cf-' + object.metadata.labels['cloudforge.ai/project-id'] == object.metadata.name", 'tenant-namespace-binding'),
         ("['enforce','audit','warn'].all(mode, object.metadata.labels['pod-security.kubernetes.io/' + mode] == 'restricted' && object.metadata.labels['pod-security.kubernetes.io/' + mode + '-version'] == 'v1.35')", 'tenant-restricted-namespace'),
     ], condition="object.metadata.name.startsWith('cf-')")
+    for policy_doc in out:
+        if policy_doc['kind']!='ValidatingAdmissionPolicy':
+            continue
+
+        spec=policy_doc['spec']
+        resources={
+            resource
+            for rule in spec['matchConstraints']['resourceRules']
+            for resource in rule['resources']
+        }
+
+        paths=set()
+        if 'pods' in resources:
+            paths.add('object.metadata')
+        if resources & {'deployments','replicasets','statefulsets','daemonsets','jobs','rollouts'}:
+            paths.add('object.spec.template.metadata')
+        if 'cronjobs' in resources:
+            paths.add('object.spec.jobTemplate.spec.template.metadata')
+
+        for path in sorted(paths):
+            expression=(
+                f"!has({path}.labels) || "
+                f"!('rollouts-pod-template-hash' in {path}.labels) || "
+                f"{path}.labels['rollouts-pod-template-hash'] != 'cloudforge-unassigned'"
+            )
+            spec['validations'].append({
+                'expression':expression,
+                'message':'tenant-reserved-preview-hash'
+            })
+
     return out
 
 def peer(value, namespace, protected=()):
@@ -146,12 +177,50 @@ def render(config):
     names=['project-deployment-rbac-example.yml']+(['project-rollout-rbac-example.yml'] if rollouts else [])
     for name in names:
         role_docs+=list(yaml.safe_load_all((ROOT/'deploy/kubernetes'/name).read_text().replace('PROJECT_UUID',project)))
-    return policies()+[ns,account,default,quota,limits,deny,allow]+role_docs
+    # Services are provisioned by the trusted enrollment operator,
+    # never by the application deployment-service.
+    environment=config.get('environment')
+    if environment is not None:
+        import re
+        if not isinstance(environment,str) or not re.fullmatch(
+            r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',environment
+        ):
+            raise ValueError('Invalid reviewed environment')
+    workload='app-'+project[:8]
+    services=[]
+    for suffix in (['','-preview'] if rollouts else ['']):
+        selector={
+            'app.kubernetes.io/name':workload,
+            'cloudforge.ai/project-id':project,
+        }
+        if suffix:
+            selector['rollouts-pod-template-hash']='cloudforge-unassigned'
+        service=doc('Service',workload+suffix,{
+            'type':'ClusterIP',
+            'selector':selector,
+            'ports':[{
+                'name':'http',
+                'port':8080,
+                'targetPort':8080,
+                'protocol':'TCP',
+            }],
+        },namespace)
+        service['metadata']['labels']={
+            'app.kubernetes.io/name':workload,
+            'cloudforge.ai/project-id':project,
+            'app.kubernetes.io/managed-by':'cloudforge-ai',
+        }
+        if environment is not None:
+            service['metadata']['labels']['cloudforge.ai/environment']=environment
+        services.append(service)
+    return policies()+[ns,account,default,quota,limits,deny,allow]+services+role_docs
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('config', type=Path, nargs='+')
-    parser.add_argument('--argocd-enrollment', action='store_true')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--argocd-enrollment', action='store_true')
+    mode.add_argument('--service-bootstrap', action='store_true')
     args=parser.parse_args()
     configs=[json.loads(path.read_text()) for path in args.config]
     if args.argocd_enrollment:
@@ -161,4 +230,12 @@ if __name__=='__main__':
         if len(configs) != 1:
             parser.error('The tenant baseline requires one project input')
         documents=render(configs[0])
+        if args.service_bootstrap:
+            if not configs[0].get('environment'):
+                parser.error('Explicit reviewed environment required')
+            if configs[0].get('purpose') == 'SYNTHETIC_ONLY_NEVER_APPLY':
+                parser.error('Synthetic inputs cannot bootstrap Services')
+            documents=[d for d in documents if d['kind']=='Service']
+        else:
+            documents=[d for d in documents if d['kind']!='Service']
     print(yaml.safe_dump_all(documents,sort_keys=False),end='')

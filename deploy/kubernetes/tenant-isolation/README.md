@@ -25,6 +25,28 @@ v1.35. Kubernetes >=1.35 is the reviewed target; policy APIs/CEL, PSA configurat
 webhooks and CNI behavior must be read back and tested. No PSA exemption may be
 used as a substitute for these controls. The final gate rejects CEL type warnings.
 
+## Create-only Service bootstrap
+
+Service bootstrap requires an explicit reviewed environment.
+The current project namespace and workload naming contract supports
+one enrolled environment per project. Cross-environment execution
+must be rejected; multi-environment isolation requires a separate
+namespace and workload identity design.
+
+
+Render Services separately using the --service-bootstrap CLI option
+with the reviewed private project input.
+
+The normal baseline CLI excludes Services. After independent review
+and explicit cluster authorization, use kubectl create for missing
+Services, never apply, replace, force, or delete/recreate.
+
+Existing Services must be validated without resetting controller-owned
+revision selectors. AlreadyExists is not proof of successful enrollment.
+
+Do not bootstrap or migrate an existing active blue/green Service
+without independently verifying its stable revision and traffic state.
+
 ## Workload and API controls
 
 Rolling, canary and blue/green generation share UID/GID/fsGroup 10001, RuntimeDefault
@@ -56,8 +78,9 @@ The deployer has only existing namespace workload/Service operations and scoped
 telemetry reads. It cannot change namespace/admission/network/quota/SA/RBAC controls,
 read Secrets or exec into pods. The unused Rollout status GET verb was removed;
 status PATCH remains necessary for approved promotion. Optional rollout permissions
-are rendered only with `rollouts: true`. Service create/patch remains necessary for
-native apply and blue/green preview delivery. The former KSV-0048/KSV-0056 exceptions
+are rendered only with `rollouts: true`. The deployment-service has GET-only Service access.
+Services are provisioned separately by an approved enrollment operator.
+Neither workload execution nor recurring baseline apply owns Service selectors. The former KSV-0048/KSV-0056 exceptions
 are removed; scanner findings remain visible. Do not suppress them or weaken CI.
 
 ## Network contract

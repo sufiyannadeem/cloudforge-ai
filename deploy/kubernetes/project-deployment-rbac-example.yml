@@ -13,10 +13,10 @@ rules:
   - apiGroups: ["apps"]
     resources: ["replicasets"]
     verbs: ["list"]
-  # kubectl apply manages only project-local Services; see tenant-isolation/KSV_0056_REVIEW.md.
+  # Tenant Services are provisioned by the enrollment operator.
   - apiGroups: [""]
     resources: ["services"]
-    verbs: ["get", "create", "patch"]
+    verbs: ["get"]
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get", "list"]

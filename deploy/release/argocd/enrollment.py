@@ -9,12 +9,12 @@ RBAC = 'rbac.authorization.k8s.io/v1'
 # networking baseline. Ingress, NetworkPolicy, service accounts and RBAC are
 # managed by platform enrollment, outside GitOps application repositories.
 MANAGED = {
-    '': {'configmaps': 'ConfigMap', 'services': 'Service'},
+    '': {'configmaps': 'ConfigMap'},
     'apps': {'deployments': 'Deployment', 'statefulsets': 'StatefulSet', 'daemonsets': 'DaemonSet'},
     'batch': {'jobs': 'Job', 'cronjobs': 'CronJob'},
 }
 OBSERVED = {
-    '': ['pods', 'events', 'endpoints'],
+    '': ['pods', 'events', 'endpoints', 'services'],
     'apps': ['replicasets'],
     'discovery.k8s.io': ['endpointslices'],
 }

@@ -87,7 +87,9 @@ def test_cel_scheduling_and_service_constraints_are_explicit():
     for template in [p for p in policies if p['kind']=='ValidatingAdmissionPolicy' and p['metadata']['name'] in {'cloudforge-tenant-workloads','cloudforge-tenant-cronjobs'}]:
         assert all('oldObject.spec.nodeName' not in v['expression'] for v in template['spec']['validations'])
     assert 'tenant-service-identity' in rules and 'oldObject' in rules['tenant-service-selector-immutable']
-    assert 'request.userInfo.username' in rules['tenant-service-controller-hash']
+    assert 'oldObject.spec.selector' in rules['tenant-service-controller-hash']
+    assert 'request.userInfo.username' not in rules['tenant-service-controller-hash']
+    assert 'oldObject.metadata.labels' in rules['tenant-service-environment-immutable']
     assert "k8s.v1.cni.cncf.io/" in rules['tenant-primary-interface-only']
 
 @pytest.mark.parametrize('failure',['none','identity','cluster','transport'])

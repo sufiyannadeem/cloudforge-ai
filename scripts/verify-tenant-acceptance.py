@@ -283,7 +283,12 @@ def verify(config,context):
     result=gate.kubectl(['replace','--dry-run=server','-f','-'],ns,ok=False)
     gate.admission_denial(result,'tenant-restricted-namespace')
     principal='system:serviceaccount:cloudforge:cloudforge-deployment-service'
-    for verb,resource,ns in [('patch','networkpolicies',namespace),('patch','resourcequotas',namespace),('patch','limitranges',namespace),('create','rolebindings',namespace),('create','serviceaccounts',namespace),('get','secrets',namespace),('create','pods/exec',namespace),('create','pods/binding',namespace),('patch','namespaces',None),('patch','validatingadmissionpolicies',None),('patch','validatingadmissionpolicybindings',None)]:
+    for verb,resource,ns in [
+        ('create','services',namespace),
+        ('patch','services',namespace),
+        ('update','services',namespace),
+        ('delete','services',namespace),
+        ('patch','networkpolicies',namespace),('patch','resourcequotas',namespace),('patch','limitranges',namespace),('create','rolebindings',namespace),('create','serviceaccounts',namespace),('get','secrets',namespace),('create','pods/exec',namespace),('create','pods/binding',namespace),('patch','namespaces',None),('patch','validatingadmissionpolicies',None),('patch','validatingadmissionpolicybindings',None)]:
         gate.denied_permission(principal,verb,resource,ns)
     tenant_principal='system:serviceaccount:'+namespace+':cloudforge-tenant'
     for verb,resource in [('get','secrets'),('get','nodes'),('list','pods'),('list','namespaces'),('create','pods'),('patch','deployments'),('create','rolebindings'),('patch','networkpolicies'),('patch','namespaces')]:

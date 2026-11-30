@@ -323,6 +323,15 @@ func (k *KubernetesExecutor) ExecuteWithClaim(
 			}
 		}
 	}
+	if err := k.validateTenantService(ctx, deployment, false); err != nil {
+		return Result{}, err
+	}
+	if deployment.Strategy.Type == "blue-green" {
+		if err := k.validateTenantService(ctx, deployment, true); err != nil {
+			return Result{}, err
+		}
+	}
+
 	var prepared argoObject
 	if deployment.Strategy.Progressive() {
 		prepared, err = k.prepareArgo(ctx, deployment)
@@ -337,7 +346,7 @@ func (k *KubernetesExecutor) ExecuteWithClaim(
 		manifest = strings.Replace(manifest, "metadata:\n", fmt.Sprintf("metadata:\n  resourceVersion: %q\n  uid: %q\n", prepared.Metadata.ResourceVersion, prepared.Metadata.UID), 1)
 	}
 
-	// Step 1: Apply workload manifest (Deployment and corresponding Service) to cluster
+	// Step 1: Apply workload manifest (Service provisioned separately) to cluster
 	applyArgs := []string{"apply", "-f", "-", "-n", deployment.Namespace}
 	if deployment.Strategy.Progressive() {
 		applyArgs = append(applyArgs, "--server-side", "--field-manager=cloudforge-rollouts")
@@ -420,7 +429,7 @@ func (k *KubernetesExecutor) ExecuteWithClaim(
 	return Result{
 		DeploymentID: deploymentID,
 		Status:       "succeeded",
-		Message:      fmt.Sprintf("Rollout succeeded for %s: pods and service ready", deployment.Image),
+		Message:      fmt.Sprintf("Rollout succeeded for %s: workload rollout ready", deployment.Image),
 		Duration:     time.Since(start),
 	}, nil
 }
@@ -551,30 +560,6 @@ spec:
           periodSeconds: 20
           timeoutSeconds: 3
           failureThreshold: 3
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: %s
-  namespace: %s
-  annotations:
-    cloudforge.ai/deployment-id: "%s"
-  labels:
-    app.kubernetes.io/name: %s
-    app.kubernetes.io/instance: %s
-    app.kubernetes.io/managed-by: cloudforge-ai
-    cloudforge.ai/environment: %s
-    cloudforge.ai/project-id: %s
-spec:
-  type: ClusterIP
-  selector:
-    app.kubernetes.io/name: %s
-    cloudforge.ai/project-id: %s
-  ports:
-  - name: http
-    port: 8080
-    targetPort: 8080
-    protocol: TCP
 `,
 		// Deployment metadata
 		name, d.Namespace, d.ID, name, name, d.GitCommitSHA, d.Environment, d.ProjectID,
@@ -584,10 +569,6 @@ spec:
 		d.ID, name, name, d.GitCommitSHA, d.Environment, d.ProjectID,
 		// container
 		podSecurity, d.Image,
-		// Service metadata
-		name, d.Namespace, d.ID, name, name, d.Environment, d.ProjectID,
-		// Service spec selector
-		name, d.ProjectID,
 	)
 	// Soft spreading preserves single-node development and existing application
 	// scheduling while preferring separate hosts/zones in capable clusters.
