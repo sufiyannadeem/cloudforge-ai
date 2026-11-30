@@ -2,6 +2,9 @@
 """Authorized APK02 continuation and authenticated native declaration discovery."""
 import runpy,sys,base64,hashlib,io,json,os,shutil,signal,struct,subprocess,tarfile,time,urllib.request,zlib
 from pathlib import Path
+from decimal import Decimal
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from acquisition_urls import alpine_package_url
 ROOT=Path(__file__).resolve().parents[2]
 PLAN=ROOT/'deploy/readiness/batch-11-9-reacquisition.PROPOSED.json'
 APPROVED='5e90a54d463448798d03a2d8e6f3177b364d5a8d604bb80bcbf0f5bb9c7c748d'
@@ -40,7 +43,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
 def fetch(url,size,path):
  global count,total
- tick();require(url.startswith('https://dl-cdn.alpinelinux.org/alpine/v3.24/'),'URL outside authorization')
+ tick();url=alpine_package_url(url)
  require(count<134 and total+size<=701560790,'transfer budget exceeded');count+=1
  item={'url':url,'expected_bytes':size,'path':str(path),'received_bytes':0,'status':'STARTED'};transfers.append(item)
  save(dest/f'transfer-{count:03d}-start.json',item)
@@ -77,7 +80,7 @@ def control(raw,label):
   k,v=line.split(' = ',1);info.setdefault(k,[]).append(v)
  def field(k):require(len(info.get(k,[]))==1,'ambiguous native field '+k);return info[k][0]
  require(field('datahash')==sha(chunks[2][0]),'signed datahash mismatch')
- return {'name':field('pkgname'),'version':field('pkgver'),'native_architecture':field('arch'),'index_checksum':'Q1'+base64.b64encode(hashlib.sha1(chunks[1][0]).digest()).decode(),'datahash':field('datahash')},chunks
+ return {'name':field('pkgname'),'version':field('pkgver'),'native_architecture':field('arch'),'index_checksum':'Q1'+base64.b64encode(hashlib.sha1(chunks[1][0], usedforsecurity=False).digest()).decode(),'datahash':field('datahash')},chunks
 try:
  copy(PLAN,dest/'authorized-plan.json',APPROVED)
  copy(NEXT,dest/'authorized-continuation.json',NEXT_SHA)
@@ -89,7 +92,7 @@ try:
   require(sha(path.read_bytes())==pin,'prior evidence mismatch: '+name);tick()
  require(sha((prior/'outcome.json').read_bytes())==continuation['prior_outcome_sha256'],'prior outcome mismatch')
  require(sha((prior/'APK01/receipt.json').read_bytes())=='83a41729bcdaa411f130dba57a9d3f2d1b5b84588104aa2dd23a341b7ebc7ce0','APK01 acceptance receipt mismatch')
- previous=json.loads((prior/'outcome.json').read_text());require(previous['download_attempts']==87 and previous['downloaded_bytes']==530819645 and previous['cumulative_elapsed_seconds']==216.814,'unexpected cumulative usage')
+ previous=json.loads((prior/'outcome.json').read_text());require(previous['download_attempts']==87 and previous['downloaded_bytes']==530819645 and Decimal(str(previous['cumulative_elapsed_seconds']))==Decimal('216.814'),'unexpected cumulative usage')
  save(dest/'prior-integrity-reverification.json',{'verified_files':len(manifest),'all_hashes_match':True,'APK01_acceptance_preserved':True,'prior_outcome_sha256':sha((prior/'outcome.json').read_bytes())})
  for source in ['scripts/ci/continue-apk02-batch-11-9.py','scripts/ci/verify-static-elf.py']:
   path=ROOT/source;copy(path,dest/path.name,sha(path.read_bytes()))

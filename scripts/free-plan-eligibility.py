@@ -9,6 +9,12 @@ import argparse,hashlib,json,re,time
 from decimal import Decimal
 from pathlib import Path
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
+from secure_paths import operator_path
+
+
 ELIGIBLE_EC2={'t3.micro','t3.small','t4g.micro','t4g.small','c7i-flex.large','m7i-flex.large'}
 REQUIRED_CHECKS={'account_free_active','plan_duration','credits','credit_coverage','service_features','quotas','no_auto_upgrade','zero_external_cash','independent_witness','capacity','protected_reserve'}
 
@@ -70,6 +76,6 @@ def assess(plan,evidence,policy,now=None):
     return {'evidence_sha256':hashlib.sha256(json.dumps(evidence,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest(),'policy_sha256':hashlib.sha256(json.dumps(policy,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest(),'status':'NO-GO' if reasons else 'ELIGIBLE_FOR_INDEPENDENT_REVIEW','execution_allowed':False,'free_plan_required':True,'days':4,'reserve_usd':'50','allowance_usd':'144.68','reasons':sorted(set(reasons))}
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--plan-json',type=Path,required=True);p.add_argument('--evidence',type=Path,required=True);p.add_argument('--policy',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--plan-json',type=Path,required=True);p.add_argument('--evidence',type=operator_path,required=True);p.add_argument('--policy',type=operator_path,required=True);a=p.parse_args()
     result=assess(json.loads(a.plan_json.read_bytes()),json.loads(a.evidence.read_bytes()),json.loads(a.policy.read_bytes()))
     print(json.dumps(result,indent=2));raise SystemExit(1 if result['status']=='NO-GO' else 0)

@@ -7,6 +7,12 @@
  - no package has an unknown/empty licence.  Usage: license_gate.py LOCK MANIFEST NOTICE BUNDLE_DIR RAW_SCAN"""
 import hashlib,json,re,sys,tarfile
 from pathlib import Path
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path, confined_file, relative_parts
+
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from build_image import P
 COPYLEFT=re.compile(r'GPL|LGPL|AGPL|MPL|EPL|CDDL|SSPL|OSL',re.I)
@@ -27,9 +33,10 @@ def check(lock,manifest,notice,bundle,scan):
         if not p:v.append(f'{name}: origin {origin} missing from source manifest');continue
         if p['aports_commit']!=commit:v.append(f'{origin}: commit mismatch')
         for f in p['files']:
-            fp=Path(bundle)/'sources'/origin/f['file']
+            relative_parts(origin)
+            fp=confined_file(Path(bundle), 'sources/'+origin+'/'+f['file'])
             if not fp.is_file() or hashlib.sha512(fp.read_bytes()).hexdigest()!=f['sha512']:v.append(f'{origin}/{f["file"]}: missing or hash mismatch')
-        ap=Path(bundle)/'sources'/origin/'APKBUILD'
+        ap=confined_file(Path(bundle), 'sources/'+origin+'/APKBUILD')
         if not ap.is_file() or hashlib.sha512(ap.read_bytes()).hexdigest()!=p.get('apkbuild_sha512'):v.append(f'{origin}: APKBUILD missing or hash mismatch')
         if not any(not f['origin'].startswith('aports@') for f in p['files']):v.append(f'{origin}: no upstream source tarball')
     try:s=json.loads(Path(scan).read_bytes())
@@ -37,6 +44,7 @@ def check(lock,manifest,notice,bundle,scan):
     if not any(r.get('Class')=='license' for r in s.get('Results',[])):v.append('raw scan has no licence class results')
     return v
 def main(a):
+    a=[operator_path(p,must_exist=True) for p in a]
     lock=json.load(open(a[0]));v=check(lock,json.load(open(a[1])),open(a[2]).read(),a[3],a[4])
     print(json.dumps({'violations':v,'raw_scan_sha256':hashlib.sha256(Path(a[4]).read_bytes()).hexdigest() if Path(a[4]).exists() else None}))
     return 1 if v else 0

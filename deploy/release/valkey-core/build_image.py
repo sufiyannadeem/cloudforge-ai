@@ -4,6 +4,12 @@ pinned Alpine base layer and emits an OCI layout. Never touches the network. Usa
 import base64,hashlib,io,json,os,subprocess,sys,tarfile,tempfile,zlib
 from pathlib import Path, PurePosixPath
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path, confined_file
+
+
 def validate_archive_member(member):
     name = member.name.rstrip('/')
     parts = name.split('/')
@@ -83,14 +89,8 @@ def P(path):
     root = os.environ.get('VALKEY_EVIDENCE_ROOT')
     if not root:
         raise SystemExit('FAIL: VALKEY_EVIDENCE_ROOT is required')
-    relative = Path(path)
-    if not path or relative.is_absolute() or '..' in relative.parts:
-        raise SystemExit('FAIL: invalid evidence path')
-    base = Path(root).resolve()
-    target = (base / relative).resolve()
-    if not target.is_relative_to(base):
-        raise SystemExit('FAIL: evidence path escapes root')
-    return str(target)
+    base = operator_path(root, must_exist=True)
+    return str(confined_file(base, path))
 def sha(b):return hashlib.sha256(b).hexdigest()
 def need(c,m):
     if not c:raise SystemExit('FAIL: '+m)
@@ -111,7 +111,7 @@ def load_apk(path,pin,key):
     with tempfile.NamedTemporaryFile() as f:
         f.write(sig);f.flush()
         need(subprocess.run(['openssl','dgst','-sha1','-verify',key,'-signature',f.name],input=ctl_raw,capture_output=True).returncode==0,'apk RSA signature '+path)
-    need('Q1'+base64.b64encode(hashlib.sha1(ctl_raw).digest()).decode()==pin['Q1'],'Q1 '+path)
+    need('Q1'+base64.b64encode(hashlib.sha1(ctl_raw, usedforsecurity=False).digest()).decode()==pin['Q1'],'Q1 '+path)
     info=kv(tarfile.open(fileobj=io.BytesIO(ctltar)).extractfile('.PKGINFO').read().decode())
     need(info['datahash'][0]==sha(data_raw),'datahash '+path);need(info['pkgname'][0]+'-'+info['pkgver'][0]==pin['id'],'identity '+path)
     return info,tarfile.open(fileobj=io.BytesIO(datatar)),pin['Q1']
@@ -127,9 +127,10 @@ def dbrecord(info,q1,apk_size,members,fdata):
         d,_,f=n.rpartition('/')
         if d!=cur:L.append('F:'+d);cur=d
         L.append('R:'+f)
-        if m.isreg():L.append('Z:Q1'+base64.b64encode(hashlib.sha1(fdata[m.name]).digest()).decode())
+        if m.isreg():L.append('Z:Q1'+base64.b64encode(hashlib.sha1(fdata[m.name], usedforsecurity=False).digest()).decode())
     return '\n'.join(L)+'\n'
 def main(lockp,out):
+    lockp=operator_path(lockp, must_exist=True);out=operator_path(out)
     lock=json.load(open(lockp));base=Path(P(lock['base']['layer_path']));key=P(lock['apk_key']['path'])
     need(sha(Path(key).read_bytes())==lock['apk_key']['sha256'],'apk key hash')
     bb=base.read_bytes();need(sha(bb)==lock['base']['layer_sha256'],'base layer hash')

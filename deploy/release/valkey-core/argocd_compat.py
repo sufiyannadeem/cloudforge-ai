@@ -7,6 +7,12 @@ Real component behaviour (reconciliation, repository operations, cache operation
 Usage: argocd_compat.py --out RESULT.json [--dry-run]"""
 import base64,hashlib,json,os,re,secrets,subprocess,sys,tempfile,time,yaml
 from pathlib import Path
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path
+
 D=Path(__file__).resolve().parent
 INDEX='sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d';PLATFORM='sha256:2d1a0b9389ad3a74283b2ac56bc5b3fb0803173512a2481970ca879844271ebd'
 REPO='quay.io/argoproj/argocd';ARGO=f'{REPO}@{INDEX}';VALKEY='cloudforge-valkey-core:final'
@@ -40,7 +46,7 @@ def fetch_index():
     r=urllib.request.Request(f'https://quay.io/v2/argoproj/argocd/manifests/{INDEX}',headers={'Accept':'application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json'})
     return urllib.request.urlopen(r,timeout=60).read(2_000_000)
 def main(args):
-    out=args[args.index('--out')+1]
+    out=operator_path(args[args.index('--out')+1])
     flags={c:reviewed(c) for c in COMPONENTS}
     if '--dry-run' in args:print(json.dumps({'index':INDEX,'platform':PLATFORM,'provenance':provenance_cmd(),'components':flags},indent=1));return
     raw=fetch_index();reconcile(raw);check_provenance(run)

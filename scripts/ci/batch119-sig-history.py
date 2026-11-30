@@ -1,6 +1,12 @@
 import subprocess,re,json,sys,tempfile,os,datetime,glob
 from pathlib import Path
-T=Path(sys.argv[1]); h=tempfile.mkdtemp(); os.chmod(h,0o700)
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[2] / "scripts"))
+from secure_paths import operator_path
+
+T=operator_path(sys.argv[1]); h=tempfile.mkdtemp(); os.chmod(h,0o700)
 G=lambda *a:subprocess.run(['gpg','--homedir',h,'--batch','--status-fd','1',*a],capture_output=True,text=True)
 G('--import',str(T/'net/web-flow.gpg'))
 colons=subprocess.run(['gpg','--homedir',h,'--with-colons','--list-keys','--fixed-list-mode'],capture_output=True,text=True).stdout

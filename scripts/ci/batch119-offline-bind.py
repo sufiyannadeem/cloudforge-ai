@@ -2,7 +2,13 @@
 """Offline: GitHub-verified commit signature keyids + git tree binding of cached archives. No network."""
 import json, glob, os, re, sys, tarfile, hashlib, subprocess, tempfile
 from pathlib import Path
-RD = Path(sys.argv[1]); Q = Path(sys.argv[2]); OUT = Path(sys.argv[3])
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[2] / "scripts"))
+from secure_paths import operator_path
+
+RD = operator_path(sys.argv[1]); Q = operator_path(sys.argv[2]); OUT = operator_path(sys.argv[3])
 def walk(o):
     if isinstance(o, str):
         s = o.strip()
@@ -24,14 +30,14 @@ for f in glob.glob(str(RD / 'batch-11-9-*metadata*.json')) + glob.glob(str(RD / 
         if isinstance(d.get('tree'), list):
             for e in d['tree']:
                 if e.get('mode') == '160000': gitlinks.setdefault(d.get('sha'), {})[e['path']] = e['sha']
-def blob(data): return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+def blob(data): return hashlib.sha1(b'blob %d\0' % len(data) + data, usedforsecurity=False).hexdigest()
 def tree_sha(entries):
     ents = []
     for name, mode, sha in entries:
         ents.append((name + ('/' if mode == '40000' else ''), name, mode, sha))
     ents.sort(key=lambda e: e[0].encode())
     body = b''.join(m.encode() + b' ' + n.encode() + b'\0' + bytes.fromhex(s) for _, n, m, s in ents)
-    return hashlib.sha1(b'tree %d\0' % len(body) + body).hexdigest()
+    return hashlib.sha1(b'tree %d\0' % len(body) + body, usedforsecurity=False).hexdigest()
 def archive_tree(path, links):
     tf = tarfile.open(path); root = {}
     for m in tf.getmembers():

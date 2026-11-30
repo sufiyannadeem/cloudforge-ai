@@ -106,6 +106,7 @@ jobs:
             tests/test_preview_safety.py \
             tests/test_gitops.py \
             tests/test_secure_paths.py \
+            tests/test_batch_94_48_security.py \
             tests/test_valkey_archive_security.py \
             tests/test_witness_path_security.py \
             tests/test_approval_path_security.py \

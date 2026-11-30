@@ -9,6 +9,11 @@ Checks (all must pass; any missing/failed => FAIL => release blocked):
 Usage: argocd_k8s_integration.py OUT.json VALKEY_IMAGE_TAG ARGOCD_IMAGE_TAG"""
 import hashlib,json,os,runpy,re,secrets,shutil,socket,ssl,subprocess,sys,tempfile,threading,time,yaml
 from pathlib import Path
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path
 D=Path(__file__).resolve().parent;ARGO=D.parent/'argocd'
 INPUT_REVIEW=runpy.run_path(str(ARGO/'review_inputs.py'))
 KIND_SHA=INPUT_REVIEW['TOOLS']['tools/kind'][1]
@@ -145,6 +150,7 @@ def probe(port,t,ca,cert=None,key=None,host='argocd-redis',plaintext=False):
     return reply.startswith((b'+PONG',b'-NOAUTH'))
 
 def run(out,vimg,aimg=None):
+    out=operator_path(out)
     if os.environ.get('GITHUB_ACTIONS')!='true' or os.environ.get('RUNNER_ENVIRONMENT')!='github-hosted':
         raise SystemExit('FAIL: hosted ephemeral runner required')
     if not aimg:raise SystemExit('FAIL: exact hardened Argo CD image required')

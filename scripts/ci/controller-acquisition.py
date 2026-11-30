@@ -52,7 +52,7 @@ def checked_url(value,redirect=False):
                 raise ValueError('Immutable source commit required')
         elif p.hostname!='github.com' or '/releases/download/' not in p.path:
             raise ValueError('Only exact release assets or committed sources')
-    return value
+    return urllib.parse.urlunsplit(('https', p.hostname, p.path, p.query, ''))
 
 
 class Redirect(urllib.request.HTTPRedirectHandler):

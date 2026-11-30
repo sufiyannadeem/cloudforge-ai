@@ -2,7 +2,13 @@
 """Bounded provenance acquisition. Allowlisted HTTPS only; quarantine dir arg; counts bytes/requests/time."""
 import hashlib, json, re, subprocess, sys, tempfile, time, os, urllib.request, urllib.parse
 from pathlib import Path
-T = Path(sys.argv[1]); Q = T / 'net'; Q.mkdir(mode=0o700, exist_ok=True)
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[2] / "scripts"))
+from secure_paths import operator_path
+
+T = operator_path(sys.argv[1]); Q = T / 'net'; Q.mkdir(mode=0o700, exist_ok=True)
 LIM = dict(bytes=800 * 2**20, obj=300 * 2**20, req=200, wall=900, per=60)
 ALLOW = [r'^https://github\.com/web-flow\.gpg$', r'^https://docs\.github\.com/en/authentication/.*',
  r'^https://api\.github\.com/repos/(redis/redis|RedisJSON/RedisJSON|RediSearch/RediSearch|RedisTimeSeries/RedisTimeSeries|RedisBloom/RedisBloom)/(releases/tags/[\w.\-]+|git/ref/tags/[\w.\-]+|git/tags/[0-9a-f]{40}|attestations/sha256:[0-9a-f]{64})$',
@@ -39,13 +45,13 @@ res = {}
 c, key = get('https://github.com/web-flow.gpg', name='web-flow.gpg')
 c2, doc = get('https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification', name='gh-docs-signature.html')
 home = tempfile.mkdtemp(); os.chmod(home, 0o700)
-imp = subprocess.run(['gpg', '--homedir', home, '--batch', '--status-fd', '1', '--import', str(Q / 'web-flow.gpg')], capture_output=True, text=True).stdout
+imp = subprocess.run(['gpg', '--homedir', home, '--batch', '--status-fd', '1', '--import', '--', str(Q / 'web-flow.gpg')], capture_output=True, text=True).stdout
 fprs = subprocess.run(['gpg', '--homedir', home, '--with-colons', '--fingerprint', '--list-keys'], capture_output=True, text=True).stdout
 fp_list = re.findall(r'^fpr:+([0-9A-F]{40})', fprs, re.M)
 res['webflow'] = {'import_http': c, 'fingerprints': fp_list, 'docs_http': c2, 'docs_mentions_fpr': [f for f in fp_list if f.lower() in doc.decode('utf8', 'ignore').lower().replace(' ', '')]}
 sd = T / 'signed-commits'; sig = {}
 for p in sorted(sd.glob('*.sig')):
-    r = subprocess.run(['gpg', '--homedir', home, '--status-fd', '1', '--verify', str(p), str(p.with_suffix('.payload'))], capture_output=True, text=True).stdout
+    r = subprocess.run(['gpg', '--homedir', home, '--status-fd', '1', '--verify', '--', str(p), str(p.with_suffix('.payload'))], capture_output=True, text=True).stdout
     sig[p.stem] = {'GOODSIG': 'GOODSIG' in r, 'VALIDSIG_fpr': (re.search(r'VALIDSIG (\w+)', r) or [None, None])[1]}
 res['commit_sigs_vs_webflow_key'] = sig
 # --- Redis core: A4 corroboration only

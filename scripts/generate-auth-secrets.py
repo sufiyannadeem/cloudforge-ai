@@ -7,6 +7,12 @@ from pathlib import Path
 import secrets
 import stat
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
+from secure_paths import operator_path
+
+
 PAIRS = ('project', 'infrastructure', 'deployment', 'aiops', 'finops')
 
 def generate(output):
@@ -56,7 +62,7 @@ def generate(output):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', required=True)
+    parser.add_argument('--output', required=True, type=operator_path)
     args = parser.parse_args()
     try:
         generate(args.output)

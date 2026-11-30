@@ -64,13 +64,16 @@ def confined_path(root, value, *, must_exist=True):
 
 def confined_file(root, value):
     path = confined_path(root, value)
-    if not path.is_file():
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
         raise ValueError("Regular file required")
+    if info.st_nlink != 1:
+        raise ValueError("Hardlinked file denied")
     return path
 
 
 def private_directory(value):
-    path = Path(value)
+    path = operator_path(value, must_exist=True)
 
     if not path.is_absolute():
         raise ValueError("Absolute private directory required")
@@ -118,3 +121,51 @@ def confined_absolute(value, roots, *, must_exist=True):
         )
 
     raise ValueError("Path outside trusted directories")
+
+
+def operator_path(value, *, must_exist=False):
+    """CLI/operator file boundary; never turn a data-file path into a new root.
+
+    Inputs/outputs stay in this checkout, the invocation workspace, the dedicated
+    evidence store, or an owner-only temporary staging tree. No wildcard home or
+    filesystem root is trusted. Components are checked without following links.
+    """
+    import tempfile
+
+    raw = os.fspath(value)
+    if not isinstance(raw, str) or not raw or raw.startswith("-"):
+        raise ValueError("Explicit operator path required")
+    absolute = Path(os.path.abspath(raw))
+    relative_parts(raw[1:] if raw.startswith("/") else raw)
+    roots = [Path(__file__).resolve().parents[1], Path.cwd(),
+             Path.home() / ".cloudforge-rotation",
+             Path.home() / ".local/share/cloudforge-batch-11-9-evidence"]
+    if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_TEMP"):
+        roots.append(Path(os.environ["RUNNER_TEMP"]))
+    temp = Path(tempfile.gettempdir()).resolve()
+    if absolute.is_relative_to(temp):
+        parts = absolute.relative_to(temp).parts
+        if len(parts) >= 2:
+            staging = temp / parts[0]
+            try:
+                info = staging.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                if (stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
+                        and not info.st_mode & 0o077):
+                    roots.append(staging)
+    for root in roots:
+        if root in (Path("/"), Path.home(), temp) or not root.is_absolute():
+            continue
+        if absolute == root:
+            if root.resolve(strict=True) != root:
+                raise ValueError("Symlinked operator root denied")
+            return root
+        if absolute.is_relative_to(root):
+            result = confined_path(root, absolute.relative_to(root).as_posix(),
+                                   must_exist=must_exist)
+            if result.exists() and result.is_file() and result.stat().st_nlink != 1:
+                raise ValueError("Hardlinked operator file denied")
+            return result
+    raise ValueError("Path outside approved operator workspace")

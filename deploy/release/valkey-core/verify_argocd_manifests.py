@@ -7,6 +7,12 @@ images equal upstream except the Valkey image; only reviewed deltas (Dex removed
 Usage: verify_argocd_manifests.py UPSTREAM_INSTALL AUTH_JSON RENDERED_MANIFESTS RENDERED_CRDS OUT.json"""
 import hashlib,json,sys,yaml
 from pathlib import Path
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path
+
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from authenticate_upstream import IDENT,ISSUER,INDEX
 from pathlib import Path
@@ -16,10 +22,12 @@ HARDENING_ADDED={('AppProject','default')}
 REDIS_ONLY={'argocd-redis','argocd-redis-secret-init','argocd-redis-network-policy'}
 def authenticate(upstream,auth):
     """Upstream authenticity = publisher signature -> signed commit -> git blob id (see authenticate_upstream.py). Re-derive the blob id; absent/mismatch => fail closed."""
-    try:a=json.loads(Path(auth).read_text());b=Path(upstream).read_bytes()
+    try:
+        auth=operator_path(auth,must_exist=True);upstream=operator_path(upstream,must_exist=True)
+        a=json.loads(auth.read_text());b=upstream.read_bytes()
     except OSError:return 'upstream authentication evidence missing'
     if a.get('certificate_identity')!=IDENT or a.get('oidc_issuer')!=ISSUER or a.get('image_index')!=INDEX:return 'authentication evidence identity mismatch'
-    if hashlib.sha1(b'blob %d\0'%len(b)+b).hexdigest()!=a.get('blob_id') or hashlib.sha256(b).hexdigest()!=a.get('install_yaml_sha256'):return 'install.yaml does not match authenticated blob'
+    if hashlib.sha1(b'blob %d\0'%len(b)+b, usedforsecurity=False).hexdigest()!=a.get('blob_id') or hashlib.sha256(b).hexdigest()!=a.get('install_yaml_sha256'):return 'install.yaml does not match authenticated blob'
     return None
 def idx(docs):return {(d['kind'],d['metadata']['name']):d for d in docs if d}
 def norm_rules(d):return sorted(json.dumps(r,sort_keys=True) for r in (d.get('rules') or []))
@@ -63,7 +71,7 @@ def compare(up,rend,pinned_image):
                 if r['spec']['template']['spec'].get(fld) and not u['spec']['template']['spec'].get(fld):v.append(f'{fld} enabled {k[1]}')
     return v
 def main(a):
-    up,auth,rm,rc,out=a;err=authenticate(up,auth);res={'gate':'argocd_manifests_authenticated_content','violations':[]}
+    up,auth,rm,rc=[operator_path(p,must_exist=True) for p in a[:4]];out=operator_path(a[4]);err=authenticate(up,auth);res={'gate':'argocd_manifests_authenticated_content','violations':[]}
     if err:res['violations']=[err]
     else:
         pinned=[l.split()[-1] for l in Path(rm).read_text().splitlines() if 'image:' in l and 'argocd:v3.6.3@sha256' in l][0]

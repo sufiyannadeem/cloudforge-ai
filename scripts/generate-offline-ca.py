@@ -21,6 +21,12 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
+from secure_paths import operator_path
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 WORKLOAD_PORTS = {
@@ -335,7 +341,7 @@ def generate_offline_ca(
 
 def main():
     parser = argparse.ArgumentParser(description='Offline Workload CA and Leaf Certificate Generator')
-    parser.add_argument('--output-dir', type=Path, required=True, help='Directory to store generated keys and certs')
+    parser.add_argument('--output-dir', type=operator_path, required=True, help='Directory to store generated keys and certs')
     parser.add_argument('--passphrase-file', type=Path, help='Path to file containing root CA passphrase')
     parser.add_argument('--days', type=int, default=30, help='Validity period in days (default: 30)')
     parser.add_argument('--app-namespace', default='cloudforge', help='Application namespace (default: cloudforge)')

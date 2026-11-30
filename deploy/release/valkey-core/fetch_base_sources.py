@@ -6,6 +6,12 @@ bundled. https only, host allowlist, per-object cap, hard request cap, no redire
 Usage: fetch_base_sources.py LOCK OUTDIR [--apkbuild-dir DIR]  (OUTDIR must not exist) -> OUTDIR/{sources/,SOURCES.json,NOTICE.txt}"""
 import hashlib,io,json,re,sys,tarfile,urllib.request,urllib.parse
 from pathlib import Path
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path, relative_parts, confined_path
+
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 ORIGINS=('alpine-baselayout','apk-tools','busybox','pax-utils','musl','ca-certificates')
 HOSTS={'gitlab.alpinelinux.org','busybox.net','musl.libc.org','dev.gentoo.org','salsa.debian.org'}
@@ -40,6 +46,8 @@ def parse(apkbuild):
         if l:h,n=l.split(None,1);sm[sub(n.strip())]=h
     return ents,sm
 def main(lockp,out,apkdir=None):
+    lockp=operator_path(lockp,must_exist=True);out=operator_path(out)
+    if apkdir: apkdir=operator_path(apkdir,must_exist=True)
     lock=json.load(open(lockp));o=Path(out);o.mkdir(mode=0o755)
     t=tarfile.open(__import__('build_image').P(lock['base']['layer_path']));db=t.extractfile('lib/apk/db/installed').read().decode().strip().split('\n\n')
     org={}
@@ -63,7 +71,12 @@ def main(lockp,out,apkdir=None):
             else:fn=loc;data=local[loc];origin='aports@'+commit
             h=hashlib.sha512(data).hexdigest()
             if sums.get(fn)!=h:raise SystemExit(f'FAIL: sha512 mismatch {k}/{fn}')
-            (d/fn).write_bytes(data);files.append({'file':fn,'sha512':h,'bytes':len(data),'origin':origin})
+            if len(relative_parts(fn)) != 1:
+                raise ValueError('Unsafe source filename')
+            target = confined_path(d, fn, must_exist=False)
+            with target.open('xb') as stream:
+                stream.write(data)
+            files.append({'file':fn,'sha512':h,'bytes':len(data),'origin':origin})
         manifest.append({'origin':k,'version':ver,'aports_commit':commit,'apkbuild_sha512':hashlib.sha512(ab).hexdigest(),'files':files})
     (o/'SOURCES.json').write_text(json.dumps({'requests':req[0],'packages':manifest},indent=1,sort_keys=True))
     L=['Corresponding source / notice inventory for copyleft components of the Alpine base layer','']
@@ -72,5 +85,5 @@ def main(lockp,out,apkdir=None):
     (o/'NOTICE.txt').write_text('\n'.join(L)+'\n');print(json.dumps({'requests':req[0],'packages':len(manifest)}))
 if __name__=='__main__':
     a=sys.argv
-    if '--cache' in a:CACHE=Path(a[a.index('--cache')+1]);CACHE.mkdir(exist_ok=True,mode=0o700)
+    if '--cache' in a:CACHE=operator_path(a[a.index('--cache')+1]);CACHE.mkdir(exist_ok=True,mode=0o700)
     main(a[1],a[2],a[a.index('--apkbuild-dir')+1] if '--apkbuild-dir' in a else None)

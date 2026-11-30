@@ -7,6 +7,11 @@ Usage: rbac_audit.py MANIFESTS.yaml -> prints JSON {violations}; exit 1 if any."
 import json,sys,yaml
 from pathlib import Path
 from runpy import run_path
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path
 project_namespace=run_path(str(Path(__file__).resolve().parents[1]/"argocd/enrollment.py"))["project_namespace"]
 DANGEROUS_VERBS={'escalate','bind','impersonate','approve','sign','*'}
 SENSITIVE={'secrets','roles','rolebindings','clusterroles','clusterrolebindings','customresourcedefinitions','namespaces','nodes','serviceaccounts','serviceaccounts/token','networkpolicies','ingresses','tokenreviews','subjectaccessreviews','certificatesigningrequests','mutatingwebhookconfigurations','validatingwebhookconfigurations'}
@@ -59,4 +64,4 @@ def audit(docs):
             if not sd.get('namespaces') or '*' in sd['namespaces'] or sd.get('clusterResources')!='false':v.append(f'Secret/{n}: cluster Secret must list namespaces and set clusterResources=false')
     return v
 if __name__=='__main__':
-    v=audit([d for d in yaml.safe_load_all(open(sys.argv[1])) if d]);print(json.dumps({'gate':'argocd_rbac_least_privilege','violations':v}));sys.exit(1 if v else 0)
+    v=audit([d for d in yaml.safe_load_all(operator_path(sys.argv[1],must_exist=True).open()) if d]);print(json.dumps({'gate':'argocd_rbac_least_privilege','violations':v}));sys.exit(1 if v else 0)

@@ -10,6 +10,12 @@ import re
 import runpy
 import tarfile
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[2] / "scripts"))
+from secure_paths import operator_path
+
+
 ROOT=Path(__file__).resolve().parents[2]
 C=runpy.run_path(str(ROOT/'scripts/ci/controller-acquisition.py'))
 MAX_OBJECT=C['MAX_OBJECT'];MAX_TOTAL=C['MAX_TOTAL'];MAX_RECORDS=C['MAX_RECORDS']
@@ -102,9 +108,9 @@ def receipt(plan,directory,index):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='mode',required=True)
-    p=sub.add_parser('plan');p.add_argument('--source',default=str(ROOT/'deploy/readiness/batch-11-8d-inputs.json'));p.add_argument('--output',required=True)
-    p=sub.add_parser('list');p.add_argument('--plan',required=True)
-    p=sub.add_parser('hash-apks');p.add_argument('--plan',required=True);p.add_argument('--directory',required=True);p.add_argument('--native-index',required=True);p.add_argument('--output',required=True)
+    p=sub.add_parser('plan');p.add_argument('--source',default=str(ROOT/'deploy/readiness/batch-11-8d-inputs.json'), type=operator_path);p.add_argument('--output',required=True, type=operator_path)
+    p=sub.add_parser('list');p.add_argument('--plan',required=True, type=operator_path)
+    p=sub.add_parser('hash-apks');p.add_argument('--plan',required=True, type=operator_path);p.add_argument('--directory',required=True, type=operator_path);p.add_argument('--native-index',required=True, type=operator_path);p.add_argument('--output',required=True, type=operator_path)
     args=parser.parse_args()
     try:
         if args.mode=='plan':

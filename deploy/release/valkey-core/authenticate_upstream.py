@@ -7,16 +7,22 @@ GitHub contents API reports for that commit. Output auth.json records every valu
 Usage: authenticate_upstream.py OUTDIR  (OUTDIR must be new/empty)"""
 import hashlib,json,subprocess,sys,urllib.request
 from pathlib import Path
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path
+
 INDEX='sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d';REPO='quay.io/argoproj/argocd'
 IDENT='https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3';ISSUER='https://token.actions.githubusercontent.com'
 API='https://api.github.com/repos/argoproj/argo-cd';CAP=8_000_000
-def blob_id(b):return hashlib.sha1(b'blob %d\0'%len(b)+b).hexdigest()
+def blob_id(b):return hashlib.sha1(b'blob %d\0'%len(b)+b, usedforsecurity=False).hexdigest()
 def get(u,accept=None):
     r=urllib.request.Request(u,headers={'Accept':accept} if accept else {});d=urllib.request.urlopen(r,timeout=60).read(CAP+1)
     if len(d)>CAP:raise SystemExit('FAIL: object too large')
     return d
 def main(out):
-    out=Path(out);out.mkdir(parents=True);req=0
+    out=operator_path(out);out.mkdir(parents=True);req=0
     c=subprocess.run(['cosign','verify','--certificate-identity',IDENT,'--certificate-oidc-issuer',ISSUER,f'{REPO}@{INDEX}'],capture_output=True,text=True)
     if c.returncode:raise SystemExit('FAIL: publisher signature verification failed')
     sigs=json.loads(c.stdout);req+=3

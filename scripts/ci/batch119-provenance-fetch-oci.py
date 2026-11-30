@@ -2,7 +2,13 @@
 """Bounded provenance acquisition. Allowlisted HTTPS only; quarantine dir arg; counts bytes/requests/time."""
 import hashlib, json, re, subprocess, sys, tempfile, time, os, urllib.request, urllib.parse
 from pathlib import Path
-T = Path(sys.argv[1]); Q = T / 'net2'; Q.mkdir(mode=0o700, exist_ok=True)
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[2] / "scripts"))
+from secure_paths import operator_path
+
+T = operator_path(sys.argv[1]); Q = T / 'net2'; Q.mkdir(mode=0o700, exist_ok=True)
 LIM = dict(bytes=800 * 2**20, obj=300 * 2**20, req=200, wall=900, per=60)
 ALLOW = [r'^https://github\.com/web-flow\.gpg$', r'^https://docs\.github\.com/en/authentication/.*',
  r'^https://api\.github\.com/repos/(redis/redis|RedisJSON/RedisJSON|RediSearch/RediSearch|RedisTimeSeries/RedisTimeSeries|RedisBloom/RedisBloom)/(releases/tags/[\w.\-]+|git/ref/tags/[\w.\-]+|git/tags/[0-9a-f]{40}|attestations/sha256:[0-9a-f]{64})$',

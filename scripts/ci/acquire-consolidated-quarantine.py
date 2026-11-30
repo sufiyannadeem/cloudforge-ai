@@ -72,7 +72,7 @@ def inspect(path,obj,label):
     name=parts[-1];rel='/'.join(parts[1:])
     wanted=member.isfile() and (name in ['Cargo.toml','Cargo.toml.orig','Cargo.lock','.gitmodules','pyproject.toml','uv.lock','poetry.lock','setup.cfg','setup.py','Makefile','CMakeLists.txt','meson.build','package.json','version','rustc-version','components'] or name.endswith(('.mk','.cmake')) or re.fullmatch('requirements[^/]*\\.txt',name) or name.lower().startswith(('license','licence','copying','copyright','notice')))
     if not wanted:continue
-    need(member.name not in names,'duplicate metadata member');names.add(member.name);need(member.size<=16777216,'metadata file exceeds 16 MiB');meta_bytes+=member.size;need(meta_bytes<=268435456,'metadata total exceeds 256 MiB');raw=archive.extractfile(member).read(16777217);need(len(raw)==member.size,'metadata length mismatch');sha=hashlib.sha256(raw).hexdigest();gitsha=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+    need(member.name not in names,'duplicate metadata member');names.add(member.name);need(member.size<=16777216,'metadata file exceeds 16 MiB');meta_bytes+=member.size;need(meta_bytes<=268435456,'metadata total exceeds 256 MiB');raw=archive.extractfile(member).read(16777217);need(len(raw)==member.size,'metadata length mismatch');sha=hashlib.sha256(raw).hexdigest();gitsha=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw, usedforsecurity=False).hexdigest()
     if rel in exp:need(gitsha==exp[rel],'commit-bound metadata Git blob mismatch: '+rel);verified+=1
     else:unbound+=1
     selected.append({'path':rel,'bytes':len(raw),'sha256':sha,'git_blob_sha1':gitsha,'matches_retained_commit_tree':rel in exp,'content_base64':base64.b64encode(raw).decode()})

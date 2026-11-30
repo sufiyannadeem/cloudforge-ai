@@ -16,6 +16,12 @@ import re
 import time
 import uuid
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
+from secure_paths import operator_path
+
+
 D = Decimal
 
 
@@ -184,13 +190,13 @@ def main():
     p_scope = subparsers.add_parser('scope', help='Preauthorize teardown scope')
     p_scope.add_argument('--project-id', required=True, help='Portfolio project identifier')
     p_scope.add_argument('--max-hours', type=int, default=96, help='Max authorization window in hours (default: 96)')
-    p_scope.add_argument('--output', type=Path, help='Output path for preauthorized scope JSON')
+    p_scope.add_argument('--output', type=operator_path, help='Output path for preauthorized scope JSON')
 
     p_verify = subparsers.add_parser('verify', help='Verify actual destroy plan against preauthorized scope')
     p_verify.add_argument('--scope', type=Path, required=True, help='Path to preauthorized scope JSON')
-    p_verify.add_argument('--plan', type=Path, required=True, help='Path to destroy plan JSON')
+    p_verify.add_argument('--plan', type=operator_path, required=True, help='Path to destroy plan JSON')
     p_verify.add_argument('--credits', type=Path, required=True, help='Path to credit evidence JSON')
-    p_verify.add_argument('--output', type=Path, help='Output path for teardown receipt JSON')
+    p_verify.add_argument('--output', type=operator_path, help='Output path for teardown receipt JSON')
 
     args = parser.parse_args()
 

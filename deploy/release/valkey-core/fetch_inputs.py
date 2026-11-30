@@ -7,19 +7,27 @@ Usage: fetch_inputs.py LOCK ROOT  -> files placed under ROOT/<relative path from
 import hashlib,io,json,subprocess,sys,tarfile,tempfile,urllib.parse,urllib.request
 from pathlib import Path
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path
+
+
+
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[3] / 'scripts')
 )
 from secure_paths import relative_parts, confined_path
+from acquisition_urls import alpine_package_url
 HOSTS={'dl-cdn.alpinelinux.org'};REPOS=('main','community');BASE='https://dl-cdn.alpinelinux.org/alpine/v3.24/%s/x86_64/%s.apk'
 CAP=30_000_000;MAXREQ=40
 class Guard(urllib.request.HTTPRedirectHandler):
     def redirect_request(s,r,fp,c,m,h,n):
-        if not n.startswith('https://') or urllib.parse.urlsplit(n).hostname not in HOSTS:raise SystemExit('FAIL: redirect off allowlist')
-        return super().redirect_request(r,fp,c,m,h,n)
+        return super().redirect_request(r,fp,c,m,h,alpine_package_url(n))
 def http_get(u):
-    if not u.startswith('https://') or urllib.parse.urlsplit(u).hostname not in HOSTS:raise SystemExit('FAIL: host not allowed')
-    d=urllib.request.build_opener(Guard).open(u,timeout=30).read(CAP+1)
+    u=alpine_package_url(u)
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), Guard()).open(u,timeout=30) as response:
+        d=response.read(CAP+1)
     if len(d)>CAP:raise SystemExit('FAIL: object too large')
     return d
 def rel(p):
@@ -85,4 +93,4 @@ def acquire(lock,root,fetch=http_get,layer=base_layer):
         if data is None:raise SystemExit('FAIL: not found '+a['id'])
         put(root,a['path'],data)
     return n
-if __name__=='__main__':print(json.dumps({'requests':acquire(json.load(open(sys.argv[1])),sys.argv[2])}))
+if __name__=='__main__':print(json.dumps({'requests':acquire(json.loads(operator_path(sys.argv[1],must_exist=True).read_text()),operator_path(sys.argv[2]))}))

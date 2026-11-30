@@ -9,6 +9,12 @@ from pathlib import Path
 import uuid
 import yaml
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
+from secure_paths import operator_path
+
+
 ROOT = Path(__file__).resolve().parents[1]
 SA = 'cloudforge-tenant'
 VERSION = 'v1.35'
@@ -217,7 +223,7 @@ def render(config):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('config', type=Path, nargs='+')
+    parser.add_argument('config', type=operator_path, nargs='+')
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--argocd-enrollment', action='store_true')
     mode.add_argument('--service-bootstrap', action='store_true')

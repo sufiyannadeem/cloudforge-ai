@@ -13,6 +13,11 @@ sys.path.insert(
 )
 from secure_paths import relative_parts, confined_file
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
+from secure_paths import operator_path
+
 HERE = Path(__file__).resolve().parent
 LOCK = HERE / 'image-inputs.lock.json'
 EXECUTION_LOCK = HERE / 'hosted-execution.lock.json'
@@ -208,7 +213,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inputs', type=Path)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument('--license-scan', type=Path)
+    modes.add_argument('--license-scan', type=operator_path)
     modes.add_argument('--artifact', action='store_true')
     modes.add_argument('--source-commits', action='store_true')
     modes.add_argument('--execution-budget')

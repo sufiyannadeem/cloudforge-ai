@@ -5,6 +5,11 @@ from pathlib import Path
 import argparse
 import json
 
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
+from secure_paths import operator_path
+
 ROOT=Path(__file__).resolve().parents[1]
 D=Decimal
 
@@ -90,5 +95,5 @@ def capacity():
           'migration and simultaneous all-app surge must not overlap','RDS connection/memory limits and IAM overhead require readback'])
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--inputs',type=Path,default=ROOT/'deploy/portfolio/cost-inputs.json');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--inputs',type=operator_path,default=ROOT/'deploy/portfolio/cost-inputs.json');a=parser.parse_args()
     print(json.dumps(dict(cost=evaluate(json.loads(a.inputs.read_bytes())),capacity=capacity(),capacity_basis='Preserved Batch11.7C source baseline; m6a is not approved for Free Plan. See free-plan-comparison.json for current 2–4 eligible-shape candidates.'),indent=2))

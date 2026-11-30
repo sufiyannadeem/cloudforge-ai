@@ -290,6 +290,10 @@ def protected_input(value, roots, *, directory=False):
     if not path.is_absolute() or '..' in path.parts:
         raise ValueError('Absolute protected input required')
 
+    # Bound the name before touching attacker-selected filesystem objects.
+    roots = tuple(Path(root) for root in roots)
+    if not any(path.is_relative_to(root) for root in roots):
+        raise ValueError('Input outside protected filesystem boundary')
     resolved = path.resolve(strict=True)
 
     for root in roots:

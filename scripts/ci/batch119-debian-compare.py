@@ -2,8 +2,14 @@
 """Closure acquisition: pinned OCI blobs (CDN redirect, auth stripped), Alpine rootfs binding, Debian-signed comparison."""
 import hashlib, json, re, subprocess, sys, tempfile, time, os, tarfile, io, lzma, urllib.request, urllib.parse, urllib.error
 from pathlib import Path
-T = Path(sys.argv[1]); Q = T / 'closure-net'; Q.mkdir(mode=0o700, exist_ok=True)
-ARCH = Path(sys.argv[2])  # batch-01 cached archives
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[2] / "scripts"))
+from secure_paths import operator_path
+
+T = operator_path(sys.argv[1]); Q = T / 'closure-net'; Q.mkdir(mode=0o700, exist_ok=True)
+ARCH = operator_path(sys.argv[2])  # batch-01 cached archives
 LIM = dict(obj=300 * 2**20, req=200, per=60, bytes=800 * 2**20, wall=900)
 st = dict(req=45, bytes=12446866, t0=time.monotonic(), base_s=60, log=[])
 ALLOW = [r'^https://auth\.docker\.io/token\?.*', r'^https://registry-1\.docker\.io/v2/library/alpine/(manifests|blobs)/sha256:[0-9a-f]{64}$',
@@ -44,8 +50,8 @@ ir = (Q/'InRelease').read_bytes()
 sig_ids = re.findall(r'keyid (\w+)', subprocess.run(['gpg', '--list-packets'], input=ir, capture_output=True).stdout.decode('utf8', 'ignore')); D['inrelease_signer_keyids'] = sig_ids[:3]
 home = tempfile.mkdtemp(); os.chmod(home, 0o700)
 ks = re.findall(r'archive-key-(\d+)\.asc', kp.decode('utf8', 'ignore'))
-for f in Q.glob('archive-key-*.asc'): subprocess.run(['gpg', '--homedir', home, '--batch', '--import', str(f)], capture_output=True)
-vr = subprocess.run(['gpg', '--homedir', home, '--status-fd', '1', '--verify', str(Q / 'InRelease')], capture_output=True, text=True).stdout
+for f in Q.glob('archive-key-*.asc'): subprocess.run(['gpg', '--homedir', home, '--batch', '--import', '--', str(f)], capture_output=True)
+vr = subprocess.run(['gpg', '--homedir', home, '--status-fd', '1', '--verify', '--', str(Q / 'InRelease')], capture_output=True, text=True).stdout
 D['inrelease_verify'] = [s for s in ('GOODSIG', 'EXPKEYSIG', 'BADSIG', 'NO_PUBKEY', 'ERRSIG', 'REVKEYSIG') if s in vr]; vf = re.search(r'VALIDSIG (\w+)', vr); D['validsig_fpr'] = vf.group(1) if vf else None
 D['validsig_fpr_listed_on_keys_html'] = bool(vf and vf.group(1) in ktxt.upper() or (vf and any(vf.group(1)[-16:] in ktxt.upper() for _ in [0])))
 body = subprocess.run(['gpg', '--homedir', home, '--decrypt'], input=ir, capture_output=True).stdout.decode()

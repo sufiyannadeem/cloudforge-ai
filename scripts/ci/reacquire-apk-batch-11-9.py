@@ -2,6 +2,7 @@
 """One-shot owner-authorized APK evidence acquisition; never installs or approves locks."""
 import runpy,sys,base64,hashlib,io,json,os,shutil,signal,struct,subprocess,tarfile,time,urllib.request,zlib
 from pathlib import Path
+from decimal import Decimal
 ROOT=Path(__file__).resolve().parents[2]
 PLAN=ROOT/'deploy/readiness/batch-11-9-reacquisition.PROPOSED.json'
 APPROVED='5e90a54d463448798d03a2d8e6f3177b364d5a8d604bb80bcbf0f5bb9c7c748d'
@@ -35,7 +36,7 @@ if resume:
   require(sha(path.read_bytes())==pin,'persistent prior evidence mismatch: '+name)
  require(sha((prior/'stop-diagnosis.json').read_bytes())=='68442fb5fa3dec35691e3c5ddbc297bf3223630325c9329ba0ac7f26475ddc0d','diagnosis receipt mismatch')
  previous=json.loads((prior/'outcome.json').read_text())
- require(previous['download_attempts']==1 and previous['downloaded_bytes']==2225910 and previous['elapsed_seconds']==1.316 and not previous['stages'],'unexpected previous resource usage')
+ require(previous['download_attempts']==1 and previous['downloaded_bytes']==2225910 and Decimal(str(previous['elapsed_seconds']))==Decimal('1.316') and not previous['stages'],'unexpected previous resource usage')
  dest=prior/'resume-01'
 else:dest=parent/plan['storage']['new_child']
 dest.mkdir(mode=0o700)
@@ -93,7 +94,7 @@ def control(raw,label):
   k,v=line.split(' = ',1);info.setdefault(k,[]).append(v)
  def field(k):require(len(info.get(k,[]))==1,'ambiguous native field '+k);return info[k][0]
  require(field('datahash')==sha(chunks[2][0]),'signed datahash mismatch')
- return {'name':field('pkgname'),'version':field('pkgver'),'native_architecture':field('arch'),'index_checksum':'Q1'+base64.b64encode(hashlib.sha1(chunks[1][0]).digest()).decode(),'datahash':field('datahash')},chunks
+ return {'name':field('pkgname'),'version':field('pkgver'),'native_architecture':field('arch'),'index_checksum':'Q1'+base64.b64encode(hashlib.sha1(chunks[1][0], usedforsecurity=False).digest()).decode(),'datahash':field('datahash')},chunks
 try:
  copy(PLAN,dest/'authorized-plan.json',APPROVED)
  for source in ['scripts/ci/reacquire-apk-batch-11-9.py','scripts/ci/verify-static-elf.py','tests/test_static_elf_guard.py']:
