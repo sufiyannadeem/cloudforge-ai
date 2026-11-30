@@ -28,15 +28,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      - name: Install Gitleaks binary using trusted base configuration
-        continue-on-error: true
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: .gitleaks.toml
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
-          GITLEAKS_ENABLE_COMMENTS: "false"
+      - name: Install checksum-pinned Gitleaks on the trusted runner
+        run: |
+          set -euo pipefail
+          asset=gitleaks_8.24.3_linux_x64.tar.gz
+          work="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXX")"
+          curl --fail --silent --show-error --location --proto '=https' --max-time 60 \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/$asset" \
+            --output "$work/$asset"
+          printf '%s  %s\n' '9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c' "$work/$asset" | sha256sum --check
+          tar -xOzf "$work/$asset" gitleaks > "$work/gitleaks"
+          chmod 0755 "$work/gitleaks"
+          test "$("$work/gitleaks" version)" = '8.24.3'
+          printf '%s\n' "$work" >> "$GITHUB_PATH"
 
       - name: Set up Python 3.12
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -59,8 +65,9 @@ jobs:
           bare_repo="$RUNNER_TEMP/pr-mirror.git"
           rm -rf "$bare_repo"
           git -c core.hooksPath=/dev/null init --bare "$bare_repo"
+          git -C "$bare_repo" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           git -C "$bare_repo" -c core.hooksPath=/dev/null -c core.symlinks=false -c core.fsmonitor=false \
-            fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "+refs/pull/${GITHUB_PR_NUMBER}/head:refs/heads/pr-head"
+            fetch --no-tags origin "+refs/pull/${GITHUB_PR_NUMBER}/head:refs/heads/pr-head"
           git -C "$bare_repo" symbolic-ref HEAD refs/heads/pr-head
           fetched_sha="$(git -C "$bare_repo" rev-parse HEAD)"
           if [ "$fetched_sha" != "$GITHUB_PR_HEAD_SHA" ]; then
