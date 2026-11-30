@@ -6,6 +6,12 @@ from pathlib import Path
 import re
 import shutil
 import zipfile
+import sys
+
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / 'scripts')
+)
+from secure_paths import relative_parts, confined_file
 
 HERE = Path(__file__).resolve().parent
 LOCK = HERE / 'image-inputs.lock.json'
@@ -70,6 +76,7 @@ def load_lock(path=LOCK):
 
 def validate_file_pins(files):
     for name, entry in files.items():
+        relative_parts(name)
         if (not isinstance(entry, dict) or type(entry.get('bytes')) is not int or entry['bytes'] <= 0
                 or not isinstance(entry.get('sha256'), str) or not SHA.fullmatch(entry['sha256'])):
             raise ValueError('Missing exact input size or SHA-256: ' + name)
@@ -151,7 +158,8 @@ def restore_packet(archive, root, lock):
         root.mkdir(mode=0o700)
         try:
             for member in files:
-                target = root / member.filename
+                parts = relative_parts(member.filename)
+                target = root.joinpath(*parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with packet.open(member) as source, target.open('xb') as output:
                     shutil.copyfileobj(source, output)
@@ -162,6 +170,7 @@ def restore_packet(archive, root, lock):
 
 
 def verify_inputs(root, lock):
+    validate_file_pins(lock['files'])
     if root.is_symlink() or not root.is_dir():
         raise ValueError('Reviewed Argo CD cached build packet is missing')
     for path in root.rglob('*'):
@@ -177,7 +186,7 @@ def verify_inputs(root, lock):
         if not lines or any(not pin.fullmatch(line) for line in lines):
             raise ValueError('Hosted test wheels must use exact local package and hash pins')
     for name, entry in lock['files'].items():
-        path = root / name
+        path = confined_file(root, name)
         if (not SHA.fullmatch(entry['sha256']) or type(entry['bytes']) is not int
                 or entry['bytes'] <= 0 or path.stat().st_size != entry['bytes'] or digest(path) != entry['sha256']):
             raise ValueError('Argo CD cached input differs from reviewed lock: ' + name)

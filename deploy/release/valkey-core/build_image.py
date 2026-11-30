@@ -49,6 +49,35 @@ def validate_archive_member(member):
 
     return name
 
+def validate_archive_tree(entries):
+    for name, (member, _) in entries.items():
+        need(
+            validate_archive_member(member) == name,
+            'archive member identity mismatch'
+        )
+
+        for parent in PurePosixPath(name).parents:
+            ancestor = parent.as_posix()
+            if ancestor == '.':
+                continue
+
+            if ancestor in entries:
+                need(
+                    entries[ancestor][0].isdir(),
+                    'archive ancestor is not a directory'
+                )
+
+        if member.islnk():
+            target = PurePosixPath(member.linkname)
+
+            need(
+                '..' not in target.parts
+                and target.as_posix() in entries
+                and entries[target.as_posix()][0].isreg(),
+                'unsafe archive hardlink destination'
+            )
+
+
 SDE=1795600000
 def P(path):
     root = os.environ.get('VALKEY_EVIDENCE_ROOT')
@@ -132,6 +161,7 @@ def main(lockp,out):
         for d in ('var/lib/valkey',):
             if d not in allp:
                 ti=tarfile.TarInfo(d);ti.type=tarfile.DIRTYPE;ti.mode=0o750;ti.uname='valkey';ti.gname='valkey';allp[d]=(ti,b'')
+        validate_archive_tree(allp)
         for p in sorted(allp):
             ti,d=allp[p];ti.name=p;add(ti,d)
     lb=layer.getvalue();ld=sha(lb)

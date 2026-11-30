@@ -6,6 +6,11 @@ here and is RSA-signature verified again by build_image.py. https + host allowli
 Usage: fetch_inputs.py LOCK ROOT  -> files placed under ROOT/<relative path from the lock>, consumed with VALKEY_EVIDENCE_ROOT=ROOT"""
 import hashlib,io,json,subprocess,sys,tarfile,tempfile,urllib.parse,urllib.request
 from pathlib import Path
+
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / 'scripts')
+)
+from secure_paths import relative_parts, confined_path
 HOSTS={'dl-cdn.alpinelinux.org'};REPOS=('main','community');BASE='https://dl-cdn.alpinelinux.org/alpine/v3.24/%s/x86_64/%s.apk'
 CAP=30_000_000;MAXREQ=40
 class Guard(urllib.request.HTTPRedirectHandler):
@@ -18,17 +23,36 @@ def http_get(u):
     if len(d)>CAP:raise SystemExit('FAIL: object too large')
     return d
 def rel(p):
-    path = Path(p)
-    if not p or path.is_absolute() or '..' in path.parts:
-        raise SystemExit('FAIL: invalid lock path')
-    return path
+    try:
+        return Path(*relative_parts(p))
+    except ValueError as exc:
+        raise SystemExit('FAIL: invalid lock path') from exc
+
 def put(root,path,data):
-    base = Path(root).resolve()
-    target = (base / rel(path)).resolve()
-    if not target.is_relative_to(base):
-        raise SystemExit('FAIL: evidence path escapes root')
-    target.parent.mkdir(parents=True,exist_ok=True)
-    target.write_bytes(data)
+    relative = rel(path)
+    base = Path(root).absolute()
+
+    if base.resolve() != base:
+        raise SystemExit('FAIL: unsafe evidence root')
+
+    base.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    if base.resolve(strict=True) != base or not base.is_dir():
+        raise SystemExit('FAIL: unsafe evidence root')
+    current = base
+
+    for part in relative.parts[:-1]:
+        current = current / part
+        current.mkdir(mode=0o700, exist_ok=True)
+        confined_path(base, current.relative_to(base).as_posix())
+
+    target = confined_path(
+        base, relative.as_posix(), must_exist=False
+    )
+
+    with target.open('xb') as stream:
+        stream.write(data)
+
 def base_layer(lock):
     ref=lock['base']['image_digest']
     with tempfile.TemporaryDirectory() as t:

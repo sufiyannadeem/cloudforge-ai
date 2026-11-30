@@ -42,7 +42,7 @@ def fetch_index():
 def main(args):
     out=args[args.index('--out')+1]
     flags={c:reviewed(c) for c in COMPONENTS}
-    if '--dry-run' in args:print(json.dumps({'index':INDEX,'platform':PLATFORM,'provenance':provenance_cmd(),'components':flags},indent=1));return 0
+    if '--dry-run' in args:print(json.dumps({'index':INDEX,'platform':PLATFORM,'provenance':provenance_cmd(),'components':flags},indent=1));return
     raw=fetch_index();reconcile(raw);check_provenance(run)
-    json.dump({'status':'PASS','results':{'index_digest_reconciled':True,'publisher_signature':True,'reviewed_mtls_flags_present':True},'argo_index':INDEX,'argo_platform':PLATFORM,'component_compatibility':'proved ONLY by argocd_k8s_integration.py (real cluster); not claimed here'},open(out,'w'),indent=1);return 0
+    json.dump({'status':'PASS','results':{'index_digest_reconciled':True,'publisher_signature':True,'reviewed_mtls_flags_present':True},'argo_index':INDEX,'argo_platform':PLATFORM,'component_compatibility':'proved ONLY by argocd_k8s_integration.py (real cluster); not claimed here'},open(out,'w'),indent=1)
 if __name__=='__main__':sys.exit(main(sys.argv[1:]))

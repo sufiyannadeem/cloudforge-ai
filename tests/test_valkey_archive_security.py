@@ -78,3 +78,66 @@ def test_internal_hardlink():
     member.linkname = "usr/bin/valkey-server"
 
     assert validate(member) == "usr/bin/valkey"
+
+
+def archive_tree_member(name, kind, link=""):
+    import tarfile
+    item = tarfile.TarInfo(name)
+    item.type = kind
+    item.linkname = link
+    return item, b""
+
+
+def test_archive_tree_valid():
+    import runpy
+    import tarfile
+
+    validate = runpy.run_path(
+        "deploy/release/valkey-core/build_image.py"
+    )["validate_archive_tree"]
+
+    validate({
+        "usr": archive_tree_member("usr", tarfile.DIRTYPE),
+        "usr/bin": archive_tree_member("usr/bin", tarfile.DIRTYPE),
+        "usr/bin/valkey": archive_tree_member(
+            "usr/bin/valkey", tarfile.REGTYPE
+        )
+    })
+
+
+@pytest.mark.parametrize("case", [
+    "symlink_ancestor",
+    "regular_ancestor",
+    "missing_hardlink",
+    "symlink_hardlink",
+])
+def test_archive_tree_rejects_unsafe_entries(case):
+    import runpy
+    import tarfile
+
+    validate = runpy.run_path(
+        "deploy/release/valkey-core/build_image.py"
+    )["validate_archive_tree"]
+
+    member = archive_tree_member
+
+    cases = {
+        "symlink_ancestor": {
+            "usr": member("usr", tarfile.SYMTYPE, "other"),
+            "usr/file": member("usr/file", tarfile.REGTYPE)
+        },
+        "regular_ancestor": {
+            "usr": member("usr", tarfile.REGTYPE),
+            "usr/file": member("usr/file", tarfile.REGTYPE)
+        },
+        "missing_hardlink": {
+            "file": member("file", tarfile.LNKTYPE, "missing")
+        },
+        "symlink_hardlink": {
+            "file": member("file", tarfile.LNKTYPE, "target"),
+            "target": member("target", tarfile.SYMTYPE, "other")
+        }
+    }
+
+    with pytest.raises(SystemExit):
+        validate(cases[case])

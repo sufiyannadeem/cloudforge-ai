@@ -90,3 +90,31 @@ def private_directory(value):
         raise ValueError("Private directory permissions required")
 
     return path
+
+
+def confined_absolute(value, roots, *, must_exist=True):
+    """Validate a path against independently trusted directory roots."""
+    raw = os.fspath(value)
+
+    if not isinstance(raw, str) or not raw.startswith("/"):
+        raise ValueError("Absolute path required")
+
+    relative_parts(raw[1:])
+    path = Path(raw)
+
+    for root in roots:
+        base = Path(root)
+
+        if not base.is_absolute() or base == Path("/"):
+            raise ValueError("Explicit trusted directory required")
+
+        if path == base or not path.is_relative_to(base):
+            continue
+
+        relative = path.relative_to(base).as_posix()
+
+        return confined_path(
+            base, relative, must_exist=must_exist
+        )
+
+    raise ValueError("Path outside trusted directories")

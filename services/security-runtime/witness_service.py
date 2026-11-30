@@ -6,6 +6,7 @@ its keys, backups or host. Restoring/rewinding the witness itself is prohibited
 without independent recovery review; local SQLite cannot defeat its own admin.
 """
 import hashlib
+from contextlib import closing
 import os
 import stat
 import http.server
@@ -32,25 +33,6 @@ def protected_database(database, *, create=False):
     if info.st_uid != os.getuid() or info.st_mode & 0o022:
         raise ValueError('Unsafe database directory ownership or permissions')
 
-    if create:
-        fd = os.open(
-            path,
-            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-            0o600
-        )
-        os.close(fd)
-
-    try:
-        info = path.lstat()
-    except FileNotFoundError as exc:
-        raise ValueError('Independent witness bootstrap required') from exc
-
-    if (not stat.S_ISREG(info.st_mode)
-            or info.st_uid != os.getuid()
-            or info.st_mode & 0o077
-            or info.st_nlink != 1):
-        raise ValueError('Unsafe witness database')
-
     for suffix in ('-wal', '-shm', '-journal'):
         sidecar = Path(str(path) + suffix)
         try:
@@ -62,6 +44,40 @@ def protected_database(database, *, create=False):
                 or info.st_mode & 0o077
                 or info.st_nlink != 1):
             raise ValueError('Unsafe database sidecar')
+
+    if create:
+        directory = os.open(
+            parent,
+            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        )
+        try:
+            opened = os.fstat(directory)
+            if (opened.st_uid != os.getuid()
+                    or opened.st_mode & 0o022):
+                raise ValueError('Unsafe database directory')
+            if path.name in ('', '.', '..'):
+                raise ValueError('Invalid database filename')
+            fd = os.open(
+                path.name,
+                os.O_WRONLY | os.O_CREAT |
+                os.O_EXCL | os.O_NOFOLLOW,
+                0o600,
+                dir_fd=directory
+            )
+            os.close(fd)
+        finally:
+            os.close(directory)
+
+    try:
+        info = path.lstat()
+    except FileNotFoundError as exc:
+        raise ValueError('Independent witness bootstrap required') from exc
+
+    if (not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+            or info.st_nlink != 1):
+        raise ValueError('Unsafe witness database')
 
     return path
 
@@ -77,14 +93,14 @@ class Store:
     def bootstrap(database):
         # Atomic exclusive creation with private permissions.
         path=protected_database(database,create=True)
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute('PRAGMA journal_mode=WAL');db.execute('PRAGMA synchronous=FULL')
             db.execute('CREATE TABLE checkpoint (singleton INTEGER PRIMARY KEY CHECK(singleton=1), sequence INTEGER NOT NULL, digest TEXT NOT NULL)')
             db.execute('CREATE TABLE audit (sequence INTEGER PRIMARY KEY, previous TEXT NOT NULL, digest TEXT NOT NULL)')
             db.execute('INSERT INTO checkpoint VALUES (1,0,?)',('0'*64,))
 
     def read(self):
-        with sqlite3.connect(protected_database(self.database)) as db:
+        with closing(sqlite3.connect(protected_database(self.database))) as db, db:
             row=db.execute('SELECT sequence,digest FROM checkpoint WHERE singleton=1').fetchone()
         if not row or type(row[0]) is not int or row[0]<0 or not re.fullmatch('[0-9a-f]{64}',row[1]):
             raise ValueError('Witness integrity failure')
@@ -95,7 +111,7 @@ class Store:
                 or type(previous[0]) is not int or previous[0]<0 or type(new[0]) is not int or new[0]!=previous[0]+1
                 or any(not isinstance(v,str) or not re.fullmatch('[0-9a-f]{64}',v) for v in [previous[1],new[1]])):
             raise ValueError('Monotonic exact CAS required')
-        with sqlite3.connect(protected_database(self.database),timeout=5) as db:
+        with closing(sqlite3.connect(protected_database(self.database),timeout=5)) as db, db:
             db.execute('PRAGMA synchronous=FULL');db.execute('BEGIN IMMEDIATE')
             changed=db.execute('UPDATE checkpoint SET sequence=?,digest=? WHERE singleton=1 AND sequence=? AND digest=?',(*new,*previous)).rowcount
             if changed!=1:raise ValueError('Witness conflict')
