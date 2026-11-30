@@ -2,7 +2,53 @@
 """Offline deterministic Valkey image builder. Verifies signed APKs against apk-lock.json, overlays them on the
 pinned Alpine base layer and emits an OCI layout. Never touches the network. Usage: build_image.py LOCK OUTDIR"""
 import base64,hashlib,io,json,os,subprocess,sys,tarfile,tempfile,zlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+def validate_archive_member(member):
+    name = member.name.rstrip('/')
+    parts = name.split('/')
+
+    need(
+        bool(name)
+        and not name.startswith('/')
+        and '\\' not in name
+        and all(x not in ('', '.', '..') for x in parts)
+        and not any(ord(c) < 32 for c in name),
+        'unsafe archive member'
+    )
+
+    need(
+        member.isreg() or member.isdir()
+        or member.issym() or member.islnk(),
+        'unsupported archive member type'
+    )
+
+    if member.issym() or member.islnk():
+        target = member.linkname
+
+        need(
+            bool(target)
+            and not target.startswith('/')
+            and '\\' not in target
+            and not any(ord(c) < 32 for c in target),
+            'unsafe archive link'
+        )
+
+        stack = list(PurePosixPath(name).parent.parts) if member.issym() else []
+
+        for part in target.split('/'):
+            if part in ('', '.'):
+                continue
+            if part == '..':
+                need(bool(stack), 'archive link escapes root')
+                stack.pop()
+            else:
+                stack.append(part)
+
+        need(bool(stack), 'invalid archive link destination')
+
+    return name
+
 SDE=1795600000
 def P(path):
     root = os.environ.get('VALKEY_EVIDENCE_ROOT')
@@ -64,7 +110,7 @@ def main(lockp,out):
         info,t,q1=load_apk(a['path'],a,key);rec_members=[];fdata={}
         for m in t.getmembers():
             if m.name.startswith('.'):continue
-            need(not m.name.startswith('/') and '..' not in m.name.split('/'),'unsafe path '+m.name)
+            validate_archive_member(m)
             rec_members.append(m);fdata[m.name]=t.extractfile(m).read() if m.isreg() else b''
             files[m.name.rstrip('/')]=(m,fdata[m.name])
         dbrecs[info['pkgname'][0]]=dbrecord(info,q1,a['bytes'],rec_members,fdata);names.add(info['pkgname'][0])
@@ -77,6 +123,7 @@ def main(lockp,out):
     layer=io.BytesIO();ids={'root':0,'valkey':999}
     with tarfile.open(fileobj=layer,mode='w',format=tarfile.PAX_FORMAT) as tf:
         def add(ti,data=b''):
+            validate_archive_member(ti)
             ti.mtime=SDE;ti.pax_headers={};ti.uid=ids.get(ti.uname,0) if ti.uname else 0;ti.gid=ids.get(ti.gname,0) if ti.gname else 0;ti.uname='';ti.gname=''
             tf.addfile(ti,io.BytesIO(data) if ti.isreg() else None)
         allp=dict(files)

@@ -6,6 +6,8 @@ its keys, backups or host. Restoring/rewinding the witness itself is prohibited
 without independent recovery review; local SQLite cannot defeat its own admin.
 """
 import hashlib
+import os
+import stat
 import http.server
 import json
 from pathlib import Path
@@ -14,20 +16,67 @@ import sqlite3
 from approval_service import Server,canonical
 
 
+def protected_database(database, *, create=False):
+    path = Path(database)
+
+    if not path.is_absolute() or '..' in path.parts:
+        raise ValueError('Absolute database path required')
+
+    parent = path.parent
+    if parent.resolve(strict=True) != parent:
+        raise ValueError('Symlinked database directory denied')
+
+    info = parent.stat()
+    if not stat.S_ISDIR(info.st_mode):
+        raise ValueError('Database directory required')
+    if info.st_uid != os.getuid() or info.st_mode & 0o022:
+        raise ValueError('Unsafe database directory ownership or permissions')
+
+    if create:
+        fd = os.open(
+            path,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            0o600
+        )
+        os.close(fd)
+
+    try:
+        info = path.lstat()
+    except FileNotFoundError as exc:
+        raise ValueError('Independent witness bootstrap required') from exc
+
+    if (not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+            or info.st_nlink != 1):
+        raise ValueError('Unsafe witness database')
+
+    for suffix in ('-wal', '-shm', '-journal'):
+        sidecar = Path(str(path) + suffix)
+        try:
+            info = sidecar.lstat()
+        except FileNotFoundError:
+            continue
+        if (not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.getuid()
+                or info.st_mode & 0o077
+                or info.st_nlink != 1):
+            raise ValueError('Unsafe database sidecar')
+
+    return path
+
+
 class Store:
     def __init__(self,database,peer_names):
-        self.database=str(database);self.peer_names=set(peer_names)
-        if not Path(database).is_file() or not self.peer_names:
+        self.database=str(protected_database(database));self.peer_names=set(peer_names)
+        if not self.peer_names:
             raise ValueError('Independent witness bootstrap/enrollment required')
         self.read()
 
     @staticmethod
     def bootstrap(database):
-        path=Path(database)
-        # Never overwrite an old witness during automatic recovery.
-        with path.open('xb'):
-            pass
-        path.chmod(0o600)
+        # Atomic exclusive creation with private permissions.
+        path=protected_database(database,create=True)
         with sqlite3.connect(path) as db:
             db.execute('PRAGMA journal_mode=WAL');db.execute('PRAGMA synchronous=FULL')
             db.execute('CREATE TABLE checkpoint (singleton INTEGER PRIMARY KEY CHECK(singleton=1), sequence INTEGER NOT NULL, digest TEXT NOT NULL)')
@@ -35,7 +84,7 @@ class Store:
             db.execute('INSERT INTO checkpoint VALUES (1,0,?)',('0'*64,))
 
     def read(self):
-        with sqlite3.connect(self.database) as db:
+        with sqlite3.connect(protected_database(self.database)) as db:
             row=db.execute('SELECT sequence,digest FROM checkpoint WHERE singleton=1').fetchone()
         if not row or type(row[0]) is not int or row[0]<0 or not re.fullmatch('[0-9a-f]{64}',row[1]):
             raise ValueError('Witness integrity failure')
@@ -46,7 +95,7 @@ class Store:
                 or type(previous[0]) is not int or previous[0]<0 or type(new[0]) is not int or new[0]!=previous[0]+1
                 or any(not isinstance(v,str) or not re.fullmatch('[0-9a-f]{64}',v) for v in [previous[1],new[1]])):
             raise ValueError('Monotonic exact CAS required')
-        with sqlite3.connect(self.database,timeout=5) as db:
+        with sqlite3.connect(protected_database(self.database),timeout=5) as db:
             db.execute('PRAGMA synchronous=FULL');db.execute('BEGIN IMMEDIATE')
             changed=db.execute('UPDATE checkpoint SET sequence=?,digest=? WHERE singleton=1 AND sequence=? AND digest=?',(*new,*previous)).rowcount
             if changed!=1:raise ValueError('Witness conflict')

@@ -1,0 +1,107 @@
+import runpy
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PKI = runpy.run_path(
+    str(ROOT / "deploy/release/valkey-core/pki.py")
+)
+
+validate = PKI["validated_endpoint"]
+cli_base = PKI["cli_base"]
+
+
+def options(**overrides):
+    values = {
+        "cli": "valkey-cli",
+        "host": "argocd-redis",
+        "port": 6380,
+        "server_ca_path": "/app/config/redis-tls/ca.crt",
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+@pytest.mark.parametrize("host", [
+    "--help",
+    "-h",
+    "redis;echo",
+    "redis\nhost",
+    "redis/host",
+    "",
+    "a..b",
+    "a" * 64,
+])
+def test_invalid_hostname(host):
+    with pytest.raises(ValueError):
+        validate(options(host=host))
+
+
+@pytest.mark.parametrize("port", [
+    0, -1, 65536, "6380", True
+])
+def test_invalid_port(port):
+    with pytest.raises(ValueError):
+        validate(options(port=port))
+
+
+@pytest.mark.parametrize("path", [
+    "/etc/passwd",
+    "../ca.crt",
+    "--help",
+])
+def test_unapproved_ca_path(path):
+    with pytest.raises(ValueError):
+        validate(options(server_ca_path=path))
+
+
+@pytest.mark.parametrize("host", [
+    "127.0.0.1",
+    "::1",
+    "argocd-redis",
+    "argocd-redis.argocd.svc",
+])
+def test_valid_endpoint(host):
+    assert validate(options(host=host)) == (host, "6380")
+
+
+def test_relative_executable_denied():
+    with pytest.raises(ValueError):
+        cli_base(options(cli="./fakecli"), None, None, None)
+
+
+def test_writable_executable_denied(tmp_path):
+    executable = tmp_path / "fakecli"
+    executable.write_text("#!/bin/sh\nexit 0\n")
+    executable.chmod(0o775)
+
+    with pytest.raises(ValueError, match="Writable executable"):
+        cli_base(
+            options(cli=str(executable)),
+            None, None, None
+        )
+
+
+def test_valid_absolute_arguments(tmp_path):
+    executable = tmp_path / "fakecli"
+    executable.write_text("#!/bin/sh\nexit 0\n")
+    executable.chmod(0o755)
+
+    paths = []
+    for name in ("ca.crt", "tls.crt", "tls.key"):
+        p = tmp_path / name
+        p.write_text("synthetic fixture")
+        p.chmod(0o600)
+        paths.append(p)
+
+    result = cli_base(options(cli=str(executable)), *paths)
+
+    assert result == [
+        str(executable), "--tls",
+        "--cacert", str(paths[0]),
+        "--cert", str(paths[1]),
+        "--key", str(paths[2]),
+        "-h", "argocd-redis", "-p", "6380"
+    ]

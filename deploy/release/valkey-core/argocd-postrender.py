@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Mandatory Helm post-renderer: stdin rendered chart -> stdout hardened manifests. Fails closed (exit 1, nothing on stdout)."""
 import sys,yaml
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from controller_resources import apply_resources
+
 CA='/app/config/redis-tls/ca.crt';PORT='6380'
 CLIENT={'argocd-server':('server','argocd-redis-client-server'),'argocd-repo-server':('repo-server','argocd-redis-client-repo-server'),'argocd-application-controller':('application-controller','argocd-redis-client-application-controller')}
 REDIS_ARGS=['--loadmodule','/usr/lib/valkey/modules/tls.so','--port','0','--tls-port',PORT,'--tls-cert-file','/app/config/redis-tls/tls.crt','--tls-key-file','/app/config/redis-tls/tls.key','--tls-ca-cert-file',CA,'--tls-protocols','TLSv1.2 TLSv1.3','--tls-auth-clients','yes','--requirepass','$(REDIS_PASSWORD)','--save','','--appendonly','no','--enable-debug-command','no','--enable-module-command','no','--enable-protected-configs','no','--maxmemory-clients','0']
@@ -40,7 +44,7 @@ def main():
                         c.setdefault('volumeMounts',[]).append({'name':'redis-client-tls','mountPath':'/app/config/redis-client','readOnly':True})
                         break
                     spec.setdefault('volumes',[]).append({'name':'redis-client-tls','secret':{'secretName':secret,'defaultMode':0o440}})
-        out.append(d)
+        out.append(apply_resources(d))
     if not {'hc','redis','server','repo-server','application-controller'}<=seen:fail('expected components missing: '+str(seen))
     sys.stdout.write(yaml.safe_dump_all(out,sort_keys=True))
 main()

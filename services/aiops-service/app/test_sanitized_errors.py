@@ -27,7 +27,9 @@ def test_anomaly_errors_and_references_are_sanitized(monkeypatch,caplog):
     with pytest.raises(HTTPException) as caught:
         anomaly_routes.get_anomaly_summary('service',15,30)
     assert CANARY not in str(caught.value.detail)+caplog.text
-    assert safe_failure()!=safe_failure()
+    first_failure = safe_failure()
+    second_failure = safe_failure()
+    assert first_failure != second_failure
 
 
 def test_unhandled_api_error_is_sanitized(monkeypatch,caplog):

@@ -1,5 +1,6 @@
 """Fail-closed audit of the post-rendered Argo CD manifests for the Valkey mTLS design. Returns list of violations."""
 import re,yaml
+from itertools import chain
 CLIENTS={'argocd-server':'argocd-redis-client-server','argocd-repo-server':'argocd-redis-client-repo-server','argocd-application-controller':'argocd-redis-client-application-controller'}
 def audit(text):
     v=[];docs=[d for d in yaml.safe_load_all(text) if d]
@@ -33,7 +34,7 @@ def audit(text):
         if d['kind'] in('Deployment','StatefulSet'):
             n=d['metadata'].get('labels',{}).get('app.kubernetes.io/name')
             if n in CLIENTS:
-                s=d['spec']['template']['spec'];cargs=sum((x.get('args') or [] for x in s['containers']),[])
+                s=d['spec']['template']['spec'];cargs=list(chain.from_iterable(x.get('args') or [] for x in s['containers']))
                 for f in('--redis-use-tls','--redis-ca-certificate=/app/config/redis-tls/ca.crt','--redis-client-certificate=/app/config/redis-client/tls.crt','--redis-client-key=/app/config/redis-client/tls.key'):
                     if f not in cargs:v.append(f'{n} missing {f}')
                 sn=[x['secret']['secretName'] for x in s['volumes'] if x['name']=='redis-client-tls']

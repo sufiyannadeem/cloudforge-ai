@@ -177,10 +177,6 @@ spec:
       labels:
         app.kubernetes.io/name: argocd-applicationset-controller
     spec:
-      securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
       containers:
       - args:
         - /usr/local/bin/argocd-applicationset-controller
@@ -461,6 +457,14 @@ spec:
           name: webhook
         - containerPort: 8080
           name: metrics
+        resources:
+          limits:
+            ephemeral-storage: 256Mi
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            ephemeral-storage: 64Mi
+            memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -489,6 +493,10 @@ spec:
           name: argocd-cmd-params-cm
       nodeSelector:
         kubernetes.io/os: linux
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: argocd-applicationset-controller
       volumes:
       - configMap:
@@ -623,6 +631,14 @@ spec:
           tcpSocket:
             port: 9001
         name: argocd-notifications-controller
+        resources:
+          limits:
+            ephemeral-storage: 256Mi
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            ephemeral-storage: 64Mi
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -775,9 +791,11 @@ spec:
         resources:
           limits:
             cpu: 250m
+            ephemeral-storage: 256Mi
             memory: 256Mi
           requests:
             cpu: 25m
+            ephemeral-storage: 64Mi
             memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
@@ -851,10 +869,6 @@ spec:
       labels:
         app.kubernetes.io/name: argocd-repo-server
     spec:
-      securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -1186,6 +1200,14 @@ spec:
             port: 8084
           initialDelaySeconds: 5
           periodSeconds: 10
+        resources:
+          limits:
+            ephemeral-storage: 2Gi
+            memory: 512Mi
+          requests:
+            cpu: 200m
+            ephemeral-storage: 512Mi
+            memory: 256Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -1231,6 +1253,14 @@ spec:
         - -c
         image: quay.io/argoproj/argocd:v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
         name: copyutil
+        resources:
+          limits:
+            ephemeral-storage: 128Mi
+            memory: 64Mi
+          requests:
+            cpu: 25m
+            ephemeral-storage: 32Mi
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -1245,6 +1275,10 @@ spec:
           name: var-files
       nodeSelector:
         kubernetes.io/os: linux
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: argocd-repo-server
       volumes:
       - configMap:
@@ -1319,10 +1353,6 @@ spec:
       labels:
         app.kubernetes.io/name: argocd-server
     spec:
-      securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -1766,6 +1796,14 @@ spec:
             port: 8080
           initialDelaySeconds: 3
           periodSeconds: 30
+        resources:
+          limits:
+            ephemeral-storage: 256Mi
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            ephemeral-storage: 64Mi
+            memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -1800,6 +1838,10 @@ spec:
           readOnly: true
       nodeSelector:
         kubernetes.io/os: linux
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: argocd-server
       volumes:
       - emptyDir: {}
@@ -1895,7 +1937,14 @@ spec:
         image: quay.io/argoproj/argocd:v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
         imagePullPolicy: IfNotPresent
         name: secret-init
-        resources: {}
+        resources:
+          limits:
+            ephemeral-storage: 128Mi
+            memory: 128Mi
+          requests:
+            cpu: 25m
+            ephemeral-storage: 32Mi
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -2616,10 +2665,6 @@ spec:
       labels:
         app.kubernetes.io/name: argocd-application-controller
     spec:
-      securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -3029,6 +3074,14 @@ spec:
             port: 8082
           initialDelaySeconds: 5
           periodSeconds: 10
+        resources:
+          limits:
+            ephemeral-storage: 1Gi
+            memory: 512Mi
+          requests:
+            cpu: 250m
+            ephemeral-storage: 256Mi
+            memory: 256Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -3060,6 +3113,10 @@ spec:
         workingDir: /home/argocd
       nodeSelector:
         kubernetes.io/os: linux
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: argocd-application-controller
       volumes:
       - emptyDir: {}

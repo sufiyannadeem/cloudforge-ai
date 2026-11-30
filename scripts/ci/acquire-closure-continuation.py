@@ -2,6 +2,9 @@
 """Owner-authorized exact quarantine acquisition; inspect data, never extract/execute."""
 import sys,base64,csv,email.parser,gzip,hashlib,io,json,os,re,shutil,signal,tarfile,time,tomllib,urllib.parse,urllib.request,zipfile
 from pathlib import Path,PurePosixPath
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from secure_paths import confined_path, confined_file, private_directory
 from wheel_metadata_layout import wheel_metadata_paths
 from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
@@ -19,8 +22,8 @@ def save(p,v):
  with p.open('x') as f:json.dump(v,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
 def copy(src,dst,pin=None):
  h=digest(src);need(pin is None or pin==h,'source pin mismatch');shutil.copyfile(src,dst);need(digest(dst)==h,'persistent copy mismatch')
-need(digest(PLAN)==PIN,'authorization mismatch');plan=json.loads(PLAN.read_text());parent=Path(plan['storage']['existing_private_parent']);need(parent.is_dir() and not parent.is_symlink() and parent.stat().st_uid==os.getuid() and parent.stat().st_mode&0o077==0,'unsafe private storage');need(shutil.disk_usage(parent).free>=plan['byte_cap']+536870912,'insufficient disk')
-os.umask(0o077);resume=sys.argv[1:]==['--resume-cached'];need(not sys.argv[1:] or resume,'unsupported arguments');origin=parent/plan['storage']['new_child'];prior_elapsed=0
+need(digest(PLAN)==PIN,'authorization mismatch');plan=json.loads(PLAN.read_text());parent=private_directory(plan['storage']['existing_private_parent']);need(parent.is_dir() and not parent.is_symlink() and parent.stat().st_uid==os.getuid() and parent.stat().st_mode&0o077==0,'unsafe private storage');need(shutil.disk_usage(parent).free>=plan['byte_cap']+536870912,'insufficient disk')
+os.umask(0o077);resume=sys.argv[1:]==['--resume-cached'];need(not sys.argv[1:] or resume,'unsupported arguments');origin=confined_path(parent,plan['storage']['new_child'],must_exist=False);prior_elapsed=0
 if resume:
  need(digest(origin/'acquisition-receipt.json')=='0edc7168bfdd69bf52b51edadab753062bf3ac7fd52a07f399ac9b2aede29c4d','original stop evidence mismatch');need(digest(origin/'integrity-verification.json')=='9f90ff4b056418afb89e01559cc22af5508775164051474661c113b094f039e4','original stop integrity mismatch')
  prior=json.loads((origin/'acquisition-receipt.json').read_text());need(prior['attempted_objects']==1 and prior['downloaded_bytes']==876263,'unexpected previous usage');prior_elapsed=time.time()-(origin/'acquisition-receipt.json').stat().st_mtime+prior['elapsed_seconds']+0.1;need(prior_elapsed<600,'original wall budget exhausted');dest=origin/'resume-01'
@@ -104,24 +107,24 @@ def inspect_tar(path,o):
  return {'archive_members':count,'archive_root':root,'pax_headers':pax,'identity':identity,'compression_integrity_verified':True,'metadata':selected}
 try:
  copy(PLAN,dest/'authorized-plan.json',PIN);copy(Path(__file__),dest/Path(__file__).name);copy(ROOT/'scripts/ci/wheel_metadata_layout.py',dest/'wheel_metadata_layout.py');copy(D/Path(plan['closure_manifest_path']).name,dest/'prior-closure.json',plan['closure_manifest_sha256']);need(digest(parent/'integrity-verification.json')==plan['current_integrity_receipt_sha256'],'parent integrity receipt mismatch');iv=json.loads((parent/'integrity-verification.json').read_text());need(digest(parent/'integrity-manifest.json')==iv['manifest_sha256'],'parent manifest mismatch');old=json.loads((parent/'integrity-manifest.json').read_text())
- for name,pin in old.items():need(not Path(name).is_absolute() and '..' not in Path(name).parts and digest(parent/name)==pin,'parent persistent evidence mismatch');tick()
+ for name,pin in old.items():need(not Path(name).is_absolute() and '..' not in Path(name).parts and digest(confined_file(parent,name))==pin,'parent persistent evidence mismatch');tick()
  need(digest(parent/'acquired-exact-manifest.json')==plan['current_acquired_exact_manifest_sha256'],'parent acquired exact manifest mismatch');save(dest/'parent-integrity-reverification.json',{'verified_files':len(old),'all_hashes_match':True,'APK01_APK02_acceptance_preserved':True})
  for receipt in ['receipt.json','transitive-receipt.json']:
-  for entry in json.loads((parent/'python-metadata'/receipt).read_text())['objects']:need(digest(parent/'python-metadata'/(entry['name']+'.json'))==entry['sha256'],'Python metadata receipt mismatch')
+  for entry in json.loads((parent/'python-metadata'/receipt).read_text())['objects']:need(digest(confined_file(parent,'python-metadata/'+entry['name']+'.json'))==entry['sha256'],'Python metadata receipt mismatch')
  copy(D/'batch-11-9-python-selection.PROPOSED.json',dest/'python-selection.json')
  if resume:
   old_iv=json.loads((origin/'integrity-verification.json').read_text());need(digest(origin/'integrity-manifest.json')==old_iv['manifest_sha256'],'stop manifest mismatch')
-  for name,pin in json.loads((origin/'integrity-manifest.json').read_text()).items():need(digest(origin/name)==pin,'preserved stop evidence mismatch')
+  for name,pin in json.loads((origin/'integrity-manifest.json').read_text()).items():need(digest(confined_file(origin,name))==pin,'preserved stop evidence mismatch')
   save(dest/'guard-correction.json',{'reason':'Root wheel metadata must exclude nested vendored dist-info; no actual payload identity/hash failure.','regression_tests_passed':7,'cached_full_RECORD_validation_passed':True,'original_failure_receipt_preserved':True,'no_retry_or_redownload':True,'elapsed_since_original_start_before_resume':prior_elapsed,'authority':'existing 36-object authorization; only 35 previously unattempted URLs may be requested'})
  for position,o in enumerate(plan['objects']):
-  filename=o.get('filename') or (o.get('name') or o['repository'].split('/')[-1])+'-'+(o.get('commit') or o.get('version'))+'.tar.gz';path=dest/(f'{1 if resume and position==0 else attempts+1:02d}-'+filename)
+  filename=o.get('filename') or (o.get('name') or o['repository'].split('/')[-1])+'-'+(o.get('commit') or o.get('version'))+'.tar.gz';path=confined_path(dest,f'{1 if resume and position==0 else attempts+1:02d}-'+filename,must_exist=False)
   if resume and position==0:
-   current=prior['current_transfer'];copy(origin/('01-'+filename),path,o['sha256']);pin=digest(path)
+   current=prior['current_transfer'];copy(confined_file(origin,'01-'+filename),path,o['sha256']);pin=digest(path)
   else:pin=fetch(o,path)
   meta=inspect_wheel(path,o) if filename.endswith('.whl') else inspect_tar(path,o);mp=dest/f'{attempts:02d}-metadata.json';save(mp,meta);record={**o,'observed_sha256':pin,'observed_bytes':current['received_bytes'],'archive_path':path.name,'metadata_path':mp.name,'metadata_sha256':digest(mp),'hash_provisional':o.get('sha256') is None,'source_use_approved':False,'publisher_signature_verified':False};save(dest/f'{attempts:02d}-verified-receipt.json',record);completed.append(record)
  need(attempts==36 and len(completed)==36,'completed count mismatch');status='QUARANTINE_ACQUISITION_COMPLETE_SOURCE_USE_BLOCKED'
 except Exception as e:error=type(e).__name__+': '+str(e);print(error,flush=True)
 finally:
  signal.setitimer(signal.ITIMER_REAL,0);outcome={'status':status,'error':error,'authorized_plan_sha256':PIN,'attempted_objects':attempts,'completed_verified_objects':len(completed),'downloaded_bytes':total,'elapsed_seconds':round(time.monotonic()-start,3),'resume_active_seconds':round(time.monotonic()-resume_start,3),'prior_elapsed_seconds':prior_elapsed,'inspected_metadata_and_wheel_integrity_bytes':expanded,'current_transfer':current,'persistent_directory':str(dest),'source_use_approved':False,'executed':False,'filesystem_extraction':False,'mandatory_security_gates':'unchanged','solo_policy_active':False};save(dest/'acquisition-receipt.json',outcome);save(dest/'acquired-exact-manifest.json',{'objects':completed,'status':status,'new_hashes_remain_provisional':True});hashes={str(p.relative_to(dest)):digest(p) for p in sorted(dest.rglob('*')) if p.is_file()};save(dest/'integrity-manifest.json',hashes)
- for name,pin in hashes.items():need(digest(dest/name)==pin,'final persistent integrity mismatch')
+ for name,pin in hashes.items():need(digest(confined_file(dest,name))==pin,'final persistent integrity mismatch')
  save(dest/'integrity-verification.json',{'all_hashes_match':True,'verified_files':len(hashes),'manifest_sha256':digest(dest/'integrity-manifest.json'),'receipt_sha256':digest(dest/'acquisition-receipt.json')});print(json.dumps(outcome),flush=True);print('receipt_sha256='+digest(dest/'acquisition-receipt.json'),flush=True);print('integrity_sha256='+digest(dest/'integrity-verification.json'),flush=True)

@@ -284,6 +284,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.send_header('Connection','close');self.end_headers();self.wfile.write(body)
 
 
+def protected_input(value, roots, *, directory=False):
+    path = Path(value)
+
+    if not path.is_absolute() or '..' in path.parts:
+        raise ValueError('Absolute protected input required')
+
+    resolved = path.resolve(strict=True)
+
+    for root in roots:
+        root = Path(root)
+        if not path.is_relative_to(root):
+            continue
+        if not resolved.is_relative_to(root.resolve(strict=True)):
+            continue
+        if directory and resolved.is_dir():
+            return resolved
+        if not directory and resolved.is_file():
+            return resolved
+
+    raise ValueError('Input outside protected filesystem boundary')
+
+
+def controller_input(value):
+    return protected_input(value, (
+        '/etc/controller',
+        '/etc/public-trust',
+    ))
+
+
 def build_service(config,credentials):
     """Only protected operator files configure enrollment, gates and expected source."""
     policy=config['policy']
@@ -294,11 +323,11 @@ def build_service(config,credentials):
         raise ValueError('Complete protected policy required; execution remains disabled')
     keys={};enrollments={}
     for entry in config['enrollments']:
-        enrollment=json.loads(Path(entry['contract']).read_bytes())
-        signature=Path(entry['signature']).read_bytes()
-        reviewer=verify_enrollment(enrollment,signature,config['enrollment_authority_public_key'],entry['public_key'],policy)
+        enrollment=json.loads(controller_input(entry['contract']).read_bytes())
+        signature=controller_input(entry['signature']).read_bytes()
+        reviewer=verify_enrollment(enrollment,signature,controller_input(config['enrollment_authority_public_key']),controller_input(entry['public_key']),policy)
         if reviewer in keys:raise ValueError('Duplicate reviewer enrollment')
-        keys[reviewer]=entry['public_key'];enrollments[reviewer]=enrollment
+        keys[reviewer]=str(controller_input(entry['public_key']));enrollments[reviewer]=enrollment
     if not keys:raise ValueError('Actual independent reviewer enrollment missing')
     expected=policy['expected_release']
     controller=AUTH['DurableApprovalController'](config['approval_database'],keys,{
@@ -315,19 +344,19 @@ def build_service(config,credentials):
             spec=config['credential_dispositions']
             adapters=runpy.run_path(str(ROOT/'services/security-runtime/reconciliation_adapters.py'))
             review=runpy.run_path(str(ROOT/'scripts/review-scanner-dispositions.py'))
-            trust=module['STRICT'](Path(spec['trust_file']).read_bytes())
+            trust=module['STRICT'](controller_input(spec['trust_file']).read_bytes())
             if (trust['source_sha']!=expected['source'] or trust['policy']['scope_sha256']!=expected['scope_sha256']
                     or trust['requester_id']!=expected['requester']):
                 raise ValueError('Protected credential disposition context mismatch')
             revocations=adapters['SignedRevocations'](journal,spec['revocation_authority_key'],
                 spec['revocation_authority_sha256'],spec['revocation_issuer'],expected['scope_sha256'],expected['source'])
             dispositions=review['HistoricalDispositionGate'](spec['catalog_file'],
-                module['STRICT'](Path(spec['policy_file']).read_bytes()),module['STRICT'](Path(spec['closure_file']).read_bytes()),
-                trust,revocations.read,module['STRICT'](Path(spec['source_evidence_file']).read_bytes()))
+                module['STRICT'](controller_input(spec['policy_file']).read_bytes()),module['STRICT'](controller_input(spec['closure_file']).read_bytes()),
+                trust,revocations.read,module['STRICT'](controller_input(spec['source_evidence_file']).read_bytes()))
         raw=module['RawSecurityEvidence'](config['raw_security_root'],gates,expected,dispositions)
         context={**expected,'release_contract_sha256':policy['release_contract_sha256']}
         def evidence_verifier():
-            envelope=module['STRICT'](Path(config['raw_security_envelope']).read_bytes())
+            envelope=module['STRICT'](controller_input(config['raw_security_envelope']).read_bytes())
             envelope['bundle']=base64.b64decode(envelope['bundle'],validate=True)
             return raw.verify(envelope,context)
     boundary=Boundary(controller,journal,gates,policy,enrollments,evidence_verifier)
@@ -340,7 +369,7 @@ if __name__=='__main__':
     import argparse
     from workload_tls import Credentials
     p=argparse.ArgumentParser();p.add_argument('--config',required=True);a=p.parse_args()
-    with open(a.config) as stream:config=json.load(stream)
+    with protected_input(a.config,('/etc/controller',)).open() as stream:config=json.load(stream)
     credentials=Credentials(config['credentials'])
     boundary=build_service(config,credentials)
     server=Server(('0.0.0.0',8443),boundary,credentials.context(server=True))

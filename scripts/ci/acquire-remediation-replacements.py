@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Acquire exactly approved changed inputs; inspect data, never execute/extract code."""
 from pathlib import Path,PurePosixPath
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from secure_paths import confined_path, confined_file, private_directory
 from unchanged_input_guard import unchanged_inputs
 import base64,gzip,hashlib,json,lzma,os,shutil,signal,subprocess,tarfile,time,tomllib,urllib.parse,urllib.request
 ROOT=Path(__file__).resolve().parents[2];D=ROOT/'deploy/readiness';PLAN=D/'batch-11-9-remediation-replacements.PROPOSED.json';PIN='2153eef726076afd328d4ddda24db7c127c614faf9b23ad07f054a3c4fdfa1be'
@@ -15,12 +18,12 @@ def save(p,v):
  with p.open('x') as f:json.dump(v,f,indent=2);f.write('\n');f.flush();os.fsync(f.fileno())
 def copy(src,dst,pin=None):
  before=digest(src);need(pin is None or before==pin,'input hash mismatch: '+str(src));shutil.copyfile(src,dst);need(digest(dst)==before,'copy hash mismatch')
-need(digest(PLAN)==PIN,'plan hash mismatch');plan=json.load(open(PLAN));parent=Path(plan['storage']['existing_private_parent']);need(parent.is_dir() and not parent.is_symlink() and parent.stat().st_uid==os.getuid() and parent.stat().st_mode&0o077==0,'unsafe private storage');need(shutil.disk_usage(parent).free>=1073741824,'insufficient disk');cached_manifests=[]
+need(digest(PLAN)==PIN,'plan hash mismatch');plan=json.load(open(PLAN));parent=private_directory(plan['storage']['existing_private_parent']);need(parent.is_dir() and not parent.is_symlink() and parent.stat().st_uid==os.getuid() and parent.stat().st_mode&0o077==0,'unsafe private storage');need(shutil.disk_usage(parent).free>=1073741824,'insufficient disk');cached_manifests=[]
 for ancestor in [parent,*parent.parents]:
     candidate=ancestor/'acquired-exact-manifest.json'
     if candidate.is_file() and not candidate.is_symlink():cached_manifests.append(json.load(open(candidate)))
 need(not unchanged_inputs(plan['objects'],cached_manifests),'Already cached approved artifact: acquisition denied; use verified cache reuse without network and preserve the original approved plan.')
-os.umask(0o077);dest=parent/plan['storage']['new_child'];dest.mkdir(mode=0o700);start=time.monotonic();attempts=0;total=0;expanded=0;objects=[];current=None;status='STOPPED';error=None
+os.umask(0o077);dest=confined_path(parent,plan['storage']['new_child'],must_exist=False);dest.mkdir(mode=0o700);start=time.monotonic();attempts=0;total=0;expanded=0;objects=[];current=None;status='STOPPED';error=None
 
 def expired(*a):raise TimeoutError('600-second authorization limit expired')
 signal.signal(signal.SIGALRM,expired);signal.setitimer(signal.ITIMER_REAL,600)
@@ -66,19 +69,19 @@ def inspect(o,p):
 try:
  copy(PLAN,dest/'authorized-plan.json',PIN);copy(Path(__file__),dest/Path(__file__).name);need(digest(D/'batch-11-9-offline-remediation-manifest.json')==plan['remediation_manifest_sha256'],'remediation manifest mismatch');copy(D/'batch-11-9-offline-remediation-manifest.json',dest/'parent-remediation-manifest.json',plan['remediation_manifest_sha256'])
  need(digest(parent/'integrity-receipt.json')=='866ff0accd66df616239a230431c7255abd4cfab3320f098f067015b632ec585','parent seal mismatch');iv=json.load(open(parent/'integrity-receipt.json'));need(digest(parent/'evidence-sha256.json')==iv['manifest_sha256'],'parent evidence manifest mismatch');prior=json.load(open(parent/'evidence-sha256.json'))
- for name,pin in prior.items():need(not Path(name).is_absolute() and '..' not in Path(name).parts and digest(parent/name)==pin,'parent evidence changed: '+name);tick()
- for name,pin in plan['draft_patch_sha256'].items():need(digest(parent/name)==pin,'patch draft changed')
+ for name,pin in prior.items():need(not Path(name).is_absolute() and '..' not in Path(name).parts and digest(confined_file(parent,name))==pin,'parent evidence changed: '+name);tick()
+ for name,pin in plan['draft_patch_sha256'].items():need(digest(confined_file(parent,name))==pin,'patch draft changed')
  save(dest/'parent-integrity-reverification.json',{'files':len(prior),'all_hashes_match':True,'all_originals_and_locks_preserved':True})
  home=dest/'gpg-home';home.mkdir(mode=0o700);key=parent.parent/'trust-security/rust-release-key.asc';copy(key,dest/'rust-release-key.asc');records=[]
  for args in [['--import',str(dest/'rust-release-key.asc')],['--status-fd','1','--verify',str(parent/'release-metadata/rust-channel-signature.raw'),str(parent/'release-metadata/rust-channel.raw')]]:
   record=run(['gpg','--batch','--no-options','--no-auto-key-retrieve','--homedir',str(home)]+args);records.append(record);need(record['returncode']==0,'Rust publisher signature failure')
  need('VALIDSIG 108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE' in records[-1]['stdout'],'Rust signer mismatch');signed=tomllib.loads((parent/'release-metadata/rust-channel.raw').read_text());rust=next(x for x in plan['objects'] if x['name']=='rust');need(signed['pkg']['rust']['target']['x86_64-unknown-linux-musl']['xz_hash']==rust['sha256'],'Rust signed hash mismatch');save(dest/'rust-publisher-authentication.json',{'records':records,'signed_manifest_hash_matches_approved_archive':True,'global_ownertrust_or_policy_changed':False})
  for o in plan['objects']:
-  p=dest/(f'{attempts+1:02d}-'+o['url'].rsplit('/',1)[-1]);fetch(o,p);meta=inspect(o,p);record={**o,'observed_sha256':digest(p),'observed_bytes':current['received_bytes'],'archive_path':p.name,'metadata':meta,'pin_verified':True,'archive_compression_integrity_verified':True,'source_use_approved':False};save(dest/f'{attempts:02d}-verified-receipt.json',record);objects.append(record)
+  p=confined_path(dest,f'{attempts+1:02d}-'+o['url'].rsplit('/',1)[-1],must_exist=False);fetch(o,p);meta=inspect(o,p);record={**o,'observed_sha256':digest(p),'observed_bytes':current['received_bytes'],'archive_path':p.name,'metadata':meta,'pin_verified':True,'archive_compression_integrity_verified':True,'source_use_approved':False};save(dest/f'{attempts:02d}-verified-receipt.json',record);objects.append(record)
   print(json.dumps({'verified_objects':len(objects),'name':o['name'],'version':o['version'],'bytes_so_far':total}),flush=True)
  need(len(objects)==14,'final count mismatch');status='ALL_REPLACEMENT_INPUTS_ACQUIRED_NOT_EXECUTION_APPROVED'
 except Exception as e:error=type(e).__name__+': '+str(e);print(error,flush=True)
 finally:
  signal.setitimer(signal.ITIMER_REAL,0);receipt={'status':status,'error':error,'plan_sha256':PIN,'attempted_objects':attempts,'verified_objects':len(objects),'downloaded_bytes':total,'elapsed_seconds':round(time.monotonic()-start,3),'metadata_bytes_inspected':expanded,'current_transfer':current,'persistent_directory':str(dest),'install_or_build_allowed':False,'source_execution':False,'all_four_modules_preserved':True,'mandatory_security_gates':'unchanged','solo_policy_active':False};save(dest/'acquisition-receipt.json',receipt);save(dest/'acquired-exact-manifest.json',{'objects':objects,'status':status});files={str(p.relative_to(dest)):digest(p) for p in sorted(dest.rglob('*')) if p.is_file()};save(dest/'evidence-sha256.json',files)
- for name,pin in files.items():need(digest(dest/name)==pin,'persistent integrity verification failure')
+ for name,pin in files.items():need(digest(confined_file(dest,name))==pin,'persistent integrity verification failure')
  save(dest/'integrity-receipt.json',{'all_hashes_match':True,'files':len(files),'manifest_sha256':digest(dest/'evidence-sha256.json'),'acquisition_receipt_sha256':digest(dest/'acquisition-receipt.json')});print(json.dumps({k:v for k,v in receipt.items() if k!='current_transfer'}),flush=True);print('acquisition_receipt_sha256='+digest(dest/'acquisition-receipt.json'),flush=True);print('integrity_receipt_sha256='+digest(dest/'integrity-receipt.json'),flush=True)

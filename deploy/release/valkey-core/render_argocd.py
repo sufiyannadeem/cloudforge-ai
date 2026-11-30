@@ -10,6 +10,7 @@ import copy,hashlib,json,re,sys,yaml
 from pathlib import Path
 D=Path(__file__).resolve().parent;OUT=D.parent/'argocd';sys.path.insert(0,str(D))
 from manifest_audit import audit
+from controller_resources import apply_resources
 from verify_argocd_manifests import authenticate
 IMAGE='quay.io/argoproj/argocd:v3.6.3';PINNED='quay.io/argoproj/argocd:v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d'
 CLUSTER_RBAC_REMOVED={'argocd-application-controller','argocd-applicationset-controller','argocd-server'}
@@ -48,6 +49,7 @@ def patch(up,repl):
                 s.setdefault('volumes',[]).extend([{'name':'redis-tls-ca','secret':{'items':[{'key':'ca.crt','path':'ca.crt'}],'secretName':'argocd-redis-tls'}},{'name':'redis-client-tls','secret':{'defaultMode':0o440,'secretName':CLIENT[n]}}])
         out.append(d)
     out+=copy.deepcopy(repl)
+    out=[apply_resources(d) for d in out]
     return sorted(out,key=lambda d:(d['kind'],d['metadata']['name']))
 def review(rest):
     v=audit(rest)

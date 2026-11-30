@@ -115,7 +115,70 @@ def stage(s,ns,release,days):
     tr=s/'trust';tr.mkdir(mode=0o700,exist_ok=True)
     atomic_write(tr/'ca.crt',(s/'ca'/f'gen-{st["generation"]}'/'ca.crt').read_bytes()+(s/'ca'/f'gen-{to}'/'ca.crt').read_bytes(),0o644)   # transition: old+new
     write_state(s,st)
-def cli_base(o,cacert,cert,key):return [o.cli,'--tls','--cacert',str(cacert),'--cert',str(cert),'--key',str(key),'-h',o.host,'-p',str(o.port)]
+def validated_endpoint(o):
+    import ipaddress
+    import re
+
+    host = o.host
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        labels = host.split('.')
+        if len(host) > 253 or not all(
+            re.fullmatch(
+                r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',
+                label
+            ) for label in labels
+        ):
+            raise ValueError('Invalid Valkey hostname')
+
+    if type(o.port) is not int or not 1 <= o.port <= 65535:
+        raise ValueError('Invalid Valkey port')
+
+    if o.server_ca_path not in {
+        '/app/config/redis-tls/ca.crt',
+        '/trust/ca.crt',
+    }:
+        raise ValueError('Unapproved server CA path')
+
+    return host, str(o.port)
+
+
+def cli_base(o,cacert,cert,key):
+    host, port = validated_endpoint(o)
+
+    executable = Path(o.cli)
+    if o.cli == 'valkey-cli':
+        located = shutil.which(
+            'valkey-cli',
+            path='/usr/local/bin:/usr/bin:/bin'
+        )
+        if not located:
+            raise ValueError('Valkey CLI unavailable')
+        executable = Path(located)
+    elif not executable.is_absolute():
+        raise ValueError('Explicit executable must be absolute')
+
+    executable = executable.resolve(strict=True)
+    if not executable.is_file() or not os.access(executable, os.X_OK):
+        raise ValueError('Invalid Valkey executable')
+    if executable.stat().st_mode & 0o022:
+        raise ValueError('Writable executable denied')
+
+    paths = []
+    for value in (cacert, cert, key):
+        path = Path(value).resolve(strict=True)
+        if not path.is_file():
+            raise ValueError('Invalid TLS input')
+        paths.append(str(path))
+
+    return [
+        str(executable), '--tls',
+        '--cacert', paths[0],
+        '--cert', paths[1],
+        '--key', paths[2],
+        '-h', host, '-p', port
+    ]
 def enforce(s,st,o):
     """Reload trust, terminate every session, then PROVE an old-CA certificate is rejected. Raises RuntimeError on any failure."""
     frm,to=st['pending']['from'],st['pending']['to'];newtrust=s/'trust'/'ca.crt'
