@@ -158,7 +158,7 @@ func (s *ProvisioningService) acquireExecutionOwnership(
 			case <-execCtx.Done():
 				return
 			case <-ticker.C:
-				hbCtx, hbCancel := context.WithTimeout(context.Background(), 3*time.Second)
+				hbCtx, hbCancel := context.WithTimeout(execCtx, 3*time.Second)
 				hbErr := s.store.HeartbeatExecutionLease(hbCtx, id, ownerID, fencingToken, ttl)
 				hbCancel()
 				if hbErr != nil {
