@@ -13,7 +13,15 @@ class Real(unittest.TestCase):
         s.pki('init')
         for r in('server','client-server','client-repo-server','client-application-controller','probe'):s.assertEqual(s.pki('issue',r).returncode,0)
     def tearDown(s):sh('docker','rm','-f',s.name);sh('docker','network','rm',s.net);s.t.cleanup()
-    def pki(s,*a):return sh(sys.executable,'-I',str(D/'pki.py'),str(s.st),*a,'--cli',s.cli,'--host','argocd-redis','--server-ca-path','/trust/ca.crt',env=s.env)
+    def pki(s,*a):
+        return sh(
+            sys.executable, '-I', '-c',
+            "import runpy,sys; p,c=sys.argv[1:3]; sys.argv=[p,*sys.argv[3:]]; runpy.run_path(p)['main'](test_cli=c)",
+            str(D/'pki.py'), s.cli, str(s.st), *a,
+            '--host', 'argocd-redis',
+            '--server-ca-path', '/trust/ca.crt',
+            env=s.env
+        )
     def state(s):return json.loads((s.st/'state.json').read_text())
     def ident(s,role,gen=None):
         st=s.state();e=[x for x in st['issued'][role] if x['generation']==(gen or st['generation'])][-1];return s.st/'identities'/role/e['version']

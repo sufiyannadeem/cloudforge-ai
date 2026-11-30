@@ -184,11 +184,10 @@ def trusted_cli_file(value):
     return path
 
 
-def cli_base(o,cacert,cert,key):
+def cli_base(o,cacert,cert,key,*,test_cli=None):
     host, port = validated_endpoint(o)
 
-    executable = Path(o.cli)
-    if o.cli == 'valkey-cli':
+    if test_cli is None:
         located = shutil.which(
             'valkey-cli',
             path='/usr/local/bin:/usr/bin:/bin'
@@ -196,8 +195,12 @@ def cli_base(o,cacert,cert,key):
         if not located:
             raise ValueError('Valkey CLI unavailable')
         executable = Path(located)
-    elif not executable.is_absolute():
-        raise ValueError('Explicit executable must be absolute')
+        if executable.stat().st_uid != 0:
+            raise ValueError('System Valkey executable must be root-owned')
+    else:
+        executable = Path(test_cli)
+        if not executable.is_absolute():
+            raise ValueError('Explicit executable must be absolute')
 
     executable = trusted_cli_file(executable)
     if not os.access(executable, os.X_OK):
@@ -217,16 +220,16 @@ def cli_base(o,cacert,cert,key):
         '--key', paths[2],
         '-h', host, '-p', port
     ]
-def enforce(s,st,o):
+def enforce(s,st,o,*,test_cli=None):
     """Reload trust, terminate every session, then PROVE an old-CA certificate is rejected. Raises RuntimeError on any failure."""
     frm,to=st['pending']['from'],st['pending']['to'];newtrust=s/'trust'/'ca.crt'
     admin=identity_dir(s,'probe',current(st,'probe',to))
-    base=cli_base(o,newtrust,admin/'tls.crt',admin/'tls.key')
+    base=cli_base(o,newtrust,admin/'tls.crt',admin/'tls.key',test_cli=test_cli)
     for cmd in(['CONFIG','SET','tls-ca-cert-file',o.server_ca_path],['CLIENT','KILL','TYPE','normal'],['CLIENT','KILL','TYPE','pubsub']):
         r=subprocess.run(base+cmd,capture_output=True,text=True,timeout=30)
         if r.returncode:raise RuntimeError(' '.join(cmd[:3])+' failed')
     old=identity_dir(s,'client-server',current(st,'client-server',frm))
-    r=subprocess.run(cli_base(o,newtrust,old/'tls.crt',old/'tls.key')+['PING'],capture_output=True,text=True,timeout=30)
+    r=subprocess.run(cli_base(o,newtrust,old/'tls.crt',old/'tls.key',test_cli=test_cli)+['PING'],capture_output=True,text=True,timeout=30)
     if r.returncode == 0 or 'PONG' in r.stdout:
         raise RuntimeError('old-CA certificate still accepted')
 
@@ -242,12 +245,12 @@ def enforce(s,st,o):
         raise RuntimeError('old-CA rejection could not be established')
     r=subprocess.run(base+['PING'],capture_output=True,text=True,timeout=30)
     if r.returncode or 'PONG' not in r.stdout:raise RuntimeError('new identity rejected')
-def finalize(s,o):
+def finalize(s,o,*,test_cli=None):
     st=read_state(s);p=st.get('pending')
     if not p:die('no pending rotation')
     frm,to=p['from'],p['to'];tr=s/'trust'
     atomic_write(tr/'ca.crt',(s/'ca'/f'gen-{to}'/'ca.crt').read_bytes(),0o644)   # atomic: readers see old+new or new, never a partial file
-    try:enforce(s,st,o)
+    try:enforce(s,st,o,test_cli=test_cli)
     except Exception as e:
         atomic_write(tr/'ca.crt',(s/'ca'/f'gen-{to}'/'ca.crt').read_bytes(),0o644);st['pending']['phase']='enforcement_failed';write_state(s,st)   # re-assert NEW-only; never restore old trust
         die('enforcement failed ('+str(e)+'); old CA remains UNTRUSTED (new-only trust kept), rerun finalize')
@@ -256,10 +259,13 @@ def finalize(s,o):
         for e in [e for e in st['issued'].get(r,[]) if e['generation']!=to]:shutil.rmtree(identity_dir(s,r,e),ignore_errors=True)
         st['issued'][r]=[e for e in st['issued'].get(r,[]) if e['generation']==to]
     st['generation']=to;st.pop('pending');write_state(s,st)
-def main():
+def main(*,test_cli=None):
+    # Restrict permissions for all newly created PKI files
+    # and intermediate directories.
+    os.umask(0o077)
     p=argparse.ArgumentParser();p.add_argument('state');p.add_argument('cmd',choices=['init','issue','renew','rotate-ca','finalize','revoke','status']);p.add_argument('role',nargs='?')
     p.add_argument('--namespace',default='argocd');p.add_argument('--release',default='argocd');p.add_argument('--days',type=int,default=30)
-    p.add_argument('--cli',default='valkey-cli');p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=6380);p.add_argument('--server-ca-path',default='/app/config/redis-tls/ca.crt');o=p.parse_args()
+    p.add_argument('--host',default='127.0.0.1');p.add_argument('--port',type=int,default=6380);p.add_argument('--server-ca-path',default='/app/config/redis-tls/ca.crt');o=p.parse_args()
     s=check_state(o.state,o.cmd=='init')
     if o.cmd=='init':
         if (s/'state.json').exists():die('already initialised')
@@ -272,11 +278,11 @@ def main():
         if bad:die('; '.join(bad))
         return
     elif o.cmd=='rotate-ca':stage(s,o.namespace,o.release,o.days);print('staged generation',read_state(s)['pending']['to'],'(trust=old+new); roll workloads, then finalize')
-    elif o.cmd=='finalize':finalize(s,o);print('finalized generation',read_state(s)['generation'])
+    elif o.cmd=='finalize':finalize(s,o,test_cli=test_cli);print('finalized generation',read_state(s)['generation'])
     elif o.cmd=='revoke':
         if o.role not in ROLES:die('valid role required')
         if not read_state(s).get('pending'):stage(s,o.namespace,o.release,o.days)
-        finalize(s,o);print('revoked',o.role,'-> generation',read_state(s)['generation'])
+        finalize(s,o,test_cli=test_cli);print('revoked',o.role,'-> generation',read_state(s)['generation'])
     bad=verify(s) if not read_state(s).get('pending') else []
     if bad:die('; '.join(bad))
 if __name__=='__main__':main()

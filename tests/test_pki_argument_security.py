@@ -15,7 +15,6 @@ cli_base = PKI["cli_base"]
 
 def options(**overrides):
     values = {
-        "cli": "valkey-cli",
         "host": "argocd-redis",
         "port": 6380,
         "server_ca_path": "/app/config/redis-tls/ca.crt",
@@ -69,7 +68,7 @@ def test_valid_endpoint(host):
 
 def test_relative_executable_denied():
     with pytest.raises(ValueError):
-        cli_base(options(cli="./fakecli"), None, None, None)
+        cli_base(options(), None, None, None, test_cli="./fakecli")
 
 
 def test_writable_executable_denied(tmp_path):
@@ -79,8 +78,8 @@ def test_writable_executable_denied(tmp_path):
 
     with pytest.raises(ValueError, match="Writable executable"):
         cli_base(
-            options(cli=str(executable)),
-            None, None, None
+            options(),
+            None, None, None, test_cli=str(executable)
         )
 
 
@@ -96,7 +95,7 @@ def test_valid_absolute_arguments(tmp_path):
         p.chmod(0o600)
         paths.append(p)
 
-    result = cli_base(options(cli=str(executable)), *paths)
+    result = cli_base(options(), *paths, test_cli=str(executable))
 
     assert result == [
         str(executable), "--tls",
@@ -116,7 +115,7 @@ def test_symlinked_cli_denied(tmp_path):
     link.symlink_to(executable)
 
     with pytest.raises(ValueError):
-        cli_base(options(cli=str(link)), None, None, None)
+        cli_base(options(), None, None, None, test_cli=str(link))
 
 
 def test_writable_cli_ancestor_denied(tmp_path):
@@ -130,8 +129,8 @@ def test_writable_cli_ancestor_denied(tmp_path):
 
     with pytest.raises(ValueError):
         cli_base(
-            options(cli=str(executable)),
-            None, None, None
+            options(),
+            None, None, None, test_cli=str(executable)
         )
 
 
@@ -161,6 +160,35 @@ def test_unsafe_tls_input_denied(tmp_path, kind):
 
     with pytest.raises(ValueError):
         cli_base(
-            options(cli=str(executable)),
-            target, original, original
+            options(),
+            target, original, original, test_cli=str(executable)
         )
+
+
+def test_production_cli_override_denied(tmp_path):
+    import subprocess
+    import sys
+
+    marker = tmp_path / "executed"
+    executable = tmp_path / "fakecli"
+    executable.write_text(
+        "#!/bin/sh\ntouch " + str(marker) + "\n"
+    )
+    executable.chmod(0o700)
+
+    result = subprocess.run(
+        [
+            sys.executable, "-I",
+            str(ROOT / "deploy/release/valkey-core/pki.py"),
+            str(tmp_path / "state"), "finalize",
+            "--cli", str(executable),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert result.returncode == 2
+    assert "unrecognized arguments" in result.stderr
+    assert not marker.exists()
+    assert not (tmp_path / "state").exists()

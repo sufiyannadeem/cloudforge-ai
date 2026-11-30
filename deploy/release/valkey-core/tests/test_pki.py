@@ -28,8 +28,16 @@ class PKI(unittest.TestCase):
         result=s.pki('init')
         s.assertEqual(result.returncode,0,result.stderr)
         for r in('server','client-server','client-repo-server','client-application-controller','probe'):assert s.pki('issue',r).returncode==0,r
-    def pki(s,*a,env=None):return subprocess.run([sys.executable,'-I',PKIPY,str(s.st),*a],capture_output=True,text=True,env=env or s.env)
-    def fin(s,cmd='finalize',**e):return s.pki(cmd,'--cli',s.fake,env={**s.env,**e}) if cmd=='finalize' else s.pki(cmd,'client-server','--cli',s.fake,env={**s.env,**e})
+    def pki(s,*a,env=None,test_cli=None):
+        command = [sys.executable, '-I', PKIPY, str(s.st), *a]
+        if test_cli is not None:
+            command = [
+                sys.executable, '-I', '-c',
+                "import runpy,sys; p,c=sys.argv[1:3]; sys.argv=[p,*sys.argv[3:]]; runpy.run_path(p)['main'](test_cli=c)",
+                PKIPY, test_cli, str(s.st), *a
+            ]
+        return subprocess.run(command,capture_output=True,text=True,env=env or s.env)
+    def fin(s,cmd='finalize',**e):return s.pki(cmd,test_cli=s.fake,env={**s.env,**e}) if cmd=='finalize' else s.pki(cmd,'client-server',test_cli=s.fake,env={**s.env,**e})
     def state(s):return json.loads((s.st/'state.json').read_text())
     def cur(s,role,gen=None):
         st=s.state();g=gen or st['generation'];return s.st/'identities'/role/[e for e in st['issued'][role] if e['generation']==g][-1]['version']
