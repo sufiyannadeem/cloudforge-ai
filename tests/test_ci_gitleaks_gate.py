@@ -374,3 +374,32 @@ def test_trusted_pr_gitleaks_installer_rejects_tampered_download(tmp_path):
     assert "FAILED" in result.stdout
     assert not github_path.exists()
     assert not list(tmp_path.glob("gitleaks.*/gitleaks"))
+
+
+def test_trusted_pr_verifier_history_configuration():
+    import yaml
+    workflow = ROOT / ".github/workflows/pr-gitleaks-verifier.yml"
+    config = yaml.safe_load(workflow.read_text())
+    steps = config["jobs"]["verify-pr-gitleaks"]["steps"]
+
+    checkout = next(
+        step for step in steps
+        if step["name"] == "Checkout trusted base branch tooling"
+    )
+    assert checkout["with"]["fetch-depth"] == 0
+    assert checkout["with"]["persist-credentials"] is False
+    assert "ref" not in checkout["with"]
+
+    fetch = next(
+        step for step in steps
+        if step["name"].startswith("Fetch PR object history")
+    )["run"]
+
+    assert 'init --bare "$bare_repo"' in fetch
+    assert 'remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"' in fetch
+    assert 'fetch --no-tags origin "+refs/pull/${GITHUB_PR_NUMBER}/head:refs/heads/pr-head"' in fetch
+    assert '[ "$fetched_sha" != "$GITHUB_PR_HEAD_SHA" ]' in fetch
+    assert "core.hooksPath=/dev/null" in fetch
+    assert "core.fsmonitor=false" in fetch
+    assert config["permissions"] == {"contents": "read"}
+    assert "secrets." not in workflow.read_text()

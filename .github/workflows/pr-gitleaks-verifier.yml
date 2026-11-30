@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install checksum-pinned Gitleaks on the trusted runner
         run: |
@@ -64,8 +65,9 @@ jobs:
           bare_repo="$RUNNER_TEMP/pr-mirror.git"
           rm -rf "$bare_repo"
           git -c core.hooksPath=/dev/null init --bare "$bare_repo"
+          git -C "$bare_repo" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           git -C "$bare_repo" -c core.hooksPath=/dev/null -c core.symlinks=false -c core.fsmonitor=false \
-            fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "+refs/pull/${GITHUB_PR_NUMBER}/head:refs/heads/pr-head"
+            fetch --no-tags origin "+refs/pull/${GITHUB_PR_NUMBER}/head:refs/heads/pr-head"
           git -C "$bare_repo" symbolic-ref HEAD refs/heads/pr-head
           fetched_sha="$(git -C "$bare_repo" rev-parse HEAD)"
           if [ "$fetched_sha" != "$GITHUB_PR_HEAD_SHA" ]; then
