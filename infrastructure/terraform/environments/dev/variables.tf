@@ -183,12 +183,32 @@ variable "api_gateway_throttle_rate" {
 }
 
 variable "alb_access_log_bucket" {
-  description = "Optional existing S3 bucket name for internal ALB access logs. Leave empty to disable."
+  description = "Existing private same-region S3 bucket with ALB log delivery enabled."
   type        = string
-  default     = ""
+  nullable    = false
   validation {
-    condition     = var.alb_access_log_bucket == "" || can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.alb_access_log_bucket))
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.alb_access_log_bucket))
     error_message = "Use the name of a reviewed same-region S3 bucket."
+  }
+}
+
+variable "internal_alb_certificate_arn" {
+  description = "Existing publicly trusted, issued ACM certificate for the internal ALB."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = can(regex("^arn:aws:acm:[a-z0-9-]+:[0-9]{12}:certificate/[a-f0-9-]{36}$", var.internal_alb_certificate_arn))
+    error_message = "Supply an exact ACM certificate ARN."
+  }
+}
+
+variable "internal_alb_server_name" {
+  description = "Exact DNS hostname covered by the ALB certificate and verified by API Gateway."
+  type        = string
+  nullable    = false
+  validation {
+    condition     = length(var.internal_alb_server_name) <= 253 && can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$", var.internal_alb_server_name))
+    error_message = "Supply the certificate's DNS hostname without a scheme, port, or wildcard."
   }
 }
 

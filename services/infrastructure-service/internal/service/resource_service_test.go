@@ -12,17 +12,17 @@ import (
 )
 
 type mockResourceStore struct {
-	createCalled      bool
-	created           model.InfrastructureResource
-	resource          model.InfrastructureResource
-	updated           model.InfrastructureResource
-	updateCalled      bool
-	transitionErr     error
-	claimPlanErr      error
-	lease             model.ExecutionLease
-	acquireLeaseErr   error
-	heartbeatLeaseErr error
-	releaseLeaseErr   error
+	createCalled    bool
+	created         model.InfrastructureResource
+	resource        model.InfrastructureResource
+	updated         model.InfrastructureResource
+	updateCalled    bool
+	transitionErr   error
+	claimPlanErr    error
+	lease           model.ExecutionLease
+	acquireLeaseErr error
+	failHeartbeat   <-chan struct{}
+	releaseLeaseErr error
 }
 
 func (m *mockResourceStore) GetByID(
@@ -220,8 +220,10 @@ func (m *mockResourceStore) HeartbeatExecutionLease(ctx context.Context, resourc
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if m.heartbeatLeaseErr != nil {
-		return m.heartbeatLeaseErr
+	select {
+	case <-m.failHeartbeat:
+		return repository.ErrLeaseLost
+	default:
 	}
 	now := time.Now().UTC()
 	if m.lease.ResourceID != resourceID || m.lease.OwnerID != ownerID || m.lease.FencingToken != fencingToken || !m.lease.LeaseExpiresAt.After(now) {

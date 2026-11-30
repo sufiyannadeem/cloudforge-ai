@@ -36,14 +36,18 @@ def resource(text, kind, name):
     return text[start:start+1+following.start()] if following else text[start:]
 
 
-def test_private_transport_exception_requires_the_guarded_topology():
+def test_private_transport_requires_verified_tls_and_logging():
     api = (DEV/'api_gateway.tf').read_text();eks = (DEV/'eks.tf').read_text()
     alb = resource(api,'aws_lb','internal');listener = resource(api,'aws_lb_listener','internal_http')
     assert re.search(r'\binternal\s*=\s*true\b', alb)
     assert re.search(r'\bdrop_invalid_header_fields\s*=\s*true\b', alb)
     assert 'module.vpc.private_subnets' in alb
     assert re.search(r'load_balancer_arn\s*=\s*aws_lb.internal.arn', listener)
-    assert re.search(r'port\s*=\s*80\b', listener) and '"HTTP"' in listener
+    assert re.search(r'port\s*=\s*443\b', listener) and '"HTTPS"' in listener
+    assert re.search(r'certificate_arn\s*=\s*var.internal_alb_certificate_arn', listener)
+    assert re.search(r'tls_config\s*{\s*server_name_to_verify\s*=\s*var.internal_alb_server_name', api)
+    assert re.search(r'access_logs\s*{[^}]*bucket\s*=\s*var.alb_access_log_bucket[^}]*enabled\s*=\s*true', alb)
+    assert 'dynamic "access_logs"' not in alb
     assert re.search(r'integration_uri\s*=\s*aws_lb_listener.internal_http.arn', api)
     assert re.search(r'connection_type\s*=\s*"VPC_LINK"', api)
     alb_sg = resource(api,'aws_security_group','internal_alb')
@@ -55,7 +59,9 @@ def test_private_transport_exception_requires_the_guarded_topology():
     assert len(re.findall(r'protocol\s*=\s*"HTTPS"', backend)) == 2
     assert 'target_type = "ip"' in backend
     assert '0.0.0.0/0' not in alb_sg and '::/0' not in alb_sg
-    assert api.count('#trivy:ignore:AVD-AWS-0054:exp:2026-12-22') == 1
+    assert re.search(r'from_port\s*=\s*443', alb_sg)
+    assert re.search(r'from_port\s*=\s*443', resource(api, 'aws_vpc_security_group_egress_rule', 'vpc_link_alb'))
+    assert '#trivy:ignore:AVD-AWS-0054' not in api
     assert not re.search(r'^\s*(?:AVD-)?AWS-00(?:40|41|52|54)\s*$', (ROOT/'.trivyignore').read_text(), re.M)
     assert re.search(r'endpoint_private_access\s*=\s*true', eks)
     assert re.search(r'endpoint_public_access\s*=\s*false', eks)
@@ -68,9 +74,12 @@ def test_dev_has_no_high_or_critical_findings(tmp_path):
     assert not scan(copy_dev(tmp_path), tmp_path)
 
 
-def test_removing_only_private_http_exception_restores_aws0054(tmp_path):
+def test_cleartext_regression_triggers_aws0054(tmp_path):
     folder = copy_dev(tmp_path);file = folder/'api_gateway.tf'
-    file.write_text(file.read_text().replace('#trivy:ignore:AVD-AWS-0054:exp:2026-12-22',''))
+    source = file.read_text()
+    listener = resource(source, 'aws_lb_listener', 'internal_http')
+    plaintext = re.sub(r'protocol\s*=\s*"HTTPS"', 'protocol = "HTTP"', listener, count=1)
+    file.write_text(source.replace(listener, plaintext, 1))
     findings = scan(folder, tmp_path)
     assert 'AVD-AWS-0054' in {'AVD-' + f['ID'].removeprefix('AVD-') for f in findings}
 

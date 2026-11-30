@@ -22,9 +22,9 @@ resource "aws_security_group" "internal_alb" {
   vpc_id      = module.vpc.vpc_id
 
   ingress {
-    description     = "HTTP from VPC Link ENIs (API Gateway keeps TLS; ALB receives HTTP inside VPC)"
-    from_port       = 80
-    to_port         = 80
+    description     = "Verified HTTPS from VPC Link ENIs"
+    from_port       = 443
+    to_port         = 443
     protocol        = "tcp"
     security_groups = [aws_security_group.vpc_link.id]
   }
@@ -45,7 +45,7 @@ resource "aws_security_group" "internal_alb" {
   })
 }
 
-# Separate ENI identity: VPC Link sends HTTP to the ALB listener, not the frontend TLS port.
+# Separate ENI identity: VPC Link sends verified HTTPS to the internal ALB listener.
 resource "aws_security_group" "vpc_link" {
   name        = "${local.name_prefix}-vpc-link-sg"
   description = "API Gateway VPC Link ENIs"
@@ -56,8 +56,8 @@ resource "aws_security_group" "vpc_link" {
 resource "aws_vpc_security_group_egress_rule" "vpc_link_alb" {
   security_group_id            = aws_security_group.vpc_link.id
   referenced_security_group_id = aws_security_group.internal_alb.id
-  from_port                    = 80
-  to_port                      = 80
+  from_port                    = 443
+  to_port                      = 443
   ip_protocol                  = "tcp"
 }
 
@@ -82,14 +82,10 @@ resource "aws_lb" "internal" {
   security_groups            = [aws_security_group.internal_alb.id]
   subnets                    = module.vpc.private_subnets
 
-  # Access logging bucket is optional; set var.alb_access_log_bucket to enable.
-  dynamic "access_logs" {
-    for_each = var.alb_access_log_bucket != "" ? [1] : []
-    content {
-      bucket  = var.alb_access_log_bucket
-      prefix  = "cloudforge/internal-alb"
-      enabled = true
-    }
+  access_logs {
+    bucket  = var.alb_access_log_bucket
+    prefix  = "cloudforge/internal-alb"
+    enabled = true
   }
 
   tags = merge(local.common_tags, {
@@ -133,17 +129,21 @@ resource "aws_lb_target_group" "frontend" {
 }
 
 # -----------------------------------------------------------------------------
-# 4. ALB HTTP Listener (port 80, internal only — API Gateway terminates TLS)
+# 4. Internal HTTPS listener (retain historical Terraform resource address)
 # -----------------------------------------------------------------------------
-# API Gateway's public endpoint terminates HTTPS. This single listener is private:
-# internal ALB + private subnets + ingress only from the VPC Link security group.
-# No ACM/private-TLS service is introduced. See PRIVATE_NETWORK_SECURITY.md for
-# the plaintext risk, exact scope, guard tests and mandatory review conditions.
-#trivy:ignore:AVD-AWS-0054:exp:2026-12-22
 resource "aws_lb_listener" "internal_http" {
   load_balancer_arn = aws_lb.internal.arn
-  port              = 80
-  protocol          = "HTTP"
+  port              = 443
+  protocol          = "HTTPS"
+  certificate_arn   = var.internal_alb_certificate_arn
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+
+  lifecycle {
+    precondition {
+      condition     = startswith(var.internal_alb_certificate_arn, "arn:aws:acm:${var.aws_region}:")
+      error_message = "The ALB certificate must be issued in the deployment region."
+    }
+  }
 
   default_action {
     type             = "forward"
@@ -212,6 +212,10 @@ resource "aws_apigatewayv2_integration" "frontend_proxy" {
 
   connection_type = "VPC_LINK"
   connection_id   = aws_apigatewayv2_vpc_link.main.id
+
+  tls_config {
+    server_name_to_verify = var.internal_alb_server_name
+  }
 
   # Strip the stage prefix; forwarded headers are reserved by HTTP API mapping.
   request_parameters = {
