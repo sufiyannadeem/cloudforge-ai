@@ -153,9 +153,17 @@ def main(lockp,out):
     layer=io.BytesIO();ids={'root':0,'valkey':999}
     with tarfile.open(fileobj=layer,mode='w',format=tarfile.PAX_FORMAT) as tf:
         def add(ti,data=b''):
+            # Rebuild every entry from its validated name and the few fields the layer needs;
+            # the source TarInfo (PAX data, owner names, link metadata) is never forwarded.
             validate_archive_member(ti)
-            ti.mtime=SDE;ti.pax_headers={};ti.uid=ids.get(ti.uname,0) if ti.uname else 0;ti.gid=ids.get(ti.gname,0) if ti.gname else 0;ti.uname='';ti.gname=''
-            tf.addfile(ti,io.BytesIO(data) if ti.isreg() else None)
+            out=tarfile.TarInfo(ti.name)
+            out.type=ti.type;out.mode=ti.mode;out.mtime=SDE
+            out.uid=ids.get(ti.uname,0) if ti.uname else 0;out.gid=ids.get(ti.gname,0) if ti.gname else 0
+            if ti.isreg():
+                out.size=len(data)
+            elif ti.issym() or ti.islnk():
+                out.linkname=ti.linkname
+            tf.addfile(out,io.BytesIO(data) if ti.isreg() else None)
         allp=dict(files)
         for p,(d,m) in (('etc/passwd',(passwd,0o644)),('etc/group',(group,0o644)),('lib/apk/db/installed',(newdb,0o644))):
             ti=tarfile.TarInfo(p);ti.size=len(d);ti.mode=m;ti.type=tarfile.REGTYPE;allp[p]=(ti,d)
@@ -163,6 +171,15 @@ def main(lockp,out):
             if d not in allp:
                 ti=tarfile.TarInfo(d);ti.type=tarfile.DIRTYPE;ti.mode=0o750;ti.uname='valkey';ti.gname='valkey';allp[d]=(ti,b'')
         validate_archive_tree(allp)
+        combined = {}
+        for member in btar.getmembers():
+            if member.name in ('.', './'):
+                continue
+            name = validate_archive_member(member)
+            need(name not in combined, 'duplicate base member')
+            combined[name] = (member, b'')
+        combined.update(allp)
+        validate_archive_tree(combined)
         for p in sorted(allp):
             ti,d=allp[p];ti.name=p;add(ti,d)
     lb=layer.getvalue();ld=sha(lb)

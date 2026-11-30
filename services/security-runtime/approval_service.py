@@ -290,24 +290,32 @@ def protected_input(value, roots, *, directory=False):
     if not path.is_absolute() or '..' in path.parts:
         raise ValueError('Absolute protected input required')
 
-    # Bound the name before touching attacker-selected filesystem objects.
+    # Every denial below raises the same error: callers must not learn whether an
+    # attacker-chosen path exists, is dangling, or is a directory outside the boundary.
+    denied = ValueError('Input outside protected filesystem boundary')
     roots = tuple(Path(root) for root in roots)
     if not any(path.is_relative_to(root) for root in roots):
-        raise ValueError('Input outside protected filesystem boundary')
-    resolved = path.resolve(strict=True)
+        raise denied
+    try:
+        resolved = path.resolve(strict=True)
+    except (OSError, RuntimeError):
+        raise denied from None
 
     for root in roots:
-        root = Path(root)
         if not path.is_relative_to(root):
             continue
-        if not resolved.is_relative_to(root.resolve(strict=True)):
+        try:
+            trusted = root.resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
+        if not resolved.is_relative_to(trusted):
             continue
         if directory and resolved.is_dir():
             return resolved
         if not directory and resolved.is_file():
             return resolved
 
-    raise ValueError('Input outside protected filesystem boundary')
+    raise denied
 
 
 def controller_input(value):

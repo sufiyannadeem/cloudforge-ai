@@ -17,7 +17,7 @@ PAIRS = ('project', 'infrastructure', 'deployment', 'aiops', 'finops')
 
 def generate(output):
     # A pre-existing private parent is required; reject symlinks in every component.
-    target = Path(os.path.abspath(output))
+    target = operator_path(output)
     for part in (target, *target.parents):
         if part.is_symlink():
             raise ValueError('Symlink paths forbidden')

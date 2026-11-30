@@ -19,7 +19,7 @@ import uuid
 import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
-from secure_paths import operator_path
+from secure_paths import operator_path, read_operator_bytes, write_operator_bytes
 
 
 D = Decimal
@@ -193,9 +193,9 @@ def main():
     p_scope.add_argument('--output', type=operator_path, help='Output path for preauthorized scope JSON')
 
     p_verify = subparsers.add_parser('verify', help='Verify actual destroy plan against preauthorized scope')
-    p_verify.add_argument('--scope', type=Path, required=True, help='Path to preauthorized scope JSON')
+    p_verify.add_argument('--scope', type=operator_path, required=True, help='Path to preauthorized scope JSON')
     p_verify.add_argument('--plan', type=operator_path, required=True, help='Path to destroy plan JSON')
-    p_verify.add_argument('--credits', type=Path, required=True, help='Path to credit evidence JSON')
+    p_verify.add_argument('--credits', type=operator_path, required=True, help='Path to credit evidence JSON')
     p_verify.add_argument('--output', type=operator_path, help='Output path for teardown receipt JSON')
 
     args = parser.parse_args()
@@ -207,19 +207,19 @@ def main():
         )
         output_json = json.dumps(scope, indent=2)
         if args.output:
-            args.output.write_text(output_json, encoding='utf-8')
+            write_operator_bytes(args.output, output_json.encode('utf-8'))
             print(f'Wrote preauthorized scope to {args.output}')
         else:
             print(output_json)
 
     elif args.command == 'verify':
-        scope = json.loads(args.scope.read_text(encoding='utf-8'))
-        plan = json.loads(args.plan.read_text(encoding='utf-8'))
-        credits = json.loads(args.credits.read_text(encoding='utf-8'))
+        scope = json.loads(read_operator_bytes(args.scope).decode('utf-8'))
+        plan = json.loads(read_operator_bytes(args.plan).decode('utf-8'))
+        credits = json.loads(read_operator_bytes(args.credits).decode('utf-8'))
         receipt = verify_destroy_plan(plan, scope, credits)
         output_json = json.dumps(receipt, indent=2)
         if args.output:
-            args.output.write_text(output_json, encoding='utf-8')
+            write_operator_bytes(args.output, output_json.encode('utf-8'))
             print(f'Wrote teardown authorization receipt to {args.output}')
         else:
             print(output_json)

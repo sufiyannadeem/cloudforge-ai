@@ -24,7 +24,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
-from secure_paths import operator_path
+from secure_paths import operator_path, read_operator_bytes
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,6 +59,22 @@ def is_inside_repo_and_tracked(target_dir: Path) -> bool:
         return False
 
 
+
+def write_new_material(path, data, mode):
+    """Create certificate material exclusively with restrictive permissions."""
+    path = operator_path(path)
+    flags = (
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        | os.O_NOFOLLOW | os.O_NONBLOCK
+    )
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+        os.fchmod(stream.fileno(), mode)
+
+
 def generate_offline_ca(
     output_dir: Path,
     passphrase: str,
@@ -78,7 +94,7 @@ def generate_offline_ca(
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', monitoring_namespace):
         raise ValueError('Invalid monitoring namespace')
 
-    output_dir = Path(output_dir).resolve()
+    output_dir = operator_path(output_dir)
     if not allow_repo_write and is_inside_repo_and_tracked(output_dir):
         raise ValueError(
             'Refusing to write certificate key material inside tracked repository path. '
@@ -86,8 +102,7 @@ def generate_offline_ca(
         )
 
     # Ensure secure directory permissions
-    output_dir.mkdir(parents=True, exist_ok=True)
-    os.chmod(output_dir, 0o700)
+    output_dir.mkdir(mode=0o700, exist_ok=False)
 
     now = datetime.now(timezone.utc)
     ca_expiry = now + timedelta(days=days)
@@ -146,17 +161,14 @@ def generate_offline_ca(
     ca_cert_bytes = ca_cert.public_bytes(serialization.Encoding.PEM)
 
     ca_dir = output_dir / 'ca'
-    ca_dir.mkdir(parents=True, exist_ok=True)
-    os.chmod(ca_dir, 0o700)
+    ca_dir.mkdir(mode=0o700, exist_ok=False)
 
     ca_key_path = ca_dir / 'ca.key'
     ca_cert_path = ca_dir / 'ca.crt'
 
-    ca_key_path.write_bytes(ca_key_bytes)
-    os.chmod(ca_key_path, 0o400)
+    write_new_material(ca_key_path, ca_key_bytes, 0o400)
 
-    ca_cert_path.write_bytes(ca_cert_bytes)
-    os.chmod(ca_cert_path, 0o444)
+    write_new_material(ca_cert_path, ca_cert_bytes, 0o444)
 
     # Workload list: 6 platform services + prometheus monitoring
     workloads = []
@@ -196,8 +208,7 @@ def generate_offline_ca(
         wl_name = wl['name']
         wl_ns = wl['namespace']
         wl_dir = output_dir / wl_name
-        wl_dir.mkdir(parents=True, exist_ok=True)
-        os.chmod(wl_dir, 0o700)
+        wl_dir.mkdir(mode=0o700, exist_ok=False)
 
         # 2048-bit RSA key for leaf mTLS
         leaf_key = rsa.generate_private_key(
@@ -274,14 +285,11 @@ def generate_offline_ca(
         leaf_cert_path = wl_dir / 'tls.crt'
         leaf_ca_path = wl_dir / 'ca.crt'
 
-        leaf_key_path.write_bytes(leaf_key_bytes)
-        os.chmod(leaf_key_path, 0o400)
+        write_new_material(leaf_key_path, leaf_key_bytes, 0o400)
 
-        leaf_cert_path.write_bytes(leaf_cert_bytes)
-        os.chmod(leaf_cert_path, 0o444)
+        write_new_material(leaf_cert_path, leaf_cert_bytes, 0o444)
 
-        leaf_ca_path.write_bytes(ca_cert_bytes)
-        os.chmod(leaf_ca_path, 0o444)
+        write_new_material(leaf_ca_path, ca_cert_bytes, 0o444)
 
         secret_name = f'{wl_name}-tls-credentials'
         secret_manifest = {
@@ -342,7 +350,7 @@ def generate_offline_ca(
 def main():
     parser = argparse.ArgumentParser(description='Offline Workload CA and Leaf Certificate Generator')
     parser.add_argument('--output-dir', type=operator_path, required=True, help='Directory to store generated keys and certs')
-    parser.add_argument('--passphrase-file', type=Path, help='Path to file containing root CA passphrase')
+    parser.add_argument('--passphrase-file', type=operator_path, help='Path to file containing root CA passphrase')
     parser.add_argument('--days', type=int, default=30, help='Validity period in days (default: 30)')
     parser.add_argument('--app-namespace', default='cloudforge', help='Application namespace (default: cloudforge)')
     parser.add_argument('--monitoring-namespace', default='monitoring', help='Monitoring namespace (default: monitoring)')
@@ -350,7 +358,7 @@ def main():
     args = parser.parse_args()
 
     if args.passphrase_file:
-        passphrase = args.passphrase_file.read_text(encoding='utf-8').strip()
+        passphrase = read_operator_bytes(args.passphrase_file).decode('utf-8').strip()
     else:
         passphrase = os.environ.get('CLOUDFORGE_CA_PASSPHRASE', '')
         if not passphrase:

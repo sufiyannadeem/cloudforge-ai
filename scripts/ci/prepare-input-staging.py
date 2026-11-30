@@ -14,6 +14,7 @@ import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[2] / "scripts"))
 from secure_paths import operator_path
+from secure_paths import read_operator_bytes
 
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -51,7 +52,7 @@ def validate(plan):
     return total
 
 def plans(source):
-    raw=Path(source).read_bytes();data=C['strict_json'](raw);groups=[];current=[];total=0
+    raw=read_operator_bytes(source);data=C['strict_json'](raw);groups=[];current=[];total=0
     for package in data['redis_build']['package_inventory']['packages']:
         r={k:package[k]for k in ['name','version','architecture','repository','bytes','url','index_checksum','sha256']}
         r['filename']=r['name']+'-'+r['version']+'.apk'
@@ -93,7 +94,7 @@ def index_check(plan,index):
     if actual!=expected:raise ValueError('Native package metadata differs from signed snapshot')
 
 def receipt(plan,directory,index):
-    index_check(plan,index);directory=Path(directory)
+    index_check(plan,index);directory=operator_path(directory)
     if directory.is_symlink()or not directory.is_dir():raise ValueError('Private regular staging directory required')
     allowed={r['filename']for r in plan['objects']}
     if {p.name for p in directory.iterdir()}!=allowed:raise ValueError('Unexpected or missing staged files')
@@ -101,9 +102,9 @@ def receipt(plan,directory,index):
     for r in plan['objects']:
         path=directory/r['filename']
         if path.is_symlink()or not path.is_file()or path.stat().st_size!=r['bytes']:raise ValueError('Staged APK size/type mismatch')
-        objects.append({**r,'sha256':digest(path.read_bytes())})
+        objects.append({**r,'sha256':digest(read_operator_bytes(path))})
     return {'schema_version':1,'kind':'raw-derived-pins-not-approval','execution_allowed':False,
-            'publisher_authenticated':False,'native_index_sha256':digest(Path(index).read_bytes()),'objects':objects,
+            'publisher_authenticated':False,'native_index_sha256':digest(read_operator_bytes(index)),'objects':objects,
             'required':'Separate authentic signature-verification/tool/trust evidence and approval. No executable lock update.'}
 
 if __name__=='__main__':
@@ -114,12 +115,12 @@ if __name__=='__main__':
     args=parser.parse_args()
     try:
         if args.mode=='plan':
-            output=Path(args.output);output.mkdir(mode=0o700,parents=False,exist_ok=False)
+            output=operator_path(args.output);output.mkdir(mode=0o700,parents=False,exist_ok=False)
             for plan in plans(args.source):
                 target=output/(plan['stage']+'.json');sha=write(target,plan)
                 print(f"{target} sha256={sha} objects={len(plan['objects'])} bytes={plan['expected_bytes']}")
         else:
-            raw=Path(args.plan).read_bytes();plan=C['strict_json'](raw);validate(plan)
+            raw=read_operator_bytes(args.plan);plan=C['strict_json'](raw);validate(plan)
             if args.mode=='list':
                 for r in plan['objects']:print('\t'.join([r['filename'],str(r['bytes']),r['url']]))
             else:

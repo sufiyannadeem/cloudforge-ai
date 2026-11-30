@@ -14,8 +14,22 @@ import urllib.request
 
 ROOT=Path(__file__).resolve().parents[2]
 LOCK=ROOT/'ci/controller-acquisition.json'
-HOSTS=frozenset({'github.com','release-assets.githubusercontent.com','objects.githubusercontent.com',
-    'raw.githubusercontent.com','quay.io','registry-1.docker.io','dl.k8s.io','cdn.dl.k8s.io','get.helm.sh'})
+ORIGINS = {
+    "github.com": "https://github.com",
+    "release-assets.githubusercontent.com": "https://release-assets.githubusercontent.com",
+    "objects.githubusercontent.com": "https://objects.githubusercontent.com",
+    "raw.githubusercontent.com": "https://raw.githubusercontent.com",
+    "quay.io": "https://quay.io",
+    "registry-1.docker.io": "https://registry-1.docker.io",
+    "dl.k8s.io": "https://dl.k8s.io",
+    "cdn.dl.k8s.io": "https://cdn.dl.k8s.io",
+    "get.helm.sh": "https://get.helm.sh",
+}
+HOSTS = frozenset(ORIGINS)
+DOCKER_REPOS = frozenset({
+    "kindest/node", "library/redis",
+    "library/alpine", "library/python",
+})
 MAX_OBJECT=300*1024*1024
 MAX_TOTAL=2*1024*1024*1024
 MAX_RECORDS=256
@@ -32,11 +46,19 @@ def strict_json(raw):
 
 
 def checked_url(value,redirect=False):
-    if not isinstance(value,str) or any(ord(c)<33 or c=='\\' for c in value):raise ValueError('Invalid URL')
+    if not isinstance(value,str) or any(ord(c)<33 or ord(c)>=127 or c=='\\' for c in value):raise ValueError('Invalid URL')
     p=urllib.parse.urlsplit(value)
-    if (p.scheme!='https' or p.hostname not in HOSTS or p.username or p.password
+    if (p.scheme!='https' or p.hostname not in HOSTS or p.username is not None or p.password is not None
             or p.port not in (None,443) or p.fragment or p.query and not redirect):
         raise ValueError('Unapproved artifact URL')
+    decoded = urllib.parse.unquote(p.path)
+    if (not p.path.startswith("/")
+            or "//" in decoded
+            or "\\" in decoded
+            or "%" in decoded
+            or any(ord(c)<32 or ord(c)==127 for c in decoded)
+            or any(part in (".", "..") for part in decoded.split("/"))):
+        raise ValueError("Ambiguous artifact path")
     if not redirect:
         if p.hostname in {'quay.io','registry-1.docker.io'}:
             if not re.fullmatch(r'/v2/[a-z0-9_./-]+/(manifests|blobs)/sha256:[0-9a-f]{64}',p.path):
@@ -52,7 +74,14 @@ def checked_url(value,redirect=False):
                 raise ValueError('Immutable source commit required')
         elif p.hostname!='github.com' or '/releases/download/' not in p.path:
             raise ValueError('Only exact release assets or committed sources')
-    return urllib.parse.urlunsplit(('https', p.hostname, p.path, p.query, ''))
+    if not redirect and p.hostname == "registry-1.docker.io":
+        repo = p.path[4:].rsplit("/", 2)[0]
+        if repo not in DOCKER_REPOS:
+            raise ValueError("Public registry repository not approved")
+
+    return ORIGINS[p.hostname] + p.path + (
+        "?" + p.query if p.query else ""
+    )
 
 
 class Redirect(urllib.request.HTTPRedirectHandler):
@@ -97,8 +126,8 @@ def load(path=LOCK):
     if Path(path).absolute()!=LOCK or LOCK.is_symlink():raise ValueError('Only checked-in controller lock')
     if os.getenv('GITHUB_ACTIONS')!='true' or os.getenv('RUNNER_ENVIRONMENT')!='github-hosted':
         raise ValueError('Hosted CI only')
-    raw=LOCK.read_bytes()
     if os.getenv('CI_CONTROLLER_ACQUISITION_APPROVED')!='true':raise ValueError('Protected controller acquisition approval required')
+    raw=LOCK.read_bytes()
     if hashlib.sha256(raw).hexdigest()!=os.getenv('CI_CONTROLLER_ACQUISITION_LOCK_SHA256'):
         raise ValueError('Controller lock differs from environment-approved hash')
     lock=strict_json(raw);validate(lock)

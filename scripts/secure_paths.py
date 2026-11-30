@@ -169,3 +169,35 @@ def operator_path(value, *, must_exist=False):
                 raise ValueError("Hardlinked operator file denied")
             return result
     raise ValueError("Path outside approved operator workspace")
+
+
+def read_operator_bytes(value, *, must_exist=True):
+    """Read a CLI/operator file: validated by operator_path, then opened without following
+    links and checked as a single-link regular file at the descriptor (no check/use gap)."""
+    path = operator_path(value, must_exist=must_exist)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("Regular operator file required")
+        return stream.read()
+
+
+def write_operator_bytes(value, data):
+    """Write a CLI/operator output: validated by operator_path; never follows a link and
+    refuses to write through a hardlinked or non-regular existing target."""
+    path = operator_path(value, must_exist=False)
+    if path.is_symlink():
+        raise ValueError("Symlink denied")
+    flags = (os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW
+             | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("Regular operator output required")
+        if info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise ValueError("Unsafe operator output ownership or permissions")
+        stream.truncate(0)
+        stream.write(data)
+    return path

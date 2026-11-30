@@ -17,6 +17,7 @@ import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
 from secure_paths import operator_path
+from secure_paths import read_operator_bytes
 
 HERE = Path(__file__).resolve().parent
 LOCK = HERE / 'image-inputs.lock.json'
@@ -199,7 +200,7 @@ def verify_inputs(root, lock):
 
 def license_inventory(scan):
     """Canonicalize actual per-package scanner results for independent review."""
-    scan = json.loads(scan.read_text())
+    scan = json.loads(read_operator_bytes(scan))
     results = scan.get('Results', [])
     inventory = {(item.get('PkgName', ''), item['Name'], item.get('Category', ''))
                  for result in results if result.get('Class') in {'license', 'license-file'}

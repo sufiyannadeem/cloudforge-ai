@@ -113,7 +113,8 @@ async def serve(config):
 
 
 if __name__=='__main__':
-    import argparse,json
+    import argparse
+    from connect_proxy import load_config
     p=argparse.ArgumentParser();p.add_argument('--config',required=True);a=p.parse_args()
-    with open(a.config) as stream:config=json.load(stream)
+    config=load_config(a.config, root="/etc/runtime")
     asyncio.run(serve(config))

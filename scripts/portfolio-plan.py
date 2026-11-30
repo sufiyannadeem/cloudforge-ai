@@ -8,7 +8,7 @@ import json
 import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
-from secure_paths import operator_path
+from secure_paths import operator_path, read_operator_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 D=Decimal
@@ -96,4 +96,4 @@ def capacity():
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--inputs',type=operator_path,default=ROOT/'deploy/portfolio/cost-inputs.json');a=parser.parse_args()
-    print(json.dumps(dict(cost=evaluate(json.loads(a.inputs.read_bytes())),capacity=capacity(),capacity_basis='Preserved Batch11.7C source baseline; m6a is not approved for Free Plan. See free-plan-comparison.json for current 2–4 eligible-shape candidates.'),indent=2))
+    print(json.dumps(dict(cost=evaluate(json.loads(read_operator_bytes(a.inputs))),capacity=capacity(),capacity_basis='Preserved Batch11.7C source baseline; m6a is not approved for Free Plan. See free-plan-comparison.json for current 2–4 eligible-shape candidates.'),indent=2))

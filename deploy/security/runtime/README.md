@@ -13,3 +13,20 @@ This transform is not wired into deployment. Monitoring currently scrapes native
 `approval_service.py` accepts only mTLS-enrolled peer names, bounded JSON and detached reviewer signatures. Startup verifies externally signed actual-IdP reviewer enrollment, key hash, protected scope and expiry. Exact expected release and mandatory gate names are operator policy. Cryptographic hosted gate verification uses cosign keyless identity/issuer/source bindings without insecure or transparency-log skip flags. Missing current gate attestations—including history scans/risk decisions—deny reservations. No workflow is added that could fabricate successful gate claims; trusted attestation production in protected hosted CI is still required.
 
 The independent witness is an HTTPS mTLS monotonic compare-and-swap endpoint, outside the controller database and backup domain. Append-only local hash chains are verified against that anchor before each mutation. Replay after approval-database rollback is denied by witnessed approval intents. A crash between external CAS and local commit fails closed on mismatch and requires reviewed reconciliation; no automatic head reset or execution retry exists. The independent witness HTTPS/CAS source is in witness_service.py; it requires explicit new-store bootstrap and has no reset/rewind endpoint. Real storage, independent administration/isolation and backup/anti-rollback acceptance remain external prerequisites, not provided by a local mock. Durable execution receipts record **DENIED**; no side-effect execution endpoint exists. The mTLS revocation endpoint requires a separate enrolled operator identity, journals a revocation tombstone and grants no execution authority. Real operator enrollment and lifecycle/revocation acceptance remain required. No self-approved production execution is introduced.
+
+### Runtime filesystem boundaries
+
+- CONNECT proxy policy must reside under `/etc/policy`.
+- Workload mTLS configuration must reside under `/etc/runtime`.
+- Kubernetes projected configuration symlinks are supported only
+  when their resolved targets remain inside the authorized root.
+- Configuration files must be regular, single-link files owned
+  by root or the runtime UID, without group/other write permissions.
+- Configuration size is limited to 1 MiB.
+- Independent witness startup requires explicit `--config-root`
+  and `--storage-root` arguments supplied by its administrator.
+- The witness database must be a direct child of the authorized
+  storage root, owned by the runtime UID.
+- Bootstrap remains an explicit new-store-only operation.
+- Independent administration, storage isolation, anti-rollback
+  controls and live deployment acceptance remain mandatory.

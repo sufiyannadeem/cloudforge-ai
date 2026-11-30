@@ -14,6 +14,7 @@ import runpy
 import subprocess
 import uuid
 import secrets
+from secure_paths import operator_path, read_operator_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 TENANT=runpy.run_path(str(ROOT/'scripts/render-tenant-isolation.py'))
@@ -364,8 +365,8 @@ def verify(config,context):
     return {'status':'PASS','scope':'real admission/RBAC and TCP/DNS CNI acceptance; not deployment or release authorization','context':context,'cluster_uid':cluster_uid,'namespace':namespace,'server_version':version['gitVersion'],'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'boundary_source_sha256':source_snapshot,'configuration_sha256':hashlib.sha256(json.dumps(config,sort_keys=True).encode()).hexdigest(),'admission_cases':len(cases(config))}
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('config',type=Path);parser.add_argument('--context');parser.add_argument('--live',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('config',type=operator_path);parser.add_argument('--context');parser.add_argument('--live',action='store_true');args=parser.parse_args()
     if not args.live or not args.context:parser.error('BLOCKED: explicit live authorization/context and existing approved probe pods required')
-    try:print(json.dumps(verify(json.loads(args.config.read_text()),args.context),indent=2))
+    try:print(json.dumps(verify(json.loads(read_operator_bytes(args.config)),args.context),indent=2))
     except Exception:
         print(json.dumps({'status':'BLOCKED','reason':'Required live tenant admission/network/RBAC acceptance did not complete'}));raise SystemExit(1)

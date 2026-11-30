@@ -81,12 +81,25 @@ def issue(s,role,ns,release,days,gen=None):
     st=read_state(s);st['issued'].setdefault(role,[]).append({'version':ver,'serial':hex(serial),'generation':gen,'not_after_days':days,'issued_at':int(time.time())});write_state(s,st);return d
 def current(st,role,gen=None):
     l=[e for e in st['issued'].get(role,[]) if e['generation']==(gen or st['generation'])];return l[-1] if l else None
+def identity_dir(s,role,entry):
+    """Only issuer-generated identity directories are addressable; state-file values never form argv or rmtree paths unvalidated."""
+    import re
+    version=entry.get('version') if isinstance(entry,dict) else None
+    if role not in ROLES or type(version) is not str or not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}',version):
+        die('invalid identity version in state')
+    root = Path(s).resolve(strict=True)
+    target = root/'identities'/role/version
+    if target.resolve() != target:
+        die('identity path contains a symbolic link')
+    if not target.is_relative_to(root):
+        die('identity path escapes private state')
+    return target
 def verify(s,gen=None,roles=None):
     st=read_state(s);pubs={};serials=set();bad=[]
     for role in (roles or ROLES):
         cur=current(st,role,gen)
         if not cur:bad.append(role+': no identity');continue
-        d=s/'identities'/role/cur['version']
+        d=identity_dir(s,role,cur)
         if subprocess.run(['openssl','verify','-CAfile',str(d/'ca.crt'),str(d/'tls.crt')],capture_output=True).returncode:bad.append(role+': chain')
         pub=run('openssl','pkey','-in',str(d/'tls.key'),'-pubout')
         if pub in pubs:bad.append(role+': key reuse')
@@ -108,7 +121,7 @@ def stage(s,ns,release,days):
         shutil.rmtree(s/'ca'/f'gen-{to}',ignore_errors=True)   # staging failed: discard, current generation untouched
         st=read_state(s)
         for r in ROLES:
-            for e in [e for e in st['issued'].get(r,[]) if e['generation']==to]:shutil.rmtree(s/'identities'/r/e['version'],ignore_errors=True)
+            for e in [e for e in st['issued'].get(r,[]) if e['generation']==to]:shutil.rmtree(identity_dir(s,r,e),ignore_errors=True)
             st['issued'][r]=[e for e in st['issued'].get(r,[]) if e['generation']!=to]
         write_state(s,st);raise
     st=read_state(s);st['pending']={'from':st['generation'],'to':to,'phase':'staged'}
@@ -182,12 +195,12 @@ def cli_base(o,cacert,cert,key):
 def enforce(s,st,o):
     """Reload trust, terminate every session, then PROVE an old-CA certificate is rejected. Raises RuntimeError on any failure."""
     frm,to=st['pending']['from'],st['pending']['to'];newtrust=s/'trust'/'ca.crt'
-    admin=s/'identities'/'probe'/current(st,'probe',to)['version']
+    admin=identity_dir(s,'probe',current(st,'probe',to))
     base=cli_base(o,newtrust,admin/'tls.crt',admin/'tls.key')
     for cmd in(['CONFIG','SET','tls-ca-cert-file',o.server_ca_path],['CLIENT','KILL','TYPE','normal'],['CLIENT','KILL','TYPE','pubsub']):
         r=subprocess.run(base+cmd,capture_output=True,text=True,timeout=30)
         if r.returncode:raise RuntimeError(' '.join(cmd[:3])+' failed')
-    old=s/'identities'/'client-server'/current(st,'client-server',frm)['version']
+    old=identity_dir(s,'client-server',current(st,'client-server',frm))
     r=subprocess.run(cli_base(o,newtrust,old/'tls.crt',old/'tls.key')+['PING'],capture_output=True,text=True,timeout=30)
     if r.returncode==0 or 'PONG' in r.stdout:raise RuntimeError('old-CA certificate still accepted')
     r=subprocess.run(base+['PING'],capture_output=True,text=True,timeout=30)
@@ -203,7 +216,7 @@ def finalize(s,o):
         die('enforcement failed ('+str(e)+'); old CA remains UNTRUSTED (new-only trust kept), rerun finalize')
     shutil.rmtree(s/'ca'/f'gen-{frm}')
     for r in ROLES:
-        for e in [e for e in st['issued'].get(r,[]) if e['generation']!=to]:shutil.rmtree(s/'identities'/r/e['version'],ignore_errors=True)
+        for e in [e for e in st['issued'].get(r,[]) if e['generation']!=to]:shutil.rmtree(identity_dir(s,r,e),ignore_errors=True)
         st['issued'][r]=[e for e in st['issued'].get(r,[]) if e['generation']==to]
     st['generation']=to;st.pop('pending');write_state(s,st)
 def main():

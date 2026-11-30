@@ -9,14 +9,61 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import os
 import re
 import socket
 import ssl
+import stat
 import time
 
 
 class Denied(ValueError):
     pass
+
+
+CONFIG_LIMIT = 1024 * 1024
+
+
+def load_config(value, *, root):
+    """Read an operator JSON config. Kubernetes Secret symlinks are followed only to a
+    regular, root- or service-owned target that is not writable by group/other, and the
+    target is opened without following links so it cannot be swapped after validation."""
+    raw = os.fspath(value)
+    if (not isinstance(raw, str) or not raw.startswith('/') or '\\' in raw
+            or any(ord(c) < 32 for c in raw)
+            or any(part in ('', '.', '..') for part in raw[1:].split('/'))):
+        raise ValueError('Absolute config path required')
+    from pathlib import Path
+    boundary = Path(root)
+    candidate = Path(raw)
+
+    if (not boundary.is_absolute()
+            or boundary == Path("/")
+            or not candidate.is_relative_to(boundary)
+            or candidate == boundary):
+        raise ValueError("Config outside authorized root")
+
+    trusted = boundary.resolve(strict=True)
+    if trusted != boundary or not trusted.is_dir():
+        raise ValueError("Invalid config root")
+
+    target = candidate.resolve(strict=True)
+    if not target.is_relative_to(trusted):
+        raise ValueError("Config target escapes authorized root")
+    fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, 'O_CLOEXEC', 0))
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or info.st_uid not in (0, os.getuid())
+                or info.st_mode & 0o022):
+            raise ValueError('Regular owner-protected config required')
+        parent = os.stat(os.path.dirname(target))
+        if parent.st_mode & 0o022 and not parent.st_mode & stat.S_ISVTX:
+            raise ValueError('Writable config directory denied')
+        data = stream.read(CONFIG_LIMIT + 1)
+    if len(data) > CONFIG_LIMIT:
+        raise ValueError('Config size limit exceeded')
+    return json.loads(data)
 
 
 def host_name(value):
@@ -224,6 +271,5 @@ if __name__ == '__main__':
     import argparse
     p=argparse.ArgumentParser();p.add_argument('--policy',required=True);p.add_argument('--cert',required=True);p.add_argument('--key',required=True)
     a=p.parse_args()
-    with open(a.policy) as stream:
-        config=json.load(stream)
+    config = load_config(a.policy, root="/etc/policy")
     asyncio.run(serve(config,a.cert,a.key))

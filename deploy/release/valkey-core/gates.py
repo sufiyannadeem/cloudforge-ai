@@ -8,7 +8,7 @@ from pathlib import Path
 import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
-from secure_paths import operator_path, confined_path, confined_file
+from secure_paths import operator_path, confined_path, confined_file, read_operator_bytes
 
 REQUIRED=('input_acquisition','license_compliance','valkey_image_scan','valkey_runtime_and_revocation','argocd_image_provenance','argocd_v3_6_3_compatibility','argocd_manifests_reviewed','argocd_image_scan','vulnerability_intelligence')
 def workflow(repo):return f'https://github.com/{repo}/.github/workflows/release-images.yml@refs/heads/main'
@@ -17,7 +17,7 @@ def record(d,name,rev,src=None,raw=(),image_id=None,env=os.environ):
     d=operator_path(d)
     if src:src=operator_path(src,must_exist=True)
     raw=[operator_path(f,must_exist=True) for f in raw]
-    body=json.load(open(src)) if src else {}
+    body=json.loads(read_operator_bytes(src)) if src else {}
     if body.get('violations'):raise SystemExit('FAIL: gate has violations')
     repo=env['GITHUB_REPOSITORY'].lower();p=Path(d);(p/'raw').mkdir(parents=True,exist_ok=True);hashes={}
     for f in raw:

@@ -12,7 +12,7 @@ import yaml
 import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
-from secure_paths import operator_path
+from secure_paths import operator_path, read_operator_bytes
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -228,7 +228,7 @@ if __name__=='__main__':
     mode.add_argument('--argocd-enrollment', action='store_true')
     mode.add_argument('--service-bootstrap', action='store_true')
     args=parser.parse_args()
-    configs=[json.loads(path.read_text()) for path in args.config]
+    configs=[json.loads(read_operator_bytes(path)) for path in args.config]
     if args.argocd_enrollment:
         enrollment=runpy.run_path(str(ROOT/'deploy/release/argocd/enrollment.py'))
         documents=enrollment['render'](configs, render)

@@ -160,3 +160,55 @@ def test_existing_helm_pin_is_supported_without_url_bypass():
     actual=json.loads(M['LOCK'].read_bytes())
     record=next(r for r in actual['objects']if r['id']=='tool-helm')
     assert M['checked_url'](record['url'])==record['url']
+
+
+@pytest.mark.parametrize("url", [
+    "https://@github.com/org/repo/releases/download/v1/a",
+    "https://github.com/org/repo/releases/download/v1/../a",
+    "https://github.com/org/repo/releases/download/v1/%2e%2e/a",
+    "https://github.com/org/repo/releases/download/v1/%252e%252e/a",
+    "https://github.com/org/repo/releases/download/v1/%5cfile",
+    "https://github.com/org/repo/releases/download/v1/%00file",
+    "https://github.com/org/repo/releases/download/v1/a\x7f",
+    "https://registry-1.docker.io/v2/evil/project/blobs/sha256:" + "a"*64,
+])
+def test_ambiguous_acquisition_urls_denied(url):
+    with pytest.raises(ValueError):
+        M["checked_url"](url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://169.254.169.254/latest/meta-data/",
+    "https://127.0.0.1/private",
+    "https://github.com@evil.invalid/object",
+    "https://quay.io/%2e%2e/private",
+    "https://quay.io/%5cprivate",
+])
+def test_unsafe_redirect_targets_denied(url):
+    with pytest.raises(ValueError):
+        M["checked_url"](url, redirect=True)
+
+
+def test_unapproved_registry_never_opens_network(
+    tmp_path, monkeypatch
+):
+    record = lock()["objects"][0]
+    record["url"] = (
+        "https://registry-1.docker.io/v2/evil/project/blobs/sha256:"
+        + record["sha256"]
+    )
+
+    class Opener:
+        def open(self, *args, **kwargs):
+            pytest.fail("Unauthorized network request")
+
+    monkeypatch.setattr(
+        M["urllib"].request,
+        "build_opener",
+        lambda *args: Opener(),
+    )
+
+    with pytest.raises(ValueError):
+        M["download"](record, tmp_path / "object")
+
+    assert not (tmp_path / "object").exists()

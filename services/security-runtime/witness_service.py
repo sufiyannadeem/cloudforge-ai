@@ -17,6 +17,33 @@ import sqlite3
 from approval_service import Server,canonical
 
 
+def confined_database(database, root):
+    path = Path(database)
+    boundary = Path(root)
+
+    if (not path.is_absolute()
+            or not boundary.is_absolute()
+            or boundary == Path("/")
+            or ".." in path.parts
+            or ".." in boundary.parts
+            or path.parent != boundary):
+        raise ValueError("Database outside authorized storage root")
+
+    if boundary.resolve(strict=True) != boundary:
+        raise ValueError("Symlinked storage root denied")
+
+    info = boundary.stat()
+    if (not stat.S_ISDIR(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o022):
+        raise ValueError("Unsafe storage root")
+
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", path.name):
+        raise ValueError("Invalid database filename")
+
+    return path
+
+
 def protected_database(database, *, create=False):
     path = Path(database)
 
@@ -55,10 +82,13 @@ def protected_database(database, *, create=False):
             if (opened.st_uid != os.getuid()
                     or opened.st_mode & 0o022):
                 raise ValueError('Unsafe database directory')
-            if path.name in ('', '.', '..'):
+            # The file name is attacker-influenced config: accept only a plain, bounded basename.
+            name = path.name
+            if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', name)
+                    or name in ('.', '..') or os.path.basename(name) != name):
                 raise ValueError('Invalid database filename')
             fd = os.open(
-                path.name,
+                name,
                 os.O_WRONLY | os.O_CREAT |
                 os.O_EXCL | os.O_NOFOLLOW,
                 0o600,
@@ -146,10 +176,12 @@ if __name__=='__main__':
     os.umask(0o077)
     import argparse,ssl
     from workload_tls import Credentials
-    p=argparse.ArgumentParser();p.add_argument('--config',required=True);p.add_argument('--bootstrap-new-store',action='store_true');a=p.parse_args()
-    with open(a.config) as stream:config=json.load(stream)
-    if a.bootstrap_new_store:Store.bootstrap(config['database'])
-    store=Store(config['database'],config['controller_peer_names']);credentials=Credentials(config['credentials'])
+    from connect_proxy import load_config
+    p=argparse.ArgumentParser();p.add_argument('--config',required=True);p.add_argument('--bootstrap-new-store',action='store_true');p.add_argument("--config-root",required=True);p.add_argument("--storage-root",required=True);a=p.parse_args()
+    config=load_config(a.config, root=a.config_root)
+    database = confined_database(config['database'], a.storage_root)
+    if a.bootstrap_new_store:Store.bootstrap(database)
+    store=Store(database,config['controller_peer_names']);credentials=Credentials(config['credentials'])
     server=Server(('0.0.0.0',8443),store,credentials.context(server=True));server.RequestHandlerClass=Handler
     def select(sock,name,initial):
         try:sock.context=credentials.context(server=True)

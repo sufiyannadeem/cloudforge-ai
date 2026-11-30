@@ -11,6 +11,7 @@ import sys as _boundary_sys
 from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
 from secure_paths import operator_path, relative_parts, confined_path
+from secure_paths import read_operator_bytes, confined_file
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 ORIGINS=('alpine-baselayout','apk-tools','busybox','pax-utils','musl','ca-certificates')
@@ -57,7 +58,7 @@ def main(lockp,out,apkdir=None):
     assert set(org)==set(ORIGINS),'origin set changed'
     manifest=[]
     for k,(commit,ver) in sorted(org.items()):
-        ab=(Path(apkdir)/(k+'.APKBUILD')).read_bytes() if apkdir else get(f'https://gitlab.alpinelinux.org/alpine/aports/-/raw/{commit}/main/{k}/APKBUILD')
+        ab=read_operator_bytes(confined_file(operator_path(apkdir), k+'.APKBUILD')) if apkdir else get(f'https://gitlab.alpinelinux.org/alpine/aports/-/raw/{commit}/main/{k}/APKBUILD')
         ents,sums=parse(ab.decode());d=o/'sources'/k;d.mkdir(parents=True)
         (d/'APKBUILD').write_bytes(ab)
         arc=tarfile.open(fileobj=io.BytesIO(get(f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{commit}/aports-{commit}.tar.gz?path=main/{k}')))
