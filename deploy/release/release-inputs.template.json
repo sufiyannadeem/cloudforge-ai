@@ -21,11 +21,18 @@
     "aiops-service",
     "finops-service",
     "frontend",
-    "postgres"
+    "postgres",
+    "aiops-rag",
+    "inference-worker"
   ],
   "required_future_authorizations": [
     "clean-source approval and commit/push by user",
     "separate explicit signed-release publication approval",
-    "separate deployment authorization after every prerequisite passes"
-  ]
+    "separate deployment authorization after every prerequisite passes",
+    "durable persistence and authenticated retrieval configuration; synthetic candidate is not production corpus approval"
+  ],
+  "semantic_candidate_sha256": null,
+  "semantic_preparation_source": null,
+  "release_contract_sha256": null,
+  "durable_artifact_location": null
 }

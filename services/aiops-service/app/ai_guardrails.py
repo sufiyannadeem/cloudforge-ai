@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import json
 from typing import Any
@@ -191,7 +192,7 @@ class AIGuardrailValidator:
             return AIValidationResult(
                 valid=False,
                 analysis=None,
-                error=str(exc),
+                error=safe_failure(),
             )
 
     def _decode_json(

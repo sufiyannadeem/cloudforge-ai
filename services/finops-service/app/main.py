@@ -1,8 +1,10 @@
+from .safe_errors import install_safe_errors, safe_failure
 import logging
 import os
 from contextlib import asynccontextmanager
 
 import psycopg
+from .rds_auth import connect
 from fastapi import FastAPI, HTTPException
 
 from .service_identity import production_database
@@ -26,13 +28,18 @@ logger = logging.getLogger("cloudforge.finops")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if os.getenv('CLOUDFORGE_DEPLOYMENT_PROFILE')=='portfolio':
+        from .rds_auth import proxy_config
+        import boto3
+        boto3.setup_default_session()
+        boto3.DEFAULT_SESSION._session.set_default_client_config(proxy_config())
     # 1. Attempt Secrets Manager retrieval at startup if configured
     try:
         populate_env_from_secrets_manager(service_name="finops-service")
-    except Exception as exc:
-        logger.error("Failed to load secrets during startup: %s", exc)
+    except Exception:
+        safe_failure()
         if os.getenv("APP_ENV") == "production":
-            raise
+            raise RuntimeError("Secrets initialization failed") from None
 
     # 2. In production, ensure required secrets are present and valid
     if os.getenv("APP_ENV") == "production":
@@ -56,6 +63,9 @@ app = FastAPI(
         "human-approved optimization recommendations."
     ),
     lifespan=lifespan,
+    docs_url=None if os.getenv("APP_ENV") == "production" else "/docs",
+    redoc_url=None if os.getenv("APP_ENV") == "production" else "/redoc",
+    openapi_url=None if os.getenv("APP_ENV") == "production" else "/openapi.json",
 )
 
 app.include_router(project_costs_router)
@@ -91,7 +101,7 @@ def ready() -> dict[str, str]:
             continue
         try:
             production_database(dsn, "cf_finops_project" if name == "FINOPS_PROJECT_DATABASE_URL" else "cf_finops_audit")
-            with psycopg.connect(dsn, connect_timeout=2, autocommit=True,
+            with connect(dsn, "cf_finops_project" if name == "FINOPS_PROJECT_DATABASE_URL" else "cf_finops_audit", connect_timeout=2, autocommit=True,
                                  options="-c statement_timeout=1000") as db:
                 db.execute("SELECT 1")
         except (psycopg.Error, RuntimeError):
@@ -100,3 +110,7 @@ def ready() -> dict[str, str]:
         "service": "finops-service",
         "status": "ready",
     }
+
+
+# Outermost application middleware prevents raw unhandled tracebacks in ordinary logs.
+install_safe_errors(app)

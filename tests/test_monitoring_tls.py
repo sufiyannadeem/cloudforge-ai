@@ -1,5 +1,6 @@
 """Real local TLS handshakes: no cloud calls and no verification bypasses."""
 import importlib.util
+import types
 import json
 import os
 from pathlib import Path
@@ -44,9 +45,13 @@ def endpoint(tmp_path,monkeypatch):
 
 
 def client(service,url):
+    # A unique synthetic PACKAGE for each service preserves relative imports and
+    # prevents the two services' identically named app modules from colliding.
     name='tls_'+service.replace('-','_')
-    spec=importlib.util.spec_from_file_location(name,ROOT/'services'/service/'app/prometheus_client.py')
-    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+    package=types.ModuleType(name);package.__path__=[str(ROOT/'services'/service/'app')]
+    sys.modules[name]=package
+    spec=importlib.util.spec_from_file_location(name+'.prometheus_client',ROOT/'services'/service/'app/prometheus_client.py')
+    module=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)
     return module.PrometheusClient(base_url=url,timeout_seconds=2)
 
 
@@ -55,7 +60,7 @@ def test_python_clients_verify_ca_and_hostname(endpoint,service):
     url,cert=endpoint
     env=dict(os.environ);env.pop('SSL_CERT_FILE',None);env['APP_ENV']='production'
     # CA variables are configured before process startup in rendered workloads.
-    probe = "import importlib.util,json,sys; spec=importlib.util.spec_from_file_location('probe',sys.argv[1]); m=importlib.util.module_from_spec(spec);sys.modules['probe']=m;spec.loader.exec_module(m);r=m.PrometheusClient(base_url=sys.argv[2],timeout_seconds=2).query('up');print(json.dumps({'error':r.error,'value':r.value}))"
+    probe = "import importlib.util,json,sys,types,pathlib; pkg=types.ModuleType('probe');pkg.__path__=[str(pathlib.Path(sys.argv[1]).parent)];sys.modules['probe']=pkg; spec=importlib.util.spec_from_file_location('probe.prometheus_client',sys.argv[1]); m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m);r=m.PrometheusClient(base_url=sys.argv[2],timeout_seconds=2).query('up');print(json.dumps({'error':r.error,'value':r.value}))"
     command=[sys.executable,'-c',probe,str(ROOT/'services'/service/'app/prometheus_client.py')]
     def query(target):
         return json.loads(subprocess.check_output(command+[target],env=env,text=True,timeout=10))

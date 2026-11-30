@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -307,7 +308,7 @@ class AWSFinOpsService:
                     total_cost=0.0,
                     entries=[],
                     available=False,
-                    status_message=f"Resource-level cost attribution is unavailable: {exc}",
+                    status_message=f"Resource-level cost attribution is unavailable: {safe_failure()}",
                 )
 
         tag_key = tag_map.get(

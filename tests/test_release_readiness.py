@@ -11,7 +11,8 @@ def candidate():
     p={'repository':'sufiyannadeem/cloudforge-ai','approved_revision':'a'*40,'run_id':'999','run_attempt':'1'}
     release={'revision':p['approved_revision'],'run_id':'999','run_attempt':'1',
              'images':{s:f'ghcr.io/{p["repository"]}/{s}@sha256:'+('b'*64) for s in m['RELEASE']['SERVICES']},
-             'provenance':{s:{'image_id':'sha256:'+'c'*64,'archive_sha256':'d'*64,'sbom_sha256':'e'*64} for s in m['RELEASE']['SERVICES']}}
+             'provenance':{s:{'image_id':'sha256:'+'c'*64,'archive_sha256':'d'*64,'sbom_sha256':'e'*64,'scan_sha256':'f'*64,'semantic_sha256':'1'*64 if s=='aiops-rag' else None} for s in m['RELEASE']['SERVICES']}}
+    release['controller_images']={'valkey-core':f'ghcr.io/{p["repository"]}/valkey-core@sha256:'+'b'*64};release['controller_provenance']={'image_id':'sha256:'+'c'*64,'archive_sha256':'d'*64,'gates_index_sha256':'e'*64}
     return p,release
 
 def test_new_manifest_config_digest_can_differ_from_registry_digest():

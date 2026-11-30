@@ -1,0 +1,23 @@
+{
+  "status": "BLOCKED_UNENROLLED",
+  "identity_issuer": null,
+  "enrollment_authority_public_key": null,
+  "reviewers": [],
+  "submitter_peer_names": [],
+  "witness_url": null,
+  "witness_tls_secret": null,
+  "gate_signer_identity": "https://github.com/sufiyannadeem/cloudforge-ai/.github/workflows/consolidated-release-verification.yml@refs/heads/main",
+  "required_gates": [
+    "full-history-gitleaks",
+    "all-severity-misconfiguration-review",
+    "postgres-admission-concurrency",
+    "semantic-release",
+    "immutable-image-verification",
+    "strict-schemas",
+    "internal-mtls-negative",
+    "restricted-connectivity",
+    "independent-risk-decisions",
+    "free-plan-eligibility"
+  ],
+  "production_execution_enabled": false
+}

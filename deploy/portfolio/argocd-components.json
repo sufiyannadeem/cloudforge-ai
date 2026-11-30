@@ -1,0 +1,13 @@
+{
+  "status": "REQUEST_BUDGETS_NOT_OBSERVED_CHART_READBACK",
+  "components": [
+    {"name":"argocd-server","cpu_m":100,"memory_mi":256,"pods":1},
+    {"name":"argocd-repo-server","cpu_m":100,"memory_mi":512,"pods":1},
+    {"name":"argocd-application-controller","cpu_m":100,"memory_mi":512,"pods":1},
+    {"name":"argocd-redis","cpu_m":25,"memory_mi":128,"pods":1},
+    {"name":"argocd-dex-standby","cpu_m":50,"memory_mi":128,"pods":1},
+    {"name":"argocd-applicationset-standby","cpu_m":50,"memory_mi":128,"pods":1},
+    {"name":"argocd-notifications-standby","cpu_m":25,"memory_mi":128,"pods":1}
+  ],
+  "limits": "No omitted plugin/init/sidecar allowed; chart image pins and measured resources required. Dex, ApplicationSet and notifications remain disabled, but their full request budgets are reserved conservatively."
+}

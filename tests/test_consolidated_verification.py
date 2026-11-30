@@ -144,3 +144,28 @@ def test_preparation_cannot_satisfy_semantic_release_status():
         assert any('require-same-sha.py --kind integration' in step.get('run','') for step in job['steps'])
     selected=next(step for step in semantic['jobs']['semantic-verification']['steps'] if step.get('name','').startswith('Select independently'))
     assert selected['env']['SEMANTIC_CANDIDATE_SHA256']=='${{ vars.SEMANTIC_CANDIDATE_SHA256 }}'
+    steps = semantic['jobs']['semantic-verification']['steps']
+    authenticates = next(step for step in steps if '--kind preparation' in step.get('run', ''))
+    assert authenticates['if'] == "inputs.runner_profile == 'hosted'"
+    assert '--preparation-source' in authenticates['run']
+    assert selected['env']['PREPARATION_RUN_ID'] == '${{ inputs.preparation_run_id }}'
+    proof = next(step for step in steps if step.get('name') == 'Retain hosted candidate digest for release')
+    benchmark = next(step for step in steps if 'verify-rag-release.py benchmark' in step.get('run', ''))
+    assert steps.index(proof) > steps.index(benchmark)
+    assert proof['with']['if-no-files-found'] == 'error'
+    release = yaml.load((ROOT/'.github/workflows/release-images.yml').read_text(), Loader=yaml.BaseLoader)
+    release_steps = release['jobs']['build-scan']['steps']
+    download = next(step for step in release_steps if step.get('name') == 'Read the hosted verified candidate digest')
+    assert download['with']['name'] == (
+        'verified-semantic-${{ (!inputs.publish && inputs.semantic_preparation_sha) || github.sha }}-'
+        '${{ inputs.semantic_verification_run_id }}-${{ inputs.semantic_verification_run_attempt }}'
+    )
+    binding = next(step for step in release_steps
+                   if step.get('name', '').startswith('Bind publication'))
+    assert binding['env']['PUBLISH'] == '${{ inputs.publish }}'
+    assert 'approved_sha="$GITHUB_SHA"' in binding['run']
+    assert 'if [[ "$PUBLISH" == false &&' in binding['run']
+    assert 'test "$PREPARATION_SHA" = "$main_sha"' in binding['run']
+    assert 'GITHUB_SHA="$approved_sha" python3 scripts/ci/require-same-sha.py --kind semantic-verification' in binding['run']
+    assert release['jobs']['publish']['if'] == "inputs.publish && github.ref == 'refs/heads/main'"
+    assert any("proof.read_bytes() !=" in step.get('run', '') for step in release_steps)

@@ -5,7 +5,7 @@
 #   Internet → API Gateway HTTP API (HTTPS, public endpoint, managed TLS)
 #              → VPC Link (private, stays in AWS backbone)
 #              → Internal ALB (scheme=internal, private subnets only)
-#              → frontend pod IPs :30443 (HTTPS) via Target Group
+#              → ASG-managed node targets :30443 → local ready frontend TLS endpoint
 #
 # The ALB has internal=true; tags do not enforce its scheme.
 # The API Gateway endpoint is the sole public entry point; no ALB listener
@@ -14,7 +14,7 @@
 
 # -----------------------------------------------------------------------------
 # 1. Security Group: Internal ALB
-#    Private ingress from VPC Link ENIs; backend HTTPS only to the EKS security group.
+#    HTTPS443 from VPC Link; HTTPS30443 to the EKS node identity only.
 # -----------------------------------------------------------------------------
 resource "aws_security_group" "internal_alb" {
   name        = "${local.name_prefix}-internal-alb-sg"
@@ -30,7 +30,7 @@ resource "aws_security_group" "internal_alb" {
   }
 
   egress {
-    description     = "HTTPS only to the frontend pod port"
+    description     = "Encrypted frontend NodePort on EKS nodes"
     from_port       = 30443
     to_port         = 30443
     protocol        = "tcp"
@@ -45,7 +45,7 @@ resource "aws_security_group" "internal_alb" {
   })
 }
 
-# Separate ENI identity: VPC Link sends verified HTTPS to the internal ALB listener.
+# Separate ENI identity: VPC Link sends verified HTTPS443 to the internal listener.
 resource "aws_security_group" "vpc_link" {
   name        = "${local.name_prefix}-vpc-link-sg"
   description = "API Gateway VPC Link ENIs"
@@ -96,15 +96,15 @@ resource "aws_lb" "internal" {
 }
 
 # -----------------------------------------------------------------------------
-# 3. Target Group: forward to frontend pods over HTTPS on port 30443
-#    target_type = "ip" to target pod IPs directly (required for EKS with VPC CNI).
+# 3. Target Group: HTTPS30443 to nodes with ready local frontend endpoints
+#    Instance targets use the source-preserving frontend HTTPS NodePort.
 # -----------------------------------------------------------------------------
 resource "aws_lb_target_group" "frontend" {
   name_prefix = "cf-fe-"
   port        = 30443
   protocol    = "HTTPS"
   vpc_id      = module.vpc.vpc_id
-  target_type = "ip"
+  target_type = "instance"
 
   health_check {
     enabled             = true
@@ -118,9 +118,9 @@ resource "aws_lb_target_group" "frontend" {
     matcher             = "200"
   }
 
-  lifecycle { create_before_destroy = true }
 
   deregistration_delay = 30
+  lifecycle { create_before_destroy = true }
 
   tags = merge(local.common_tags, {
     Name                      = "${local.name_prefix}-frontend-tg"
@@ -129,8 +129,9 @@ resource "aws_lb_target_group" "frontend" {
 }
 
 # -----------------------------------------------------------------------------
-# 4. Internal HTTPS listener (retain historical Terraform resource address)
-# -----------------------------------------------------------------------------
+# 4. Mandatory HTTPS listener. Historical resource address retained for state continuity.
+# No plaintext listener or scanner exception. ALB target TLS encrypts but ALB does
+# not validate target certificates; see the mandatory architecture acceptance record.
 resource "aws_lb_listener" "internal_http" {
   load_balancer_arn = aws_lb.internal.arn
   port              = 443
@@ -142,6 +143,10 @@ resource "aws_lb_listener" "internal_http" {
     precondition {
       condition     = startswith(var.internal_alb_certificate_arn, "arn:aws:acm:${var.aws_region}:")
       error_message = "The ALB certificate must be issued in the deployment region."
+    }
+    precondition {
+      condition     = var.internal_alb_server_name == var.public_domain_name
+      error_message = "The verified ALB hostname must match the approved public domain."
     }
   }
 
@@ -168,17 +173,16 @@ resource "aws_apigatewayv2_vpc_link" "main" {
 
 # -----------------------------------------------------------------------------
 # 6. API Gateway HTTP API
-#    Single public HTTPS endpoint. TLS is managed by API Gateway (no ACM cert
-#    procurement required for the default execute-api domain). A custom domain
-#    with an ACM certificate can be added via aws_apigatewayv2_domain_name.
+#    Mandatory exact ACM-backed custom domain; default execute-api access disabled.
 # -----------------------------------------------------------------------------
 resource "aws_apigatewayv2_api" "main" {
-  name          = "${local.name_prefix}-api"
-  protocol_type = "HTTP"
-  description   = "CloudForge AI public HTTP API — sole internet-facing entry point"
+  name                         = "${local.name_prefix}-api"
+  protocol_type                = "HTTP"
+  disable_execute_api_endpoint = true
+  description                  = "CloudForge AI public HTTP API — sole internet-facing entry point"
 
   cors_configuration {
-    allow_origins = var.api_gateway_cors_origins
+    allow_origins = ["https://${var.public_domain_name}"]
     allow_methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     allow_headers = ["content-type", "authorization", "x-cloudforge-request-id"]
     max_age       = 300
@@ -219,7 +223,8 @@ resource "aws_apigatewayv2_integration" "frontend_proxy" {
 
   # Strip the stage prefix; forwarded headers are reserved by HTTP API mapping.
   request_parameters = {
-    "overwrite:path" = "$request.path"
+    "overwrite:path"                             = "$request.path"
+    "overwrite:header.x-cloudforge-edge-service" = "cloudforge"
   }
 
   payload_format_version = "1.0"
@@ -272,4 +277,13 @@ resource "aws_apigatewayv2_stage" "default" {
 
   tags = local.common_tags
 
+}
+
+# Attach the EKS-managed ASG, not a snapshot of instance IDs/pod IPs. ASG
+# registers replacements and deregisters terminated instances automatically.
+# Never enable ELB-based ASG replacement from application health alone.
+resource "aws_autoscaling_attachment" "frontend" {
+  autoscaling_group_name = one(aws_eks_node_group.default.resources[0].autoscaling_groups).name
+  lb_target_group_arn    = aws_lb_target_group.frontend.arn
+  lifecycle { create_before_destroy = true }
 }

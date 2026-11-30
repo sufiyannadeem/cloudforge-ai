@@ -5,6 +5,7 @@ from typing import Iterator
 import psycopg
 from psycopg import Connection
 from psycopg.rows import dict_row
+from .rds_auth import connect
 
 
 
@@ -18,9 +19,9 @@ def _require_database_url() -> str:
 
 
 @contextmanager
-def get_connection(*, connect_timeout: int = 3) -> Iterator[Connection]:
-    connection = psycopg.connect(
-        _require_database_url(),
+def get_connection(*, connect_timeout: int = 3, principal: str = "cf_aiops") -> Iterator[Connection]:
+    connection = connect(
+        _require_database_url(), principal,
         row_factory=dict_row,
         connect_timeout=connect_timeout,
         options="-c statement_timeout=5000 -c lock_timeout=2000",
@@ -54,7 +55,7 @@ def initialize_database(*, migration: bool = False) -> None:
             raise RuntimeError("Use the explicit migration command before runtime startup")
         from .service_identity import production_database
         production_database(_require_database_url(), "cf_migrator")
-    with get_connection(connect_timeout=5) as connection:
+    with get_connection(connect_timeout=5, principal="cf_migrator" if migration else "cf_aiops") as connection:
         connection.execute("SET LOCAL lock_timeout = '60s'")
         connection.execute("SET LOCAL statement_timeout = '120s'")
         connection.execute("SELECT pg_advisory_xact_lock(719920526321)")

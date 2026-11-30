@@ -1,0 +1,547 @@
+{
+  "days": 4,
+  "selected_for_review_only": "3 x m7i-flex.large; NOT activated",
+  "witness_outside_cluster": true,
+  "limitations": [
+    "Aggregate fit is necessary, not proof of per-node/AZ/volume bin packing",
+    "40% flex baseline is not a full-CPU sustained-performance guarantee",
+    "29 maxPods and 27 pod-IP slots assume secondary-IP mode; actual nodeadm/CNI/ENI/subnet headroom required",
+    "No account quotas, eligible AMI, plan expiry, invoice/credit coverage or zero-cash external hosting verified"
+  ],
+  "candidates": [
+    {
+      "shape": "m7i-flex.large",
+      "workers": 2,
+      "documented_ec2_candidate": true,
+      "account_eligibility_verified": false,
+      "price_hourly_usd": "0.10673",
+      "vcpu_workers": 4,
+      "vcpu_controller_account_with_tenant": 6,
+      "vcpu_independent_witness_account": 2,
+      "allocatable_model": {
+        "cpu_m": 3860,
+        "memory_mi": 15036,
+        "pods": 58,
+        "pod_ips": 54
+      },
+      "daemon_per_node": {
+        "cpu_m": 290,
+        "memory_mi": 704,
+        "pods": 4
+      },
+      "additional_controller_safety_reserve": {
+        "cpu_m": 470,
+        "memory_mi": 1216,
+        "pods": 3
+      },
+      "minimal_node_update": {
+        "strategy": "MINIMAL",
+        "max_unavailable": 1,
+        "no_extra_update_nodes_assumed": true,
+        "interruptions_and_drain_acceptance_required": true
+      },
+      "secondary_ip_max_pods_per_node": 29,
+      "phases": {
+        "steady-with-tenant-and-drift": {
+          "demand": {
+            "cpu_m": 4620,
+            "memory_mi": 10568,
+            "pods": 41
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "UNSAFE-all-app-surge": {
+          "demand": {
+            "cpu_m": 5770,
+            "memory_mi": 12680,
+            "pods": 47
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "rolling-canary-bluegreen": {
+          "demand": {
+            "cpu_m": 4870,
+            "memory_mi": 11144,
+            "pods": 42
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "migration-with-old-release": {
+          "demand": {
+            "cpu_m": 4820,
+            "memory_mi": 11080,
+            "pods": 42
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        }
+      },
+      "four_day_cost": {
+        "period": "4-day",
+        "hours": 96,
+        "usage": "57.08",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "73.08",
+        "rds_surplus_stress_envelope": "87.48",
+        "tax_18_percent_sensitivity": "86.23",
+        "combined_stress_tax_envelope": "103.22",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "121.60",
+        "remaining_deployment_allowance_expected": "71.60",
+        "remaining_credits_combined": "91.46"
+      },
+      "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
+    },
+    {
+      "shape": "m7i-flex.large",
+      "workers": 3,
+      "documented_ec2_candidate": true,
+      "account_eligibility_verified": false,
+      "price_hourly_usd": "0.10673",
+      "vcpu_workers": 6,
+      "vcpu_controller_account_with_tenant": 8,
+      "vcpu_independent_witness_account": 2,
+      "allocatable_model": {
+        "cpu_m": 5790,
+        "memory_mi": 22554,
+        "pods": 87,
+        "pod_ips": 81
+      },
+      "daemon_per_node": {
+        "cpu_m": 290,
+        "memory_mi": 704,
+        "pods": 4
+      },
+      "additional_controller_safety_reserve": {
+        "cpu_m": 470,
+        "memory_mi": 1216,
+        "pods": 3
+      },
+      "minimal_node_update": {
+        "strategy": "MINIMAL",
+        "max_unavailable": 1,
+        "no_extra_update_nodes_assumed": true,
+        "interruptions_and_drain_acceptance_required": true
+      },
+      "secondary_ip_max_pods_per_node": 29,
+      "phases": {
+        "steady-with-tenant-and-drift": {
+          "demand": {
+            "cpu_m": 4910,
+            "memory_mi": 11272,
+            "pods": 45
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "UNSAFE-all-app-surge": {
+          "demand": {
+            "cpu_m": 6060,
+            "memory_mi": 13384,
+            "pods": 51
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "rolling-canary-bluegreen": {
+          "demand": {
+            "cpu_m": 5160,
+            "memory_mi": 11848,
+            "pods": 46
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "migration-with-old-release": {
+          "demand": {
+            "cpu_m": 5110,
+            "memory_mi": 11784,
+            "pods": 46
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        }
+      },
+      "four_day_cost": {
+        "period": "4-day",
+        "hours": 96,
+        "usage": "67.55",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "83.55",
+        "rds_surplus_stress_envelope": "97.95",
+        "tax_18_percent_sensitivity": "98.59",
+        "combined_stress_tax_envelope": "115.58",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "111.13",
+        "remaining_deployment_allowance_expected": "61.13",
+        "remaining_credits_combined": "79.10"
+      },
+      "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
+    },
+    {
+      "shape": "m7i-flex.large",
+      "workers": 4,
+      "documented_ec2_candidate": true,
+      "account_eligibility_verified": false,
+      "price_hourly_usd": "0.10673",
+      "vcpu_workers": 8,
+      "vcpu_controller_account_with_tenant": 10,
+      "vcpu_independent_witness_account": 2,
+      "allocatable_model": {
+        "cpu_m": 7720,
+        "memory_mi": 30072,
+        "pods": 116,
+        "pod_ips": 108
+      },
+      "daemon_per_node": {
+        "cpu_m": 290,
+        "memory_mi": 704,
+        "pods": 4
+      },
+      "additional_controller_safety_reserve": {
+        "cpu_m": 470,
+        "memory_mi": 1216,
+        "pods": 3
+      },
+      "minimal_node_update": {
+        "strategy": "MINIMAL",
+        "max_unavailable": 1,
+        "no_extra_update_nodes_assumed": true,
+        "interruptions_and_drain_acceptance_required": true
+      },
+      "secondary_ip_max_pods_per_node": 29,
+      "phases": {
+        "steady-with-tenant-and-drift": {
+          "demand": {
+            "cpu_m": 5200,
+            "memory_mi": 11976,
+            "pods": 49
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "UNSAFE-all-app-surge": {
+          "demand": {
+            "cpu_m": 6350,
+            "memory_mi": 14088,
+            "pods": 55
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "rolling-canary-bluegreen": {
+          "demand": {
+            "cpu_m": 5450,
+            "memory_mi": 12552,
+            "pods": 50
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "migration-with-old-release": {
+          "demand": {
+            "cpu_m": 5400,
+            "memory_mi": 12488,
+            "pods": 50
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        }
+      },
+      "four_day_cost": {
+        "period": "4-day",
+        "hours": 96,
+        "usage": "78.03",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "94.03",
+        "rds_surplus_stress_envelope": "108.43",
+        "tax_18_percent_sensitivity": "110.95",
+        "combined_stress_tax_envelope": "127.95",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "100.65",
+        "remaining_deployment_allowance_expected": "50.65",
+        "remaining_credits_combined": "66.73"
+      },
+      "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
+    },
+    {
+      "shape": "c7i-flex.large",
+      "workers": 2,
+      "documented_ec2_candidate": true,
+      "account_eligibility_verified": false,
+      "price_hourly_usd": "0.09097",
+      "vcpu_workers": 4,
+      "vcpu_controller_account_with_tenant": 6,
+      "vcpu_independent_witness_account": 2,
+      "allocatable_model": {
+        "cpu_m": 3860,
+        "memory_mi": 6844,
+        "pods": 58,
+        "pod_ips": 54
+      },
+      "daemon_per_node": {
+        "cpu_m": 290,
+        "memory_mi": 704,
+        "pods": 4
+      },
+      "additional_controller_safety_reserve": {
+        "cpu_m": 470,
+        "memory_mi": 1216,
+        "pods": 3
+      },
+      "minimal_node_update": {
+        "strategy": "MINIMAL",
+        "max_unavailable": 1,
+        "no_extra_update_nodes_assumed": true,
+        "interruptions_and_drain_acceptance_required": true
+      },
+      "secondary_ip_max_pods_per_node": 29,
+      "phases": {
+        "steady-with-tenant-and-drift": {
+          "demand": {
+            "cpu_m": 4620,
+            "memory_mi": 10568,
+            "pods": 41
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "UNSAFE-all-app-surge": {
+          "demand": {
+            "cpu_m": 5770,
+            "memory_mi": 12680,
+            "pods": 47
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "rolling-canary-bluegreen": {
+          "demand": {
+            "cpu_m": 4870,
+            "memory_mi": 11144,
+            "pods": 42
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "migration-with-old-release": {
+          "demand": {
+            "cpu_m": 4820,
+            "memory_mi": 11080,
+            "pods": 42
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        }
+      },
+      "four_day_cost": {
+        "period": "4-day",
+        "hours": 96,
+        "usage": "54.05",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "70.05",
+        "rds_surplus_stress_envelope": "84.45",
+        "tax_18_percent_sensitivity": "82.66",
+        "combined_stress_tax_envelope": "99.65",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "124.63",
+        "remaining_deployment_allowance_expected": "74.63",
+        "remaining_credits_combined": "95.03"
+      },
+      "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
+    },
+    {
+      "shape": "c7i-flex.large",
+      "workers": 3,
+      "documented_ec2_candidate": true,
+      "account_eligibility_verified": false,
+      "price_hourly_usd": "0.09097",
+      "vcpu_workers": 6,
+      "vcpu_controller_account_with_tenant": 8,
+      "vcpu_independent_witness_account": 2,
+      "allocatable_model": {
+        "cpu_m": 5790,
+        "memory_mi": 10266,
+        "pods": 87,
+        "pod_ips": 81
+      },
+      "daemon_per_node": {
+        "cpu_m": 290,
+        "memory_mi": 704,
+        "pods": 4
+      },
+      "additional_controller_safety_reserve": {
+        "cpu_m": 470,
+        "memory_mi": 1216,
+        "pods": 3
+      },
+      "minimal_node_update": {
+        "strategy": "MINIMAL",
+        "max_unavailable": 1,
+        "no_extra_update_nodes_assumed": true,
+        "interruptions_and_drain_acceptance_required": true
+      },
+      "secondary_ip_max_pods_per_node": 29,
+      "phases": {
+        "steady-with-tenant-and-drift": {
+          "demand": {
+            "cpu_m": 4910,
+            "memory_mi": 11272,
+            "pods": 45
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "UNSAFE-all-app-surge": {
+          "demand": {
+            "cpu_m": 6060,
+            "memory_mi": 13384,
+            "pods": 51
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "rolling-canary-bluegreen": {
+          "demand": {
+            "cpu_m": 5160,
+            "memory_mi": 11848,
+            "pods": 46
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "migration-with-old-release": {
+          "demand": {
+            "cpu_m": 5110,
+            "memory_mi": 11784,
+            "pods": 46
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        }
+      },
+      "four_day_cost": {
+        "period": "4-day",
+        "hours": 96,
+        "usage": "63.01",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "79.01",
+        "rds_surplus_stress_envelope": "93.41",
+        "tax_18_percent_sensitivity": "93.24",
+        "combined_stress_tax_envelope": "110.23",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "115.67",
+        "remaining_deployment_allowance_expected": "65.67",
+        "remaining_credits_combined": "84.45"
+      },
+      "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
+    },
+    {
+      "shape": "c7i-flex.large",
+      "workers": 4,
+      "documented_ec2_candidate": true,
+      "account_eligibility_verified": false,
+      "price_hourly_usd": "0.09097",
+      "vcpu_workers": 8,
+      "vcpu_controller_account_with_tenant": 10,
+      "vcpu_independent_witness_account": 2,
+      "allocatable_model": {
+        "cpu_m": 7720,
+        "memory_mi": 13688,
+        "pods": 116,
+        "pod_ips": 108
+      },
+      "daemon_per_node": {
+        "cpu_m": 290,
+        "memory_mi": 704,
+        "pods": 4
+      },
+      "additional_controller_safety_reserve": {
+        "cpu_m": 470,
+        "memory_mi": 1216,
+        "pods": 3
+      },
+      "minimal_node_update": {
+        "strategy": "MINIMAL",
+        "max_unavailable": 1,
+        "no_extra_update_nodes_assumed": true,
+        "interruptions_and_drain_acceptance_required": true
+      },
+      "secondary_ip_max_pods_per_node": 29,
+      "phases": {
+        "steady-with-tenant-and-drift": {
+          "demand": {
+            "cpu_m": 5200,
+            "memory_mi": 11976,
+            "pods": 49
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "UNSAFE-all-app-surge": {
+          "demand": {
+            "cpu_m": 6350,
+            "memory_mi": 14088,
+            "pods": 55
+          },
+          "aggregate_fit": false,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "rolling-canary-bluegreen": {
+          "demand": {
+            "cpu_m": 5450,
+            "memory_mi": 12552,
+            "pods": 50
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        },
+        "migration-with-old-release": {
+          "demand": {
+            "cpu_m": 5400,
+            "memory_mi": 12488,
+            "pods": 50
+          },
+          "aggregate_fit": true,
+          "guaranteed_baseline_cpu_fit": false
+        }
+      },
+      "four_day_cost": {
+        "period": "4-day",
+        "hours": 96,
+        "usage": "71.98",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "87.98",
+        "rds_surplus_stress_envelope": "102.38",
+        "tax_18_percent_sensitivity": "103.81",
+        "combined_stress_tax_envelope": "120.81",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "106.70",
+        "remaining_deployment_allowance_expected": "56.70",
+        "remaining_credits_combined": "73.87"
+      },
+      "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
+    }
+  ]
+}

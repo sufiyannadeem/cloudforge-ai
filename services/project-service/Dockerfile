@@ -19,6 +19,8 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     -o /project-service ./cmd/server
 
 
+RUN cd /service-identity && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /cloudforge-health ./cmd/cloudforge-health
+
 # ---------- Runtime stage ----------
 FROM alpine:3.22
 
@@ -28,6 +30,7 @@ RUN apk add --no-cache ca-certificates wget 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5
     && addgroup -S appgroup \
     && adduser -S appuser -G appgroup
 
+COPY --from=builder /cloudforge-health /usr/local/bin/cloudforge-health
 COPY --from=builder /project-service /app/project-service
 
 RUN chown -R appuser:appgroup /app

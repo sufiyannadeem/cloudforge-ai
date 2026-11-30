@@ -4,6 +4,9 @@ import "./globals.css";
 import { ViewerSession } from "@/components/layout/ViewerSession";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 
+// Nonce CSP requires request-time HTML; do not cache a nonce across users.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "CloudForge AI",
   description:

@@ -1,0 +1,13 @@
+# Review-only enterprise security profile. NOT an apply authorization.
+# Existing AWS-duty roles must be bound in database_existing_role_names after exact
+# IRSA trust read-back; never replace them with DB-only roles and break operations.
+environment                  = "prod"
+rds_iam_authentication       = true
+rds_deletion_protection      = true
+rds_skip_final_snapshot      = false
+rds_final_snapshot_identifier = null # BLOCKED until an exact unique name is approved.
+manage_strict_vpc_cni        = true
+vpc_cni_addon_version        = "" # BLOCKED until exact EKS-compatible >=1.21 build is reviewed.
+enable_isolated_inference    = false # Bind identity, TLS, secrets and ledger before packaging worker.
+# Required network topology/endpoints/HA sizing retain separate existing review;
+# this file does not create extra NATs, proxies, clusters or databases.

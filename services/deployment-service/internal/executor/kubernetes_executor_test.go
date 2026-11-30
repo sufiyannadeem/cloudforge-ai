@@ -710,9 +710,9 @@ func TestKubernetesExecutorDeploymentServicePortsAndSelectorsMatch(t *testing.T)
 		t.Fatal("Deployment containerPort is not 8080")
 	}
 
-	// Check Service targetPort is 8080 and port is 80
-	if !strings.Contains(serviceDoc, "port: 80") {
-		t.Fatal("Service port is not 80")
+	// Check Service targetPort and port are both 8080
+	if !strings.Contains(serviceDoc, "    port: 8080\n") {
+		t.Fatal("Service port is not 8080")
 	}
 	if !strings.Contains(serviceDoc, "targetPort: 8080") {
 		t.Fatal("Service targetPort is not 8080")
@@ -775,9 +775,9 @@ func TestKubernetesReconcileIsReadOnlyAndRequiresMatchingObjects(t *testing.T) {
 		 "status":{"observedGeneration":2,"replicas":2,"updatedReplicas":2,"availableReplicas":2}},
 		{"kind":"Service","metadata":{"name":"%[1]s","namespace":"%[2]s",
 		 "annotations":{"cloudforge.ai/deployment-id":"%[3]s"}},
-		 "spec":{"type":"ClusterIP","selector":{"app.kubernetes.io/name":"%[1]s"},
-		 "ports":[{"port":80,"targetPort":8080}]}}
-	]}`, name, d.Namespace, d.ID, d.Image)
+		 "spec":{"type":"ClusterIP","selector":{"app.kubernetes.io/name":"%[1]s","cloudforge.ai/project-id":"%[5]s"},
+		 "ports":[{"port":8080,"targetPort":8080}]}}
+	]}`, name, d.Namespace, d.ID, d.Image, d.ProjectID)
 	getter := &mockDeploymentGetter{getByIDFunc: func(context.Context, uuid.UUID) (model.Deployment, error) {
 		return d, nil
 	}}
@@ -797,6 +797,22 @@ func TestKubernetesReconcileIsReadOnlyAndRequiresMatchingObjects(t *testing.T) {
 	if err := exec.Reconcile(context.Background(), uuid.New()); err == nil {
 		t.Fatal("recovered another deployment's objects")
 	}
+	currentPort := output
+	output = strings.Replace(output, `"port":8080,"targetPort":8080`, `"port":80,"targetPort":8080`, 1)
+	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
+		t.Fatal("accepted legacy Service port")
+	}
+	output = strings.Replace(currentPort, `"ports":[{"port":8080,"targetPort":8080}]`, `"ports":[{"port":80,"targetPort":8080},{"port":8080,"targetPort":8080}]`, 1)
+	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
+		t.Fatal("accepted dual-port migration state")
+	}
+	output = currentPort
+	saved := output
+	output = strings.Replace(output, d.ProjectID.String(), uuid.NewString(), 1)
+	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
+		t.Fatal("reconciled foreign Service selector")
+	}
+	output = saved
 	output = strings.Replace(output, `"observedGeneration":2`, `"observedGeneration":1`, 1)
 	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
 		t.Fatal("accepted an unobserved deployment generation")

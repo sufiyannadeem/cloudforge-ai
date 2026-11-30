@@ -1,6 +1,8 @@
+from .safe_errors import install_safe_errors, safe_failure, safe_exception
 import hmac
 
 import psycopg
+from .rds_auth import connect
 from starlette.concurrency import run_in_threadpool
 from contextlib import asynccontextmanager
 from pydantic import BaseModel
@@ -38,10 +40,10 @@ async def lifespan(app: FastAPI):
     # 1. Attempt Secrets Manager retrieval at startup if configured
     try:
         populate_env_from_secrets_manager(service_name="aiops-service")
-    except Exception as exc:
-        logger.error("Failed to load secrets during startup: %s", exc)
+    except Exception:
+        safe_failure()
         if os.getenv("APP_ENV") == "production":
-            raise
+            raise RuntimeError("Secrets initialization failed") from None
 
     # 2. In production, ensure required secrets and configuration are present and valid
     if os.getenv("APP_ENV") == "production":
@@ -79,7 +81,22 @@ app = FastAPI(
         "and persistent incident storage."
     ),
     lifespan=lifespan,
+    docs_url=None if os.getenv("APP_ENV") == "production" else "/docs",
+    redoc_url=None if os.getenv("APP_ENV") == "production" else "/redoc",
+    openapi_url=None if os.getenv("APP_ENV") == "production" else "/openapi.json",
 )
+
+async def _buffer_ingress(request: Request, limit: int) -> bytearray:
+    import asyncio
+    payload = bytearray()
+    async with asyncio.timeout(3):
+        async for chunk in request.stream():
+            if len(chunk) > limit - len(payload):
+                raise HTTPException(413, "Request body too large")
+            payload.extend(chunk)
+    request._body = bytes(payload)
+    return payload
+
 
 @app.middleware("http")
 async def authorize_requests(request: Request, call_next):
@@ -95,6 +112,12 @@ async def authorize_requests(request: Request, call_next):
             or not hmac.compare_digest(supplied.encode(), f"Bearer {key}".encode())
         ):
             return JSONResponse({"detail": "Alertmanager identity required"}, status_code=401)
+        try:
+            await _buffer_ingress(request, 1024 * 1024)
+        except HTTPException as exc:
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+        except TimeoutError:
+            return JSONResponse({"detail": "Alert request timed out"}, status_code=408)
         return await call_next(request)
 
     try:
@@ -117,17 +140,12 @@ async def authorize_requests(request: Request, call_next):
         expected_body = claims.get("body")
         if not isinstance(expected_body, str) or len(expected_body) != 64:
             return JSONResponse({"detail": "Body-bound review identity required"}, status_code=401)
-        import asyncio
-        payload = bytearray()
         try:
-            async with asyncio.timeout(3):
-                async for chunk in request.stream():
-                    payload.extend(chunk)
-                    if len(payload) > 16384:
-                        return JSONResponse({"detail": "Review request too large"}, status_code=413)
+            payload = await _buffer_ingress(request, 16384)
+        except HTTPException:
+            return JSONResponse({"detail": "Review request too large"}, status_code=413)
         except TimeoutError:
             return JSONResponse({"detail": "Review request timed out"}, status_code=408)
-        request._body = bytes(payload)
         if not hmac.compare_digest(hashlib.sha256(payload).hexdigest(), expected_body):
             return JSONResponse({"detail": "Review request body mismatch"}, status_code=401)
     # Gate every incident intelligence read/analysis before loading evidence.
@@ -202,7 +220,7 @@ def ready() -> dict[str, str]:
             continue
         try:
             production_database(dsn, "cf_aiops")
-            with psycopg.connect(dsn, connect_timeout=2, autocommit=True,
+            with connect(dsn, "cf_aiops", connect_timeout=2, autocommit=True,
                                  options="-c statement_timeout=1000") as db:
                 db.execute("SELECT 1")
         except (psycopg.Error, RuntimeError):
@@ -295,10 +313,7 @@ def list_incidents(
             sort_order=sort_order,
         )
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error),
-        ) from error
+        raise safe_exception(400) from error
 
     total_pages = (
         (total + page_size - 1) // page_size
@@ -474,3 +489,7 @@ def unassign_incident(
         )
 
     return incident
+
+
+# Outermost application middleware prevents raw unhandled tracebacks in ordinary logs.
+install_safe_errors(app)

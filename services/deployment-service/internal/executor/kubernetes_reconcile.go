@@ -79,8 +79,8 @@ func (k *KubernetesExecutor) Reconcile(ctx context.Context, id uuid.UUID) error 
 				continue
 			}
 			for _, port := range object.Spec.Ports {
-				if object.Spec.Type == "ClusterIP" && len(selector) == 1 &&
-					selector["app.kubernetes.io/name"] == name && port.Port == 80 && port.TargetPort == 8080 {
+				if object.Spec.Type == "ClusterIP" && len(object.Spec.Ports) == 1 && len(selector) == 2 && selector["cloudforge.ai/project-id"] == deployment.ProjectID.String() &&
+					selector["app.kubernetes.io/name"] == name && port.Port == 8080 && port.TargetPort == 8080 {
 					serviceFound = true
 				}
 			}

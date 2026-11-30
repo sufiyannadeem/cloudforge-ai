@@ -38,6 +38,11 @@ def approved_payload(raw: str) -> dict:
 
 
 def external_enabled() -> bool:
+    from .model_contract import approved_contract
+    try:
+        approved_contract()
+    except (OSError, ValueError, TypeError):
+        return False
     return (os.getenv("AI_DISCLOSURE_APPROVED") == "true"
             and os.getenv("AI_TERMS_APPROVED") == "true"
             and os.getenv("AI_BILLING_MODE") == "free_only"

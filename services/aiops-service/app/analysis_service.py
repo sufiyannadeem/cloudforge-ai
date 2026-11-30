@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import json
 import logging
@@ -142,11 +143,7 @@ class IncidentAnalysisService:
         )
 
         if provider_result.status != "success":
-            logger.warning(
-                "AI provider failed for incident %s: %s",
-                incident.id,
-                provider_result.error,
-            )
+            reference = safe_failure()
 
             return incident_store.save_ai_analysis(
                 incident.id,
@@ -155,7 +152,7 @@ class IncidentAnalysisService:
                         "status": "fallback",
                         "provider": provider_result.provider,
                         "model": provider_result.model,
-                        "error": provider_result.error,
+                        "error": reference,
                     }
                 ),
             )
@@ -191,12 +188,7 @@ class IncidentAnalysisService:
         )
 
         if error:
-            logger.warning(
-                "Unable to collect deployment evidence "
-                "for incident %s: %s",
-                incident.id,
-                error,
-            )
+            safe_failure()
 
             return []
 
@@ -746,15 +738,7 @@ class IncidentAnalysisService:
         if validation.valid and validation.analysis:
             return validation.analysis
 
-        error = (
-            validation.error
-            or "AI response failed validation."
-        )
-
-        logger.warning(
-            "AI guardrail validation failed: %s",
-            error,
-        )
+        reference = safe_failure()
 
         return fallback.model_copy(
             update={
@@ -763,7 +747,7 @@ class IncidentAnalysisService:
                 "model": model,
                 "error": (
                     "AI response rejected by guardrails: "
-                    f"{error}"
+                    f"{reference}"
                 ),
             }
         )

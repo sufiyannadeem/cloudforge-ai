@@ -39,6 +39,9 @@ async def infer(request: Request):
         payload=approved_payload(bytes(body).decode())
     except Exception:
         return JSONResponse({'detail':'Unapproved disclosure'},status_code=422)
+    if os.getenv('AI_PROVIDER', 'disabled') != 'gemini':
+        return {'status':'blocked','provider':'gemini','model':None,'content':None,
+                'error':'External provider disabled; no fallback'}
     try:
         from .workload_policy import validate_workload
         validate_workload()
@@ -48,7 +51,6 @@ async def infer(request: Request):
         if os.getenv('AI_WORKLOAD')!='inference':
             raise ValueError()
         provider=AIProvider()
-        provider.provider='gemini'
         result=provider.analyze('',json.dumps(payload))
         return {'status':result.status,'provider':result.provider,'model':result.model,
                 'content':result.content,'error':result.error}

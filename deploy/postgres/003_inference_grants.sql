@@ -6,7 +6,7 @@ DO $$ BEGIN
   CREATE ROLE cf_inference LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD NULL;
  END IF;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='cf_inference' AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls))
- OR EXISTS(SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='cf_inference')
+ OR EXISTS(SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member JOIN pg_roles parent ON parent.oid=m.roleid WHERE (parent.rolname <> 'rds_iam' OR m.admin_option OR m.inherit_option OR m.set_option) AND r.rolname='cf_inference')
  OR EXISTS(SELECT 1 FROM pg_class c JOIN pg_roles r ON r.oid=c.relowner WHERE r.rolname='cf_inference')
  OR EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE r.rolname='cf_inference')
  OR EXISTS(SELECT 1 FROM pg_namespace n JOIN pg_roles r ON r.oid=n.nspowner WHERE r.rolname='cf_inference')
@@ -64,5 +64,5 @@ DO $$ BEGIN
 END $$;
 -- No INSERT/UPDATE/DELETE ownership grants; no inference access to incident/auth/evidence tables.
 COMMIT;
--- DBA only on RDS: GRANT rds_iam TO cf_inference (IAM login role).
+-- DBA only on RDS: use reviewed 006_rds_iam.sql (ADMIN/INHERIT/SET FALSE).
 -- Audit PUBLIC/column/default ACLs and function grants using the release checklist.

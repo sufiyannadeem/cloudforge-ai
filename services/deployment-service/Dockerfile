@@ -16,6 +16,8 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags="-s -w" \
     -o /deployment-service ./cmd/server
 
+RUN cd /service-identity && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /cloudforge-health ./cmd/cloudforge-health
+
 # Runtime stage
 FROM alpine:3.22
 
@@ -25,6 +27,7 @@ RUN apk add --no-cache ca-certificates wget 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5
     && mkdir -p /var/lib/cloudforge/kube /home/appuser/.kube /home/appuser/.aws \
     && chown -R appuser:appgroup /var/lib/cloudforge /home/appuser
 
+COPY --from=builder /cloudforge-health /usr/local/bin/cloudforge-health
 COPY --from=builder /deployment-service /usr/local/bin/deployment-service
 
 USER appuser

@@ -62,6 +62,8 @@ func TestPasswordAndSessionHashes(t *testing.T) {
 
 type testSessions struct{}
 
+func (testSessions) AdmitLogin(context.Context, int) error { return nil }
+
 func (testSessions) Login(_ context.Context, username, password string) (Identity, string, error) {
 	if username != "engineer" || password != "test-account-password" {
 		return Identity{}, "", ErrUnauthorized

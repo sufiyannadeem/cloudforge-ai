@@ -55,7 +55,10 @@ def native():
             containers=aiops['spec']['template']['spec']['containers']
             if len(containers)!=1 or containers[0]['name']!='aiops-service':raise ValueError('AIOps patch did not match exact container')
             env={v['name']:v.get('value') for v in containers[0]['env']}
-            if env.get('AI_PROVIDER')!='gemini':raise ValueError('Inference integration patch not applied')
+            if (env.get('AI_PROVIDER')!='disabled'
+                    or env.get('AI_INTERNAL_KEY_FILE')!='/var/run/inference-auth/request-key'
+                    or env.get('AI_INFERENCE_CA_FILE')!='/etc/cloudforge/inference-ca/ca.crt'):
+                raise ValueError('Disabled inference and authenticated TLS file bindings must be preserved')
     check('native_kustomize','kubectl kustomize <isolated base+services+inference+strategic-patch directory>',kustomize)
     def prometheus():
         tool=os.getenv('PROMTOOL') or shutil.which('promtool')
@@ -84,7 +87,10 @@ def native():
                   'deploy/kubernetes/project-deployment-rbac-example.yml']
         with tempfile.TemporaryDirectory(prefix='cloudforge-schema-check-') as temp:
             path=Path(temp)/'rendered.yaml'
-            path.write_text('\n---\n'.join(rendered+[(ROOT/p).read_text() for p in examples]))
+            tenant=runpy.run_path(str(ROOT/'scripts/render-tenant-isolation.py'))['render']
+            fixture=json.loads((ROOT/'tests/fixtures/tenant-isolation-inputs.json').read_text())
+            tenant_yaml=yaml.safe_dump_all(tenant(fixture),sort_keys=False)
+            path.write_text('\n---\n'.join(rendered+[tenant_yaml]+[(ROOT/p).read_text() for p in examples]))
             run([tool,'-strict','-summary','-kubernetes-version','1.35.0','-schema-location',location,path])
     check('kubernetes_crd_schema','kubeconform -strict -summary -kubernetes-version 1.35.0 -schema-location <approved absolute local schema bundle template> <native renders and Rollouts/RBAC manifests>',schemas)
     return rows
@@ -108,7 +114,12 @@ def postgres():
     output=run([os.getenv('GO','go'),'test','-tags','integration','./internal/repository','-run','TestClaimRemediationApproval','-v','-count=1','-timeout=90s'],cwd=ROOT/'services/deployment-service',env=env,timeout=100)
     if 'SKIP' in output or '--- PASS: TestClaimRemediationApproval' not in output:
         raise ValueError('Required atomic dispatch case did not pass')
-    return [dict(gate='real_postgresql',status='PASS',reason='Real migrations/ACL/store/ledger/import tests and native Go dispatch passed without skips')]
+    # Mandatory across hosted and dedicated profiles; reuse only the isolated release DB.
+    admission_env=dict(env,DATABASE_URL=env['RELEASE_TEST_POSTGRES_DSN'])
+    output=run([os.getenv('GO','go'),'test','-tags','integration','./internal/accounts','-run','^TestReplicaSafeLoginAdmission$','-v','-count=1','-timeout=90s'],cwd=ROOT/'services/project-service',env=admission_env,timeout=100)
+    if 'SKIP' in output or '--- PASS: TestReplicaSafeLoginAdmission' not in output:
+        raise ValueError('Required replica-safe login admission case did not pass')
+    return [dict(gate='real_postgresql',status='PASS',reason='Real migrations/ACL/store/ledger/import tests, native Go dispatch and replica-safe login admission passed without skips')]
 
 
 def write_report(name,content):

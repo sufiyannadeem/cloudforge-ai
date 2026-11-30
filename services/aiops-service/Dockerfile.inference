@@ -6,7 +6,7 @@ RUN apk add --no-cache ca-certificates libstdc++ krb5-libs=1.22.3-r0 \
 COPY requirements.lock .
 RUN python -m pip install --no-cache-dir --no-compile --only-binary=:all: --require-hashes -r requirements.lock
 # Explicit allowlist. No operational APIs, database stores, remediation/execution tools or knowledge.
-COPY app/__init__.py app/inference_main.py app/inference_identity.py app/inference_security.py app/postgres_ledger.py app/workload_policy.py app/ai_provider.py app/gemini_provider.py ./app/
+COPY app/__init__.py app/inference_main.py app/inference_identity.py app/inference_security.py app/postgres_ledger.py app/rds_auth.py app/workload_policy.py app/ai_provider.py app/gemini_provider.py app/model_contract.py app/gemini-model-contract.json app/safe_errors.py ./app/
 USER 10001
 EXPOSE 8443
 CMD ["uvicorn","app.inference_main:app","--host","0.0.0.0","--port","8443","--ssl-keyfile","/var/run/inference-tls/tls.key","--ssl-certfile","/var/run/inference-tls/tls.crt","--limit-concurrency","8","--timeout-keep-alive","2"]

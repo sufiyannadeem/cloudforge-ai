@@ -1,0 +1,25 @@
+{
+  "status": "REVIEW_ONLY_NOT_ENROLLED_OR_ACTIVATED",
+  "repository": "sufiyannadeem/cloudforge-ai",
+  "registry_repository": null,
+  "workflow": ".github/workflows/consolidated-release-verification.yml",
+  "trusted_signer_public_key": null,
+  "trusted_signer_identity": null,
+  "reviewer_identity_to_public_key": {},
+  "protected_scope_sha256": null,
+  "retention": {
+    "local_layout": "indefinite; no garbage collection or deletion API",
+    "registry_minimum_days": 90,
+    "protect_current_and_rollback_digests": true,
+    "protect_approval_and_execution_audit_records": true,
+    "deletion_requires_separate_independent_authorization": true
+  },
+  "access": {
+    "restore_identity": ["pull exact repository"],
+    "publisher_identity": ["push exact repository; no package deletion; protected workflow only"],
+    "approval_controller": ["read exact evidence repository; write protected approval database"],
+    "application_workloads": [],
+    "reviewers": ["review only; no publisher, requester or controller administration privilege"]
+  },
+  "production_execution_enabled": false
+}

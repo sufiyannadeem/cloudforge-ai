@@ -12,11 +12,12 @@ resource "aws_security_group" "runtime_endpoints" {
     to_port     = 443
     cidr_blocks = module.vpc.private_subnets_cidr_blocks
   }
-  tags = local.common_tags
+  egress = [] # Stateful replies only; endpoint ENIs never initiate application traffic.
+  tags   = local.common_tags
 }
 
 resource "aws_vpc_endpoint" "runtime" {
-  for_each            = var.private_runtime_endpoints ? toset(["sts", "ec2", "monitoring"]) : toset([])
+  for_each            = var.private_runtime_endpoints ? toset(concat(tolist(var.runtime_endpoint_services), var.enable_isolated_inference ? ["secretsmanager"] : [])) : toset([])
   vpc_id              = module.vpc.vpc_id
   service_name        = "com.amazonaws.${var.aws_region}.${each.key}"
   vpc_endpoint_type   = "Interface"

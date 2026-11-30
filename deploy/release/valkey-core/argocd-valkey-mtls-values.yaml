@@ -1,0 +1,22 @@
+# Argo CD chart 10.20.0 values for the pinned Valkey core. Use ONLY through argocd-postrender.py (helm --post-renderer):
+# the chart appends "--tls-auth-clients no" and hardcodes "redis-cli --tls --insecure", which the post-renderer replaces.
+# Image digest is the locally built reproducible OCI manifest digest; publish unchanged to this repository by digest.
+redis:
+  enabled: true
+  image:
+    repository: ghcr.io/sufiyannadeem/cloudforge-valkey-core
+    tag: "9.0.8-r0@sha256:f309f4c8ad4b79105c3396af6fc8195ffd672136c031a612eb37abf6128920b3"
+  containerPorts: {redis: 6380}
+  servicePort: 6380
+  tls: {enabled: true, secretName: argocd-redis-tls, certFile: tls.crt, keyFile: tls.key, caCertFile: ca.crt}
+  resources: {requests: {cpu: 25m, memory: 128Mi}, limits: {cpu: 250m, memory: 256Mi}}
+redis-ha: {enabled: false}
+externalRedis: {host: ""}
+redisSecretInit: {enabled: true}
+# First-party reviewed render inputs: Argo CD image pinned by manifest-list digest (v3.6.3); Dex disabled (OIDC is configured
+# directly by prepare-argocd-security.py), so no further unpinned image exists.
+global:
+  image:
+    repository: quay.io/argoproj/argocd
+    tag: "v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d"
+dex: {enabled: false}

@@ -1,3 +1,4 @@
+from .test_model_governance import approved_contract_fixture
 import json
 from concurrent.futures import ThreadPoolExecutor
 
@@ -94,7 +95,7 @@ def test_project_authorization_allows():
                       allowed_subjects={'operator': ['project-a']})
 
 
-def test_gemini_contract_offline(monkeypatch, tmp_path):
+def test_gemini_contract_offline(monkeypatch, tmp_path, approved_contract_fixture):
     import boto3
     import urllib.request
     from types import SimpleNamespace
@@ -112,7 +113,7 @@ def test_gemini_contract_offline(monkeypatch, tmp_path):
         def __enter__(self): return self
         def __exit__(self, *a): pass
         def read(self, limit):
-            return json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {
+            return json.dumps({'modelVersion': approved_contract_fixture['response_versions'][0], 'candidates': [{'finishReason': 'STOP', 'content': {
                 'parts': [{'text': json.dumps(output)}]}}]}).encode()
     calls = []
     def open_request(request, timeout):
@@ -120,7 +121,7 @@ def test_gemini_contract_offline(monkeypatch, tmp_path):
         payload = json.loads(request.data)
         assert 'tools' not in payload
         assert 'ignored secret system prompt' not in request.data.decode()
-        assert request.full_url.endswith('gemini-2.5-flash:generateContent')
+        assert request.full_url.endswith(approved_contract_fixture['request_model']+':generateContent')
         return Response()
     monkeypatch.setattr(urllib.request, 'build_opener', lambda *a: SimpleNamespace(open=open_request))
     provider = AIProvider()

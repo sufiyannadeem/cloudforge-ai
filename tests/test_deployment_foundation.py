@@ -334,6 +334,7 @@ def test_scaffold_deployment_inputs_generates_valid_config(tmp_path, config):
         'vpc_cidr_block': {'value': '10.0.0.0/16'},
         'internal_alb_subnet_cidrs': {'value': ['10.0.1.0/24', '10.0.2.0/24']},
         'api_gateway_endpoint': {'value': 'https://fixture.execute-api.eu-west-1.amazonaws.com'},
+        'public_application_origin': {'value':'https://cloudforge.nadeemsufiyan.in'},
         'eks_cluster_name': {'value': 'cloudforge-dev-eks'},
         'eks_oidc_provider_arn': {'value': 'arn:aws:iam::123456789012:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/EXAMPLE'},
         'rds_master_user_secret_arn': {'value': 'arn:aws:secretsmanager:us-east-1:123456789012:secret:rds-db-123456'},
@@ -344,7 +345,7 @@ def test_scaffold_deployment_inputs_generates_valid_config(tmp_path, config):
     }
 
     bindings = {k: copy.deepcopy(config[k]) for k in ('roles', 'provisioner_role_arn', 'state_bucket', 'secrets', 'egress_cidrs')}
-    bindings['frontend_transport'] = {'tls_secret':'fixture-frontend-tls'}
+    bindings['frontend_tls_secret']='fixture-frontend-tls'
     for entry in bindings['secrets'].values():
         entry['arn'] = entry['arn'].replace('eu-west-1', 'us-east-1')
     config = scaffolder.scaffold(
@@ -394,7 +395,8 @@ def test_scaffold_deployment_inputs_generates_valid_config(tmp_path, config):
 
 
 def test_alb_data_plane_uses_subnets_instead_of_controller_pods(config):
-    config['public_origin'] = 'https://fixture.execute-api.eu-west-1.amazonaws.com'
+    config['public_origin'] = 'https://cloudforge.nadeemsufiyan.in'
+    config.pop('frontend_transport', None)
     config['alb_subnet_cidrs'] = ['10.40.10.0/24', '10.40.20.0/24']
     with pytest.raises(ValueError, match='TLS secret'):
         renderer.render(config)
@@ -408,6 +410,11 @@ def test_alb_data_plane_uses_subnets_instead_of_controller_pods(config):
     containers = deployment['spec']['template']['spec']['containers']
     assert containers[-1]['image'] == containers[0]['image']
     assert containers[-1]['ports'] == [{'name':'https','containerPort':30443}]
+    service = next(d for d in docs if d['kind']=='Service' and d['metadata']['name']=='frontend')
+    assert service['spec']['type'] == 'NodePort'
+    assert service['spec']['externalTrafficPolicy'] == 'Local'
+    assert service['spec']['ports'][0]['nodePort'] == 30443
+    assert any(e['name']=='CLOUDFORGE_FRONTEND_POD_IP' and e['valueFrom']['fieldRef']['fieldPath']=='status.podIP' for e in containers[-1]['env'])
     config['alb_subnet_cidrs'] = ['0.0.0.0/0']
     with pytest.raises(ValueError):
         renderer.render(config)
@@ -461,3 +468,17 @@ def test_preview_no_surge_rejects_full_architecture_and_unknown_modes(config):
     config.update(free_plan=True, preview_rollout_mode='guess')
     with pytest.raises(ValueError, match='restricted'):
         renderer.render(config)
+
+
+def test_release_migration_images_remain_distinct_from_semantic_runtime(config):
+    config['images']['aiops-service']='example.invalid/aiops-rag@sha256:'+'b'*64
+    names=['project-service','infrastructure-service','deployment-service','aiops-service']
+    config['migration_images']={name:'example.invalid/'+name+'@sha256:'+'c'*64 for name in names}
+    docs=renderer.render(config)
+    jobs={d['metadata']['name']:d for d in docs if d['kind']=='Job'}
+    for name in names+['database-grants']:
+        migration='aiops-service' if name=='database-grants' else name
+        container=jobs['cloudforge-'+name+'-migrate']['spec']['template']['spec']['containers'][0]
+        assert container['image']==config['migration_images'][migration]
+    config['migration_images']['aiops-service']='example.invalid/aiops:latest'
+    with pytest.raises(ValueError):renderer.render(config)

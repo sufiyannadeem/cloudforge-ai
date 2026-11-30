@@ -125,7 +125,7 @@ output "internal_alb_dns_name" {
 }
 
 output "frontend_target_group_arn" {
-  description = "ARN of the ALB Target Group targeting frontend pods on port 3000."
+  description = "ARN of the ALB HTTPS instance Target Group; the ASG registers nodes on NodePort30443."
   value       = aws_lb_target_group.frontend.arn
 }
 

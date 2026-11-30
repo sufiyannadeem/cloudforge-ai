@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_exception
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -66,10 +67,7 @@ def get_aws_finops_report(
         )
 
     except AWSFinOpsError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(502) from exc
 
 
 @router.get(
@@ -98,10 +96,7 @@ def get_cost_history(
         )
 
     except AWSFinOpsError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(502) from exc
 
 
 @router.get(
@@ -130,10 +125,7 @@ def get_cost_trend(
         )
 
     except AWSFinOpsError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(502) from exc
 
 
 @router.get(
@@ -168,10 +160,7 @@ def get_cost_anomalies(
         )
 
     except AWSFinOpsError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(502) from exc
 
 
 @router.get(
@@ -208,16 +197,10 @@ def get_cost_attribution(
         )
 
     except ValueError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(400) from exc
 
     except AWSFinOpsError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(502) from exc
 
 
 @router.get(
@@ -229,7 +212,4 @@ def get_budgets() -> BudgetResponse:
         return AWSFinOpsService().get_budgets()
 
     except AWSFinOpsError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(502) from exc

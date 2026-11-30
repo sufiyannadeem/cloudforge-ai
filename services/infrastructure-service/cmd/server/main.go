@@ -100,6 +100,7 @@ func main() {
 		cfg.TerraformStateBucket,
 	)
 	terraformGenerator.StateRegion = cfg.TerraformStateRegion
+	terraformGenerator.StateKMSKeyARN = cfg.TerraformStateKMSKeyARN
 	terraformGenerator.ProvisionerRoleARN = strings.TrimSpace(os.Getenv("TERRAFORM_PROVISIONER_ROLE_ARN"))
 
 	terraformRunner := terraform.NewRunner(
@@ -165,7 +166,7 @@ func main() {
 	}, identity.ProjectAccess{DB: pool})
 
 	server := &http.Server{
-		Addr:              ":" + cfg.ServerPort,
+		Addr:              identity.ListenAddress(cfg.ServerPort),
 		Handler:           identity.WithReadiness(router, pool.Ping, ctx),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       applyTimeout + 5*time.Minute,

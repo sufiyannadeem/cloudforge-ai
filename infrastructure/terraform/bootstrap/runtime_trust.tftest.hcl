@@ -12,6 +12,9 @@ mock_provider "aws" {
 }
 
 variables {
+  state_backend_writer_arns    = ["arn:aws:iam::123456789012:role/fixture-backend"]
+  state_kms_key_arn            = "arn:aws:kms:eu-west-1:123456789012:key/00000000-0000-0000-0000-000000000001"
+  state_key_administrator_arns = ["arn:aws:iam::123456789012:role/fixture-state-administrator"]
   account_id                   = "123456789012"
   state_bucket_name            = "cloudforge-test-tfstate"
   state_access_log_bucket_name = "cloudforge-test-access-logs"
@@ -130,4 +133,40 @@ run "state_bucket_cannot_log_to_itself" {
     state_access_log_bucket_name = "cloudforge-test-tfstate"
   }
   expect_failures = [var.state_access_log_bucket_name]
+}
+
+run "state_cmk_scopes_writers_and_readonly_drift" {
+  command = plan
+  variables {
+    runtime_principal_arn = "arn:aws:iam::123456789012:role/fixture-runtime"
+    state_kms_key_arn     = "arn:aws:kms:eu-west-1:123456789012:key/00000000-0000-0000-0000-000000000001"
+  }
+  assert {
+    condition     = one(one(aws_s3_bucket_server_side_encryption_configuration.terraform_state.rule).apply_server_side_encryption_by_default).sse_algorithm == "aws:kms"
+    error_message = "Bound state CMK must enable SSE-KMS."
+  }
+}
+
+run "no_missing_or_wildcard_cmk" {
+  command = plan
+  variables {
+    runtime_principal_arn = "arn:aws:iam::123456789012:role/fixture-runtime"
+    state_kms_key_arn     = "*"
+  }
+  expect_failures = [var.state_kms_key_arn]
+}
+run "key_policy_has_no_deletion_or_broad_service_delegation" {
+  command = plan
+  override_resource {
+    target          = aws_iam_role.infrastructure_service_runtime
+    override_during = plan
+    values          = { arn = "arn:aws:iam::123456789012:role/fixture-runtime" }
+  }
+  variables {
+    runtime_principal_arn = "arn:aws:iam::123456789012:role/fixture-runtime"
+  }
+  assert {
+    condition     = !strcontains(aws_kms_key_policy.state.policy, "kms:ScheduleKeyDeletion") && !strcontains(aws_kms_key_policy.state.policy, "kms:DisableKey") && strcontains(aws_kms_key_policy.state.policy, "kms:ViaService") && !aws_kms_key_policy.state.bypass_policy_lockout_safety_check
+    error_message = "State key must retain safety check and scoped via-S3 access without destructive permissions."
+  }
 }

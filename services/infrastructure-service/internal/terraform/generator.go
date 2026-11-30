@@ -58,6 +58,7 @@ type Generator struct {
 	WorkspaceRoot      string
 	StateBucket        string
 	StateRegion        string
+	StateKMSKeyARN     string
 	ProvisionerRoleARN string
 }
 
@@ -199,9 +200,16 @@ func (g *Generator) backendFile(
     region       = %q
     encrypt      = true
     use_lockfile = true
-  }
+%s  }
 }
-`, g.StateBucket, resource.ID.String(), region)
+`, g.StateBucket, resource.ID.String(), region, g.stateKMSBinding())
+}
+
+func (g *Generator) stateKMSBinding() string {
+	if g.StateKMSKeyARN == "" {
+		return ""
+	} // legacy local fixtures only; production config denies missing CMK
+	return fmt.Sprintf("    kms_key_id = %q\n", g.StateKMSKeyARN)
 }
 
 func (g *Generator) variablesFile(

@@ -73,10 +73,10 @@ type LoginResult =
   | { ok: true; token: string; session: CloudForgeSession }
   | { ok: false; status: 401 | 429 | 503 };
 
-export async function authenticateAccount(username: string, password: string): Promise<LoginResult> {
+export async function authenticateAccount(username: string, password: string, clientBucket = 1): Promise<LoginResult> {
   if (!csrfSecret()) return { ok: false, status: 503 };
   try {
-    const response = await accountRequest("login", undefined, JSON.stringify({ username, password }));
+    const response = await accountRequest("login", undefined, JSON.stringify({ username, password, clientBucket }));
     if (response.status === 401 || response.status === 429) return { ok: false, status: response.status };
     if (!response.ok) return { ok: false, status: 503 };
     const login = await response.json() as AccountIdentity & { token: string };

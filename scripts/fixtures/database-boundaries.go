@@ -35,7 +35,7 @@ func check() error {
 	}
 	allowed := map[string][]string{
 		"drift":          {"SELECT id FROM infrastructure_resources LIMIT 1", "SELECT * FROM terraform_drift_scans LIMIT 1", "SELECT * FROM public.cloudforge_record_scheduled_drift('00000000-0000-0000-0000-000000000000',now(),'observed','[]')"},
-		"project":        {"SELECT username FROM auth_users LIMIT 1", "INSERT INTO account_admin_audit(nonce,actor,action,username) VALUES (gen_random_uuid()::text,'fixture','verify','fixture')"},
+		"project":        {"SELECT username FROM auth_users LIMIT 1", "SELECT * FROM auth_login_admission LIMIT 1", "UPDATE auth_login_admission SET attempts=attempts WHERE false", "INSERT INTO account_admin_audit(nonce,actor,action,username) VALUES (gen_random_uuid()::text,'fixture','verify','fixture')"},
 		"infrastructure": {"SELECT id FROM infrastructure_resources LIMIT 1", "UPDATE infrastructure_resources SET status=status WHERE false"},
 		"deployment":     {"SELECT username,role,active FROM auth_users LIMIT 1", "UPDATE aiops_remediation_proposals SET dispatch_consumed_at=clock_timestamp() WHERE false", "SELECT * FROM deployment_diagnostics LIMIT 1"},
 		"aiops":          {"SELECT * FROM aiops_incidents LIMIT 1", "UPDATE aiops_incidents SET status=status WHERE false"},
@@ -52,8 +52,11 @@ func check() error {
 		}
 	}
 	denied := []string{"CREATE TABLE forbidden_fixture(id int)", "SET ROLE cf_migrator", "UPDATE schema_migrations SET version=version WHERE false"}
+	if service == "project" {
+		denied = append(denied, "DELETE FROM auth_login_admission WHERE false")
+	}
 	if service != "project" {
-		denied = append(denied, "SELECT password_hash FROM auth_users LIMIT 1", "UPDATE auth_users SET role='platform-engineer' WHERE false", "SELECT * FROM auth_sessions LIMIT 1")
+		denied = append(denied, "SELECT * FROM auth_login_admission LIMIT 1", "UPDATE auth_login_admission SET attempts=0 WHERE false", "SELECT password_hash FROM auth_users LIMIT 1", "UPDATE auth_users SET role='platform-engineer' WHERE false", "SELECT * FROM auth_sessions LIMIT 1")
 	}
 	if service == "drift" {
 		var owner string

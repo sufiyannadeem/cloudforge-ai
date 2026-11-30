@@ -1,3 +1,5 @@
+# HISTORICAL ONLY: not approved for the mandatory API Gateway/ASG architecture.
+# Do not install AWS Load Balancer Controller without explicit user approval.
 # Separate Helm release values, NOT a Kubernetes manifest. No install performed.
 # Review exact supported chart/image digests and IRSA roles before installation.
 # aws-load-balancer-controller values: TGB registration only; no paid add-ons.

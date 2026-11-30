@@ -1,0 +1,24 @@
+{
+  "_purpose": "REVIEW_ONLY_PARTIAL_OVERLAY_NOT_APPLYABLE; merge approved values into complete deployment inputs",
+  "database_auth": "iam",
+  "roles": {
+    "project-service": null,
+    "infrastructure-service": null,
+    "deployment-service": null,
+    "aiops-service": null,
+    "finops-service": null,
+    "migrator": null,
+    "inference": null,
+    "secret-sync": null
+  },
+  "inference_image": null,
+  "inference": {
+    "enabled": false,
+    "auth_secret_arn": null,
+    "tls_secret_arn": null,
+    "inference_ca_configmap": null,
+    "ledger_host": null,
+    "ledger_database": null
+  },
+  "ai": {"provider": "disabled"}
+}

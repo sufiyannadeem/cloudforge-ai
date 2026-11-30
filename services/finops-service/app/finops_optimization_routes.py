@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_exception
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -31,10 +32,7 @@ def analyze_kubernetes_optimization() -> OptimizationReport:
     try:
         return service.analyze_kubernetes()
     except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Kubernetes optimization failed: {exc}",
-        ) from exc
+        raise safe_exception(502) from exc
 
 
 @router.post(
@@ -49,10 +47,7 @@ def analyze_aws_optimization(
             observation
         )
     except Exception as exc:
-        raise HTTPException(
-            status_code=400,
-            detail=f"AWS optimization failed: {exc}",
-        ) from exc
+        raise safe_exception(400) from exc
 
 
 @router.post(
@@ -67,7 +62,4 @@ def analyze_all_optimization(
             observation
         )
     except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"FinOps optimization failed: {exc}",
-        ) from exc
+        raise safe_exception(502) from exc

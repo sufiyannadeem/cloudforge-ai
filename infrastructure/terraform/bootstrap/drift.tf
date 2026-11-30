@@ -59,6 +59,8 @@ resource "aws_iam_role_policy" "drift_reader" {
         Effect   = "Allow"
         Action   = ["s3:GetBucketLocation", "s3:GetBucketAcl", "s3:GetBucketLogging", "s3:GetBucketCORS", "s3:GetBucketObjectLockConfiguration", "s3:GetBucketRequestPayment", "s3:GetLifecycleConfiguration", "s3:GetBucketPolicy", "s3:GetBucketPublicAccessBlock", "s3:GetBucketVersioning", "s3:GetEncryptionConfiguration", "s3:GetBucketTagging"]
         Resource = [for name in var.application_bucket_names : "arn:${local.partition}:s3:::${name}"]
+        }] : [], var.state_kms_key_arn != "" ? [{
+        Effect = "Allow", Action = ["kms:Decrypt"], Resource = [var.state_kms_key_arn], Condition = local.state_key_condition
     }] : [])
   })
 }

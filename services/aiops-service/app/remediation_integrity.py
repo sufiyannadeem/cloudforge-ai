@@ -54,11 +54,12 @@ def contract(row):
 
 def verify_actor(db,actor,project,*,platform=False):
     membership = "m.level='maintainer'" if platform else "m.level IN ('viewer','maintainer')"
-    row=db.execute(f'''SELECT u.username FROM auth_users u JOIN projects p ON p.id=%s
+    query=('''SELECT u.username FROM auth_users u JOIN projects p ON p.id=%s
         WHERE u.username=%s AND u.active AND u.role=ANY(%s) AND p.created_by IS NOT NULL
           AND (p.created_by=u.username OR EXISTS(SELECT 1 FROM project_members m
-            WHERE m.project_id=p.id AND m.username=u.username AND {membership}))
-''',(project,actor,['platform-engineer'] if platform else ['platform-engineer','sre'])).fetchone()
+            WHERE m.project_id=p.id AND m.username=u.username AND '''+membership+'''))
+''')
+    row=db.execute(query,(project,actor,['platform-engineer'] if platform else ['platform-engineer','sre'])).fetchone()
     if not row: raise PermissionError('Current project-scoped reviewer identity required')
 
 

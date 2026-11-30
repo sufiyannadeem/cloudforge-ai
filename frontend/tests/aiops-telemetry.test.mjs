@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
+import { boundedBody } from "../src/lib/bounded-body.ts";
 import { serviceAssertion } from "../src/lib/service-identity.ts";
 
 const require = createRequire(import.meta.url);
@@ -61,6 +62,7 @@ test("telemetry proxies sign the exact outbound target and return parsed operato
         : null,
     },
     "@/lib/dashboard-api": { backendRequest },
+    "@/lib/bounded-body": { boundedBody },
     "@/lib/server-config": config,
   });
   const request = (path, authorized = true) => new NextRequest("https://console.example" + path, {
@@ -83,4 +85,12 @@ test("telemetry proxies sign the exact outbound target and return parsed operato
   role = "developer";
   assert.equal((await routes.anomaly.GET(request("/api/anomalies/summary"))).status, 403);
   assert.equal(calls, 2);
+
+  role = "sre";
+  t.mock.method(globalThis, "fetch", async () => new Response("<script>fixture()</script>",
+    { headers: { "content-type": "text/html" } }));
+  assert.equal((await routes.slo.GET(request("/api/slo"))).status, 502);
+  t.mock.method(globalThis, "fetch", async () => new Response(new Uint8Array(8 * 1024 * 1024 + 1),
+    { headers: { "content-type": "application/json" } }));
+  assert.equal((await routes.slo.GET(request("/api/slo"))).status, 502);
 });

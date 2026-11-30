@@ -55,7 +55,10 @@ def main():
     config=conninfo_to_dict(dsn)
     if config.get('user')!='cf_migrator' or config.get('sslmode')!='verify-full':
         raise ValueError('Dedicated migrator with verified TLS required')
-    with psycopg.connect(dsn,connect_timeout=3,options='-c statement_timeout=10000 -c lock_timeout=3000') as db:
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"services/aiops-service"))
+    from app.rds_auth import connect
+    with connect(dsn,"cf_migrator",connect_timeout=3,options='-c statement_timeout=10000 -c lock_timeout=3000') as db:
         if args.sqlite:
             rows,digest=read_legacy(args.sqlite)
             import_rows(db,args.source_id,rows,digest)

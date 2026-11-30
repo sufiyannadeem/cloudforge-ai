@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "status": "BLOCKED_NO_CACHED_ARGO_CHART_OR_IMAGES",
+  "chart": {"file": null, "version": null, "sha256": null},
+  "crds": {"file": null, "sha256": null},
+  "images": {"argocd": null, "redis": null},
+  "signed_release_controller_image": null,
+  "evidence": {"provenance_sha256": null, "sbom_sha256": null, "scanner_sha256": null, "signature_sha256": null},
+  "sso": {"issuer": null, "client_id": null, "secret_reference": null, "observer_group": null},
+  "tls": {"server_secret": null, "repo_secret": null, "redis_secret": null, "trust_configmap": null, "redis_client_secrets": {"server": null, "repo-server": null, "application-controller": null}, "redis_probe_secret": null},
+  "activation_enabled": false
+}

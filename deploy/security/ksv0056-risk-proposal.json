@@ -1,0 +1,42 @@
+{
+  "status": "SUPERSEDED_RISK_ACCEPTANCE_PROHIBITED",
+  "finding_id": "KSV-0056",
+  "severity": "HIGH",
+  "scanner_threshold_change": false,
+  "scanner_ignore": false,
+  "scope": {
+    "resource_kind": "Role",
+    "role_name": "cloudforge-deployer",
+    "namespace": null,
+    "principal": "system:serviceaccount:cloudforge:cloudforge-deployment-service",
+    "api_group": "",
+    "resource": "services",
+    "verbs": [
+      "get",
+      "create",
+      "patch"
+    ]
+  },
+  "source_scope_sha256": {
+    "deploy/kubernetes/project-deployment-rbac-example.yml": "37e6a2e3af49b69c6020cb725107fd84ca419b230f8333ebf622e2af59369750",
+    "deploy/kubernetes/project-rollout-rbac-example.yml": "9795fc831c20a574af66776e1ef8b40dc356ee7881ead6fa30d47a6091d88f59",
+    "scripts/render-tenant-isolation.py": "f4c72cae8354f746d8eb34e966d0e3246d53bd66d56b8d7b23437c7e0fddf412"
+  },
+  "source_commit_sha": null,
+  "immutable_release_contract_sha256": null,
+  "raw_scanner_output_sha256": "07fb38d48bbab754f92c8b4d07a6731a623332710bdabd6ce640c7618c1f6454",
+  "live_admission_evidence_sha256": null,
+  "independent_approvals": [],
+  "approved_by": null,
+  "expires_at": null,
+  "activation_allowed": false,
+  "approval_requirements": [
+    "exact existing project UUID namespace; no template wildcard approval",
+    "independent reviewer distinct from author/requester; trusted immutable signature",
+    "source SHA and complete artifact/admission/scanner digests match",
+    "restricted live acceptance approval <=24h, then separate demonstration approval <=7d",
+    "revoke on expiry, source/digest/principal/namespace/policy change, incident or failed admission",
+    "no production deployment permission and no automatic waiver activation"
+  ],
+  "superseded_by": "docs/BATCH_11_8_PHASE3A_STRICT_CLOSURE.md"
+}

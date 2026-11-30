@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import math
 import json
@@ -8,6 +9,24 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
+
+
+def _read_monitoring_body(response):
+    limit = 8 * 1024 * 1024
+    payload = response.read(limit + 1)
+    if len(payload) > limit:
+        raise ValueError("Monitoring response exceeded size limit")
+    return payload
+
+
+_POLICY_ERRORS = {
+    "Production monitoring requires HTTPS",
+    "Unsupported monitoring URL scheme",
+}
+
+
+def _connection_error(exc: urllib.error.URLError) -> str:
+    return exc.reason if exc.reason in _POLICY_ERRORS else "Prometheus connection failed"
 
 
 class _NoMonitoringRedirect(urllib.request.HTTPRedirectHandler):
@@ -53,12 +72,14 @@ class PrometheusClient:
         )
 
     def _open(self, request):
+        scheme = urllib.parse.urlsplit(request.full_url).scheme
         if os.getenv("APP_ENV", "").lower() in {"prod", "production"}:
-            if urllib.parse.urlsplit(request.full_url).scheme != "https":
+            if scheme != "https":
                 raise urllib.error.URLError("Production monitoring requires HTTPS")
-            opener = urllib.request.build_opener(_NoMonitoringRedirect())
-            return opener.open(request, timeout=self.timeout_seconds)
-        return urllib.request.urlopen(request, timeout=self.timeout_seconds)
+        elif scheme not in {"http", "https"}:
+            raise urllib.error.URLError("Unsupported monitoring URL scheme")
+        opener = urllib.request.build_opener(_NoMonitoringRedirect())
+        return opener.open(request, timeout=self.timeout_seconds)
 
     def query(self, expression: str) -> PrometheusQueryResult:
         """Execute an instant PromQL query."""
@@ -79,19 +100,19 @@ class PrometheusClient:
         try:
             with self._open(request) as response:
                 payload = json.loads(
-                    response.read().decode("utf-8")
+                    _read_monitoring_body(response)
                 )
 
         except urllib.error.HTTPError as exc:
             return PrometheusQueryResult(
                 value=[],
-                error=f"Prometheus HTTP {exc.code}: {exc.reason}",
+                error=f"Prometheus HTTP {exc.code}",
             )
 
         except urllib.error.URLError as exc:
             return PrometheusQueryResult(
                 value=[],
-                error=f"Prometheus connection error: {exc.reason}",
+                error=_connection_error(exc),
             )
 
         except TimeoutError:
@@ -103,14 +124,13 @@ class PrometheusClient:
         except Exception as exc:
             return PrometheusQueryResult(
                 value=[],
-                error=f"Prometheus query failed: {exc}",
+                error=f"Prometheus query failed: {safe_failure()}",
             )
 
         if payload.get("status") != "success":
             return PrometheusQueryResult(
                 value=[],
-                error=payload.get("error")
-                or "Prometheus returned a non-success response",
+                error="Prometheus returned a non-success response",
             )
 
         data = payload.get("data", {})
@@ -163,19 +183,19 @@ class PrometheusClient:
         try:
             with self._open(request) as response:
                 payload = json.loads(
-                    response.read().decode("utf-8")
+                    _read_monitoring_body(response)
                 )
 
         except urllib.error.HTTPError as exc:
             return PrometheusRangeResult(
                 value=[],
-                error=f"Prometheus HTTP {exc.code}: {exc.reason}",
+                error=f"Prometheus HTTP {exc.code}",
             )
 
         except urllib.error.URLError as exc:
             return PrometheusRangeResult(
                 value=[],
-                error=f"Prometheus connection error: {exc.reason}",
+                error=_connection_error(exc),
             )
 
         except TimeoutError:
@@ -187,14 +207,13 @@ class PrometheusClient:
         except Exception as exc:
             return PrometheusRangeResult(
                 value=[],
-                error=f"Prometheus range query failed: {exc}",
+                error=f"Prometheus range query failed: {safe_failure()}",
             )
 
         if payload.get("status") != "success":
             return PrometheusRangeResult(
                 value=[],
-                error=payload.get("error")
-                or "Prometheus returned a non-success response",
+                error="Prometheus returned a non-success response",
             )
 
         data = payload.get("data", {})

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import json
 import os
@@ -79,7 +80,7 @@ class DeploymentClient:
         try:
             assertion = deployment_identity(url, "GET")
         except RuntimeError as exc:
-            return [], str(exc)
+            return [], safe_failure()
 
         request = urllib.request.Request(
             url,
@@ -119,7 +120,7 @@ class DeploymentClient:
 
         except Exception as exc:
             return [], (
-                f"deployment service request failed: {exc}"
+                f"deployment service request failed: {safe_failure()}"
             )
 
         deployments: list[DeploymentRecord] = []

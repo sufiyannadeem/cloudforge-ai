@@ -4,19 +4,21 @@ import os
 import re
 import urllib.request
 
+from .model_contract import approved_contract, validate_response_identity, unique_object
 from .inference_security import approved_payload, Diagnosis, validate_diagnosis
 
 
 def analyze_gemini(provider, user_prompt):
     from .ai_provider import AIProviderResult
-    model = provider.model or "gemini-2.5-flash"
+    model = provider.model
     def rejected(reason):
         return AIProviderResult("blocked", "gemini", model, None, reason)
     if not provider.enabled:
         return rejected("External inference disabled by disclosure, terms or budget policy")
-    if model != "gemini-2.5-flash":
-        return rejected("Model unavailable or unapproved; no fallback")
     try:
+        contract = approved_contract()
+        if model != contract['request_model']:
+            return rejected("Model unavailable or unapproved; no fallback")
         evidence = approved_payload(user_prompt)
         arn = os.environ["AI_GEMINI_SECRET_ARN"]
         if not re.fullmatch(r"arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:cloudforge/[a-z0-9-]+/ai-inference/[A-Za-z0-9-]+", arn):
@@ -49,13 +51,20 @@ def analyze_gemini(provider, user_prompt):
             body = response.read(65537)
         if len(body) > 65536:
             return rejected("Provider response exceeds limit")
-        candidate = json.loads(body)["candidates"][0]
+        envelope = json.loads(body, object_pairs_hook=unique_object)
+        if not isinstance(envelope, dict):
+            return rejected("Invalid provider response")
+        version = validate_response_identity(envelope, contract)
+        # Reject expiry/revocation during a provider call; never refund its reservation.
+        if approved_contract() != contract:
+            return rejected("Model approval changed during request")
+        candidate = envelope["candidates"][0]
         if candidate.get("finishReason") != "STOP":
             return rejected("Incomplete or filtered provider response")
         parts = candidate["content"]["parts"]
         if len(parts) != 1 or set(parts[0]) != {"text"}:
             return rejected("Unexpected provider output")
         diagnosis = validate_diagnosis(parts[0]["text"], evidence["evidence"])
-        return AIProviderResult("success", "gemini", model, diagnosis.model_dump_json())
+        return AIProviderResult("success", "gemini", version, diagnosis.model_dump_json())
     except Exception:
         return rejected("Inference unavailable or evidence rejected; no fallback")

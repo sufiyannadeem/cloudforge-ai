@@ -277,9 +277,8 @@ def test_provider_failure_falls_back(
         "deterministic"
     )
 
-    assert result.enrichment.error == (
-        "Synthetic provider failure."
-    )
+    assert result.enrichment.error.startswith("Operation failed (reference: ")
+    assert "Synthetic provider failure." not in result.enrichment.error
 
     assert any(
         "provider failed" in warning.lower()
@@ -309,9 +308,8 @@ def test_provider_exception_falls_back(
         "deterministic"
     )
 
-    assert result.enrichment.error == (
-        "Synthetic provider exception."
-    )
+    assert result.enrichment.error.startswith("Operation failed (reference: ")
+    assert "Synthetic provider exception." not in result.enrichment.error
 
     assert any(
         "unexpected exception" in warning.lower()

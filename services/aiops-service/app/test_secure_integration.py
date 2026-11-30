@@ -29,6 +29,7 @@ def send(app,path,method='GET',body=b'',headers=None):
 
 @pytest.fixture
 def signing_key(monkeypatch,tmp_path):
+    monkeypatch.setenv("AI_PROVIDER","gemini") # Explicit synthetic worker selection.
     path=tmp_path/'key';path.write_text('offline-request-key-with-at-least-32-bytes')
     monkeypatch.setenv('AI_INTERNAL_KEY_FILE',str(path))
     return path
@@ -258,15 +259,19 @@ def test_semantic_vocabulary_synonyms_and_manifest_fail_closed(monkeypatch,tmp_p
     assert knowledge_references('delay')['retrieval_status']=='unavailable'
 
 
-def test_postgres_runtime_uses_only_fixed_reservation_function(monkeypatch):
+def test_postgres_runtime_uses_only_fixed_reservation_function(monkeypatch,tmp_path):
     from . import postgres_ledger
     import boto3
     events=[]
-    monkeypatch.setenv('AI_LEDGER_HOST','db.offline.invalid')
+    monkeypatch.setenv('AI_LEDGER_HOST','db.fixture.eu-west-1.rds.amazonaws.com')
+    monkeypatch.setenv('AWS_ROLE_ARN','arn:aws:iam::123456789012:role/fixture-inference')
+    monkeypatch.setenv('AWS_WEB_IDENTITY_TOKEN_FILE','/var/run/aws-identity/token')
+    ca=tmp_path/'ca.crt';ca.write_text('synthetic CA fixture')
     monkeypatch.setenv('AI_LEDGER_DATABASE','offline')
     monkeypatch.setenv('AWS_REGION','eu-west-1')
-    monkeypatch.setenv('PGSSLROOTCERT','/offline/ca.crt')
-    monkeypatch.setattr(boto3,'client',lambda *args,**kwargs:SimpleNamespace(generate_db_auth_token=lambda **kwargs:'offline-iam-token'))
+    monkeypatch.setenv('PGSSLROOTCERT',str(ca))
+    from . import rds_auth
+    monkeypatch.setattr(rds_auth,'_rds_client',lambda *args:SimpleNamespace(generate_db_auth_token=lambda **kwargs:'offline-iam-token'))
     class DB:
         def __enter__(self): events.append('begin');return self
         def __exit__(self,*args): events.append('commit')
@@ -274,8 +279,10 @@ def test_postgres_runtime_uses_only_fixed_reservation_function(monkeypatch):
             assert sql=='SELECT public.cloudforge_reserve_inference(%s,%s,%s)'
             assert args==('a'*32,'b'*64,123)
             return SimpleNamespace(fetchone=lambda:(True,))
-    def connect(**kwargs):
-        assert kwargs['user']=='cf_inference' and kwargs['sslmode']=='verify-full'
+    def connect(dsn,**kwargs):
+        from psycopg.conninfo import conninfo_to_dict
+        config=conninfo_to_dict(dsn)
+        assert config['user']=='cf_inference' and config['sslmode']=='verify-full'
         assert kwargs['password']=='offline-iam-token' and kwargs['connect_timeout']==2
         assert 'statement_timeout=2000' in kwargs['options']
         return DB()
@@ -307,7 +314,9 @@ def test_manifest_and_iam_boundaries_parse():
     assert all(port['port']==53 for rule in policy['spec']['egress'] for port in rule['ports'])
     assert policy['spec']['ingress'][0]['from']==[{'podSelector':{'matchLabels':{'app':'aiops-service'}}}]
     iam=json.loads((root/'deploy/security/inference/iam-policy.json').read_text())
-    assert {a for statement in iam['Statement'] for a in statement['Action']}=={'secretsmanager:GetSecretValue','rds-db:connect'}
+    assert {a for statement in iam['Statement'] for a in statement['Action']}=={'secretsmanager:GetSecretValue','secretsmanager:DescribeSecret','rds-db:connect'}
+    assert 'REPLACE_WITH_EXACT_API_SECRET_ARN' not in json.dumps(iam)
+    assert len(iam['Statement'][0]['Resource'])==2
     assert '*' not in json.dumps(iam)
     trust=json.loads((root/'deploy/security/inference/iam-trust.json').read_text())
     assert 'system:serviceaccount:cloudforge:ai-inference' in trust['Statement'][0]['Condition']['StringEquals'].values()

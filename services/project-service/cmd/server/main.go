@@ -64,7 +64,7 @@ func main() {
 		}
 		if len(os.Args) > 2 {
 			switch os.Args[2] {
-			case "bootstrap", "create", "import-legacy":
+			case "bootstrap", "create", "import-legacy", "set-password":
 				if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
 					log.Fatal("pipe the password to the account command from a silent prompt")
 				}
@@ -103,7 +103,7 @@ func main() {
 	mux.Handle("/projects/", authenticatedProjects)
 
 	server := &http.Server{
-		Addr:              ":" + cfg.ServerPort,
+		Addr:              identity.ListenAddress(cfg.ServerPort),
 		Handler:           identity.WithReadiness(requestIDMiddleware(loggingMiddleware(mux)), dbPool.Ping, ctx),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

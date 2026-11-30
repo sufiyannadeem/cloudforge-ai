@@ -1,0 +1,29 @@
+{
+  "status": "BLOCKED_ENDPOINT_AND_CREDENTIAL_ENROLLMENT",
+  "proxy_https_origin": null,
+  "proxy_image_digest": null,
+  "proxy_certificate_secret": null,
+  "combined_public_and_proxy_trust_configmap": null,
+  "version": 1,
+  "principals": {},
+  "required_principals": [
+    "infrastructure-service",
+    "finops-service",
+    "drift",
+    "node-containerd",
+    "argocd-repo",
+    "artifact-restore",
+    "approval-verifier"
+  ],
+  "constraints": {
+    "method": "CONNECT",
+    "destination_port": 443,
+    "exact_hostname_and_reviewed_cidrs_only": true,
+    "dns_all_answers_must_match": true,
+    "no_tls_interception": true,
+    "node_host_firewall_required": true,
+    "automatic_endpoint_discovery": false,
+    "activation_enabled": false
+  },
+  "approval_verifier_note": "Existing approval service only: exact Sigstore/TUF/registry verification destinations must be enrolled; no broad internet or anonymous fallback."
+}

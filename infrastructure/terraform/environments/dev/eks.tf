@@ -7,7 +7,7 @@
 # -----------------------------------------------------------------------------
 resource "aws_kms_key" "eks" {
   description             = "KMS key for CloudForge AI EKS cluster secrets encryption"
-  deletion_window_in_days = 7
+  deletion_window_in_days = 30
   enable_key_rotation     = true
 
   tags = merge(local.common_tags, {
@@ -93,12 +93,21 @@ resource "aws_eks_cluster" "main" {
   role_arn = aws_iam_role.eks_cluster.arn
   version  = var.eks_cluster_version
 
+  dynamic "upgrade_policy" {
+    for_each = var.deployment_profile == "portfolio" ? [1] : []
+    content { support_type = "STANDARD" }
+  }
+
   access_config {
     authentication_mode                         = "API"
     bootstrap_cluster_creator_admin_permissions = false
   }
 
   lifecycle {
+    precondition {
+      condition     = var.environment != "prod" || var.manage_strict_vpc_cni
+      error_message = "Production requires explicit reviewed strict VPC CNI management; live admission/network acceptance is still mandatory."
+    }
     precondition {
       condition     = var.eks_operator_role_arn != ""
       error_message = "Provide the existing reviewed operator role before creating EKS."

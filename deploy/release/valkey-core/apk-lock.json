@@ -1,0 +1,66 @@
+{
+  "apk_key": {
+    "enrolled_from": "alpine-minirootfs-3.24.4 sha256 cdaa38cb\u20263012",
+    "path": "core-redis-acquisition-01/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub",
+    "sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f"
+  },
+  "apks": [
+    {
+      "Q1": "Q1I05gx2S9sTHg77/A+WuZaCWiHJo=",
+      "bytes": 1980117,
+      "id": "libcrypto3-3.5.9-r1",
+      "license": "Apache-2.0",
+      "path": "core-redis-acquisition-01/net/libcrypto3.apk",
+      "sha256": "042026082cc9bc7872d1baa81755c50efa70b05f03b5369fdc5f0a1303009720"
+    },
+    {
+      "Q1": "Q1liSMx7iQMBbzF6s3hvx1ksKDoFw=",
+      "bytes": 382098,
+      "id": "libssl3-3.5.9-r1",
+      "license": "Apache-2.0",
+      "path": "core-redis-acquisition-01/net/libssl3.apk",
+      "sha256": "18c5778cbe52e1991303f8531970b05d4e6e036ea08349322f7422f42a689dc7"
+    },
+    {
+      "Q1": "Q1NvowSH2eiOafFhR1RXiERHM9yL8=",
+      "bytes": 1379097,
+      "id": "valkey-9.0.8-r0",
+      "license": "BSD-3-Clause AND BSD-2-Clause AND MIT",
+      "path": "core-redis-acquisition-05/valkey.apk",
+      "sha256": "f93950ea5a388dfb0aa9f82483a1e87277fc84a3a243fdbc0937c886219b180a"
+    },
+    {
+      "Q1": "Q1UnSs7Zi00Nd5kchY83SZUJmqXq4=",
+      "bytes": 217740,
+      "id": "valkey-cli-9.0.8-r0",
+      "license": "BSD-3-Clause AND BSD-2-Clause AND MIT",
+      "path": "core-redis-acquisition-05/valkey-cli.apk",
+      "sha256": "0d9234e6ced81c6a0a6fc4694cf7245133a7874904a146d24491b45435ef6af6"
+    },
+    {
+      "Q1": "Q1ZiPWPsXcajCiTPGVJ9OOU1PZp6A=",
+      "bytes": 26806,
+      "id": "valkey-tls-9.0.8-r0",
+      "license": "BSD-3-Clause AND BSD-2-Clause AND MIT",
+      "path": "core-redis-acquisition-05/valkey-tls.apk",
+      "sha256": "2f02078270817cff5c2e525cca9aa456bdbd60fa06f58b04aa54e72a37068fe4"
+    },
+    {
+      "Q1": "Q14j+c5OMsvdJ78cidhOg7phxCkLw=",
+      "bytes": 56761,
+      "id": "zlib-1.4-r0",
+      "license": "Zlib",
+      "path": "core-redis-acquisition-02/zlib.apk",
+      "sha256": "7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb"
+    }
+  ],
+  "base": {
+    "image_digest": "alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+    "image_id": "sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+    "layer_path": "implementation-01/base-layer.tar",
+    "layer_sha256": "75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064"
+  },
+  "excluded": "stunnel, valkey-compat, valkey-benchmark, valkey-openrc, openssl CLI",
+  "image": "cloudforge-valkey-core 9.0.8-r0",
+  "schema_version": 1
+}

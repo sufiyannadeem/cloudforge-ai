@@ -10,7 +10,9 @@ def test_drift_workload_policy_has_no_mutation_or_role_escalation():
     fields=re.findall(r'\bAction\s*=\s*(\[[^\]]*\]|"[^"]+")',policy,re.S)
     assert len(fields)==len(re.findall(r'\bAction\s*=',policy))
     actions=[action for field in fields for action in re.findall(r'"([^"]+)"',field)]
-    assert actions and all(re.fullmatch(r'[a-z0-9]+:(Get|List|Describe)[A-Za-z]+',action) for action in actions)
+    assert actions and all(re.fullmatch(r'[a-z0-9]+:(Get|List|Describe)[A-Za-z]+',action) or action == 'kms:Decrypt' for action in actions)
+    assert 'Resource = [var.state_kms_key_arn], Condition = local.state_key_condition' in policy
+    assert 'kms:GenerateDataKey' not in policy and 'kms:Encrypt' not in policy
     assert 'system:serviceaccount:cloudforge:cloudforge-drift' in text
     assert 'default = false' in text
     assert '/cloudforge/resources/*/terraform.tfstate' in text

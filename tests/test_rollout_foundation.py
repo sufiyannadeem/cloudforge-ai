@@ -10,7 +10,7 @@ def test_rollout_rbac_never_grants_templates_or_analysis_creation():
     assert role['metadata']['namespace'] == binding['metadata']['namespace'] == 'cf-PROJECT_UUID'
     permissions = {tuple(rule['resources']): rule for rule in role['rules']}
     assert set(permissions[('rollouts',)]['verbs']) == {'get', 'create', 'patch'}
-    assert set(permissions[('rollouts/status',)]['verbs']) == {'get', 'patch'}
+    assert set(permissions[('rollouts/status',)]['verbs']) == {'patch'}
     assert permissions[('analysistemplates',)]['verbs'] == ['get']
     assert permissions[('analysistemplates',)]['resourceNames'] == ['cloudforge-release-health']
     assert len(permissions) == 3

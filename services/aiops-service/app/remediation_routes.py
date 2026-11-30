@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_exception
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -116,12 +117,9 @@ def preview_remediation(
         trusted_request = request.model_copy(update={"requested_by": caller["actor"]})
         return service.preview(incident_id, trusted_request)
     except (ValueError, PermissionError) as exc:
-        raise HTTPException(409, str(exc)) from None
+        raise safe_exception(409) from None
     except LookupError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(404) from exc
 
 
 @router.post(
@@ -145,20 +143,11 @@ def approve_remediation(
     try:
         return service.approve(proposal_id, caller["actor"], caller["role"], request.expected_version, request.expected_fingerprint)
     except PermissionError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(409) from exc
     except ValueError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(409) from exc
     except LookupError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(404) from exc
 
 
 @router.post(
@@ -186,15 +175,9 @@ def reject_remediation(
             request.reason.strip() if request.reason else None,
         )
     except (ValueError, PermissionError) as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(409) from exc
     except LookupError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(404) from exc
 
 
 @router.post(
@@ -223,22 +206,13 @@ def execute_remediation(
         )
 
     except PermissionError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(409) from exc
 
     except LookupError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(404) from exc
 
     except ValueError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(409) from exc
 
     except Exception as exc:
         raise HTTPException(
@@ -268,28 +242,16 @@ def verify_remediation(
         return service.verify(proposal_id)
 
     except PermissionError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(409) from exc
 
     except LookupError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(404) from exc
 
     except ValueError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(409) from exc
 
     except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Remediation verification failed: {exc}",
-        ) from exc
+        raise safe_exception(502) from exc
 
 
 @router.get("/{incident_id}/remediation/history")
@@ -305,17 +267,17 @@ def remediation_alternative(incident_id: str, proposal_id: str, caller: dict = D
     try:
         return service.remediations.alternative(proposal_id,caller['actor'])
     except (ValueError,PermissionError) as exc:
-        raise HTTPException(409,str(exc)) from None
+        raise safe_exception(409) from None
 
 
 @router.get("/{incident_id}/remediation/evidence")
 def trusted_remediation_evidence(incident_id: str,caller: dict=Depends(require_remediation_human)):
     try:return service.remediations.evidence_options(incident_id,caller['actor'])
-    except (PermissionError,ValueError) as exc:raise HTTPException(409,str(exc)) from None
+    except (PermissionError,ValueError) as exc:raise safe_exception(409) from None
 
 
 @router.post("/{incident_id}/remediation/advisories/{effect}/reject")
 def reject_local_advisory(incident_id: str,effect: str,request: RemediationRejectionRequest,
                           caller: dict=Depends(require_remediation_human)):
     try:return service.remediations.reject_advisory(incident_id,caller['actor'],effect,request.reason.strip() if request.reason else None)
-    except (PermissionError,ValueError) as exc:raise HTTPException(409,str(exc)) from None
+    except (PermissionError,ValueError) as exc:raise safe_exception(409) from None
