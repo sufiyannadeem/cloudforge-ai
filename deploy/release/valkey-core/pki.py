@@ -227,7 +227,19 @@ def enforce(s,st,o):
         if r.returncode:raise RuntimeError(' '.join(cmd[:3])+' failed')
     old=identity_dir(s,'client-server',current(st,'client-server',frm))
     r=subprocess.run(cli_base(o,newtrust,old/'tls.crt',old/'tls.key')+['PING'],capture_output=True,text=True,timeout=30)
-    if r.returncode==0 or 'PONG' in r.stdout:raise RuntimeError('old-CA certificate still accepted')
+    if r.returncode == 0 or 'PONG' in r.stdout:
+        raise RuntimeError('old-CA certificate still accepted')
+
+    # An unrelated transport failure is not evidence
+    # that the server rejected the retired certificate.
+    diagnostic = r.stderr.lower()
+    rejection_markers = (
+        'alert unknown ca',
+        'alert bad certificate',
+        'alert certificate revoked',
+    )
+    if not any(marker in diagnostic for marker in rejection_markers):
+        raise RuntimeError('old-CA rejection could not be established')
     r=subprocess.run(base+['PING'],capture_output=True,text=True,timeout=30)
     if r.returncode or 'PONG' not in r.stdout:raise RuntimeError('new identity rejected')
 def finalize(s,o):

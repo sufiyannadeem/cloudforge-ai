@@ -314,6 +314,17 @@ def protected_input(value, roots, *, directory=False):
             if not resolved.is_relative_to(trusted):
                 continue
 
+            # Every resolved intermediate directory must
+            # remain inside the protected, trusted boundary.
+            parent = resolved.parent
+            while parent != trusted and parent.is_relative_to(trusted):
+                ancestor = parent.stat()
+                if (not stat.S_ISDIR(ancestor.st_mode)
+                        or ancestor.st_uid not in (0, os.getuid())
+                        or ancestor.st_mode & 0o022):
+                    raise denied
+                parent = parent.parent
+
             info = resolved.stat()
             if (info.st_uid not in (0, os.getuid())
                     or info.st_mode & 0o022):

@@ -73,6 +73,19 @@ class PKI(unittest.TestCase):
         s.assertEqual((s.st/'trust/ca.crt').read_bytes(),newca);s.assertNotIn(oldca,(s.st/'trust/ca.crt').read_text())
         s.assertEqual(s.state()['generation'],1);s.assertEqual(s.state()['pending']['phase'],'enforcement_failed')
         r=s.fin();s.assertEqual(r.returncode,0,r.stderr);s.assertEqual(s.state()['generation'],2)
+    def test_unrelated_connection_failure_is_not_rejection(s):
+        s.assertEqual(s.pki('rotate-ca').returncode, 0)
+        r = s.fin(FAKE_CONNECTION_FAILURE='1')
+        s.assertNotEqual(r.returncode, 0)
+        s.assertIn('old-CA rejection could not be established', r.stderr)
+        s.assertEqual(s.state()['generation'], 1)
+        s.assertEqual(s.state()['pending']['phase'], 'enforcement_failed')
+        s.assertTrue((s.st/'ca/gen-1').exists())
+        s.assertEqual(
+            (s.st/'trust/ca.crt').read_bytes(),
+            (s.st/'ca/gen-2/ca.crt').read_bytes()
+        )
+
     def test_unenforced_server_fails_closed(s):
         s.pki('rotate-ca');r=s.fin(FAKE_ACCEPT_ALL='1');s.assertNotEqual(r.returncode,0);s.assertIn('old-CA certificate still accepted',r.stderr)
         s.assertEqual((s.st/'trust/ca.crt').read_bytes(),(s.st/'ca/gen-2/ca.crt').read_bytes());s.assertEqual(s.state()['generation'],1)
