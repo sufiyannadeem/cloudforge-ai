@@ -7,6 +7,8 @@ import base64
 import hashlib
 import http.server
 import json
+import os
+import stat
 from pathlib import Path
 import re
 import runpy
@@ -285,37 +287,51 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 def protected_input(value, roots, *, directory=False):
-    path = Path(value)
-
-    if not path.is_absolute() or '..' in path.parts:
-        raise ValueError('Absolute protected input required')
-
-    # Every denial below raises the same error: callers must not learn whether an
-    # attacker-chosen path exists, is dangling, or is a directory outside the boundary.
     denied = ValueError('Input outside protected filesystem boundary')
-    roots = tuple(Path(root) for root in roots)
-    if not any(path.is_relative_to(root) for root in roots):
-        raise denied
+
     try:
-        resolved = path.resolve(strict=True)
-    except (OSError, RuntimeError):
+        path = Path(value)
+        if not path.is_absolute() or '..' in path.parts:
+            raise denied
+
+        for root in map(Path, roots):
+            if not root.is_absolute() or root == Path('/'):
+                continue
+            if '..' in root.parts or not path.is_relative_to(root):
+                continue
+
+            trusted = root.resolve(strict=True)
+            if trusted != root:
+                continue
+
+            info = trusted.stat()
+            if (not stat.S_ISDIR(info.st_mode)
+                    or info.st_uid not in (0, os.getuid())
+                    or info.st_mode & 0o022):
+                continue
+
+            resolved = path.resolve(strict=True)
+            if not resolved.is_relative_to(trusted):
+                continue
+
+            info = resolved.stat()
+            if (info.st_uid not in (0, os.getuid())
+                    or info.st_mode & 0o022):
+                continue
+
+            if directory and stat.S_ISDIR(info.st_mode):
+                return resolved
+
+            if (not directory
+                    and stat.S_ISREG(info.st_mode)
+                    and info.st_nlink == 1):
+                return resolved
+
+    except (OSError, RuntimeError, TypeError, ValueError):
         raise denied from None
 
-    for root in roots:
-        if not path.is_relative_to(root):
-            continue
-        try:
-            trusted = root.resolve(strict=True)
-        except (OSError, RuntimeError):
-            continue
-        if not resolved.is_relative_to(trusted):
-            continue
-        if directory and resolved.is_dir():
-            return resolved
-        if not directory and resolved.is_file():
-            return resolved
-
     raise denied
+
 
 
 def controller_input(value):

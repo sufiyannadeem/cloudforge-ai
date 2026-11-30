@@ -86,13 +86,73 @@ def test_symlink_paths_duplicate_json_and_digest_dedup(tmp_path,monkeypatch):
     assert M['validate'](d)==7
 
 
-def test_redirect_strips_registry_token_and_rejects_unknown_destination():
-    req=M['urllib'].request.Request('https://registry-1.docker.io/v2/kindest/node/blobs/sha256:'+'a'*64,
-        headers={'Authorization':'Bearer synthetic-anonymous-only'})
-    redirect=M['Redirect']()
-    result=redirect.redirect_request(req,None,302,'redirect',{},'https://quay.io/approved')
-    assert not result.has_header('Authorization')
-    with pytest.raises(ValueError):redirect.redirect_request(req,None,302,'redirect',{},'https://evil.invalid/object')
+def test_redirect_strips_sensitive_headers():
+    source = (
+        "https://github.com/example/project/releases/download/v1/asset"
+    )
+    target = (
+        "https://release-assets.githubusercontent.com/"
+        "github-production-release-asset-123/example?fixture=1"
+    )
+    req = M["urllib"].request.Request(
+        source,
+        headers={
+            "Authorization": "Bearer synthetic",
+            "Proxy-Authorization": "synthetic",
+            "Cookie": "fixture=1",
+        },
+    )
+    req.add_unredirected_header(
+        "Authorization", "Bearer unredirected-fixture"
+    )
+
+    result = M["Redirect"]().redirect_request(
+        req, None, 302, "redirect", {}, target
+    )
+
+    assert result.full_url == target
+    assert not any(
+        name.lower() in {
+            "authorization", "proxy-authorization", "cookie"
+        }
+        for name, _ in result.header_items()
+    )
+
+
+@pytest.mark.parametrize("target", [
+    "https://quay.io/approved",
+    "https://evil.invalid/object",
+    "https://169.254.169.254/latest/meta-data/",
+    "https://registry-1.docker.io/v2/",
+])
+def test_unapproved_registry_redirect_denied(target):
+    req = M["urllib"].request.Request(
+        "https://registry-1.docker.io/v2/kindest/node/blobs/sha256:"
+        + "a" * 64,
+        headers={"Authorization": "Bearer synthetic"},
+    )
+    with pytest.raises(ValueError):
+        M["Redirect"]().redirect_request(
+            req, None, 302, "redirect", {}, target
+        )
+
+
+def test_kubernetes_redirect_preserves_exact_pin():
+    source = (
+        "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubectl"
+    )
+    target = source.replace("dl.k8s.io", "cdn.dl.k8s.io")
+
+    assert M["checked_redirect"](source, target) == target
+
+    for unsafe in (
+        target.replace("kubectl", "kubelet"),
+        target + "?unexpected=1",
+        target.replace("https://", "http://"),
+    ):
+        with pytest.raises(ValueError):
+            M["checked_redirect"](source, unsafe)
+
 
 
 @pytest.mark.parametrize('repo',['kindest/node','library/alpine','library/python'])
@@ -212,3 +272,41 @@ def test_unapproved_registry_never_opens_network(
         M["download"](record, tmp_path / "object")
 
     assert not (tmp_path / "object").exists()
+
+
+@pytest.mark.parametrize("repo", [
+    "kindest/node",
+    "library/redis",
+    "library/alpine",
+    "library/python",
+])
+def test_exact_registry_token_scope(repo):
+    from urllib.parse import urlsplit, parse_qs
+
+    url = urlsplit(M["registry_token_url"](repo))
+
+    assert url.scheme == "https"
+    assert url.netloc == "auth.docker.io"
+    assert url.path == "/token"
+    assert parse_qs(url.query) == {
+        "service": ["registry.docker.io"],
+        "scope": ["repository:" + repo + ":pull"],
+    }
+
+
+def test_unapproved_token_scope_denied():
+    with pytest.raises(ValueError):
+        M["registry_token_url"]("evil/project")
+
+
+def test_registry_token_redirect_denied():
+    handler = M["DenyTokenRedirect"]()
+    request = M["urllib"].request.Request(
+        M["registry_token_url"]("library/redis")
+    )
+
+    with pytest.raises(ValueError):
+        handler.redirect_request(
+            request, None, 302, "redirect", {},
+            "https://github.com/object"
+        )

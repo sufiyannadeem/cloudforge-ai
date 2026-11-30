@@ -105,3 +105,62 @@ def test_valid_absolute_arguments(tmp_path):
         "--key", str(paths[2]),
         "-h", "argocd-redis", "-p", "6380"
     ]
+
+
+def test_symlinked_cli_denied(tmp_path):
+    executable = tmp_path / "cli"
+    executable.write_text("#!/bin/sh\nexit 0\n")
+    executable.chmod(0o700)
+
+    link = tmp_path / "linked-cli"
+    link.symlink_to(executable)
+
+    with pytest.raises(ValueError):
+        cli_base(options(cli=str(link)), None, None, None)
+
+
+def test_writable_cli_ancestor_denied(tmp_path):
+    directory = tmp_path / "unsafe"
+    directory.mkdir()
+    directory.chmod(0o777)
+
+    executable = directory / "cli"
+    executable.write_text("#!/bin/sh\nexit 0\n")
+    executable.chmod(0o700)
+
+    with pytest.raises(ValueError):
+        cli_base(
+            options(cli=str(executable)),
+            None, None, None
+        )
+
+
+@pytest.mark.parametrize("kind", [
+    "symlink", "hardlink", "writable"
+])
+def test_unsafe_tls_input_denied(tmp_path, kind):
+    import os
+
+    executable = tmp_path / "cli"
+    executable.write_text("#!/bin/sh\nexit 0\n")
+    executable.chmod(0o700)
+
+    original = tmp_path / "original.crt"
+    original.write_text("synthetic fixture")
+    original.chmod(0o600)
+
+    target = tmp_path / "ca.crt"
+
+    if kind == "symlink":
+        target.symlink_to(original)
+    elif kind == "hardlink":
+        os.link(original, target)
+    else:
+        target.write_text("synthetic fixture")
+        target.chmod(0o666)
+
+    with pytest.raises(ValueError):
+        cli_base(
+            options(cli=str(executable)),
+            target, original, original
+        )

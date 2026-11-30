@@ -1,3 +1,4 @@
+import shutil
 import json,os,subprocess,sys,tempfile,unittest
 from pathlib import Path
 D=Path(__file__).resolve().parents[1];PKIPY=str(D/'pki.py');FAKE=str(D/'tests/fakecli.sh')
@@ -18,6 +19,9 @@ class PKI(unittest.TestCase):
     def setUp(s):
         s.t=private_fixture_directory()
         s.addCleanup(s.t.cleanup)
+        s.fake = str(Path(s.t.name) / 'fakecli.sh')
+        shutil.copyfile(FAKE, s.fake)
+        Path(s.fake).chmod(0o700)
         s.st=Path(s.t.name)/'st';s.log=Path(s.t.name)/'log'
         pw=Path(s.t.name)/'pw';pw.write_text('correct-horse-battery-staple-123');os.chmod(pw,0o600)
         s.env={**os.environ,'PKI_CA_PASSPHRASE_FILE':str(pw),'FAKE_LOG':str(s.log)}
@@ -25,7 +29,7 @@ class PKI(unittest.TestCase):
         s.assertEqual(result.returncode,0,result.stderr)
         for r in('server','client-server','client-repo-server','client-application-controller','probe'):assert s.pki('issue',r).returncode==0,r
     def pki(s,*a,env=None):return subprocess.run([sys.executable,'-I',PKIPY,str(s.st),*a],capture_output=True,text=True,env=env or s.env)
-    def fin(s,cmd='finalize',**e):return s.pki(cmd,'--cli',FAKE,env={**s.env,**e}) if cmd=='finalize' else s.pki(cmd,'client-server','--cli',FAKE,env={**s.env,**e})
+    def fin(s,cmd='finalize',**e):return s.pki(cmd,'--cli',s.fake,env={**s.env,**e}) if cmd=='finalize' else s.pki(cmd,'client-server','--cli',s.fake,env={**s.env,**e})
     def state(s):return json.loads((s.st/'state.json').read_text())
     def cur(s,role,gen=None):
         st=s.state();g=gen or st['generation'];return s.st/'identities'/role/[e for e in st['issued'][role] if e['generation']==g][-1]['version']

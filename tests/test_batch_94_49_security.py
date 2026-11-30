@@ -234,3 +234,52 @@ def test_offline_ca_material_rejects_links(tmp_path, monkeypatch):
             write(target, b"replacement", 0o400)
 
     assert original.read_bytes() == b"original"
+
+
+@pytest.fixture
+def staging_writer(tmp_path, monkeypatch):
+    import runpy
+
+    script = Path(
+        "scripts/ci/prepare-input-staging.py"
+    ).resolve()
+    monkeypatch.chdir(tmp_path)
+    return runpy.run_path(str(script))["write"]
+
+
+def test_staging_private_output(tmp_path, staging_writer):
+    import hashlib
+
+    target = tmp_path / "receipt.json"
+    digest = staging_writer(target, {"fixture": True})
+
+    assert target.stat().st_mode & 0o777 == 0o600
+    assert digest == hashlib.sha256(
+        target.read_bytes()
+    ).hexdigest()
+
+
+@pytest.mark.parametrize("kind", [
+    "existing", "symlink", "hardlink", "traversal"
+])
+def test_staging_overwrite_denied(
+    tmp_path, staging_writer, kind
+):
+    original = tmp_path / "original.json"
+    original.write_bytes(b"protected")
+
+    target = tmp_path / "receipt.json"
+
+    if kind == "existing":
+        target = original
+    elif kind == "symlink":
+        target.symlink_to(original)
+    elif kind == "hardlink":
+        os.link(original, target)
+    else:
+        target = tmp_path / ".." / "receipt.json"
+
+    with pytest.raises((ValueError, OSError)):
+        staging_writer(target, {"fixture": True})
+
+    assert original.read_bytes() == b"protected"

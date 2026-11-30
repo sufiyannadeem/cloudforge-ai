@@ -26,10 +26,24 @@ ORIGINS = {
     "get.helm.sh": "https://get.helm.sh",
 }
 HOSTS = frozenset(ORIGINS)
-DOCKER_REPOS = frozenset({
-    "kindest/node", "library/redis",
-    "library/alpine", "library/python",
-})
+DOCKER_TOKEN_URLS = {
+    "kindest/node": "https://auth.docker.io/token?service=registry.docker.io&scope=repository%3Akindest%2Fnode%3Apull",
+    "library/redis": "https://auth.docker.io/token?service=registry.docker.io&scope=repository%3Alibrary%2Fredis%3Apull",
+    "library/alpine": "https://auth.docker.io/token?service=registry.docker.io&scope=repository%3Alibrary%2Falpine%3Apull",
+    "library/python": "https://auth.docker.io/token?service=registry.docker.io&scope=repository%3Alibrary%2Fpython%3Apull",
+}
+DOCKER_REPOS = frozenset(DOCKER_TOKEN_URLS)
+
+
+class DenyTokenRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        raise ValueError("Registry token redirect denied")
+
+
+def registry_token_url(repo):
+    if repo not in DOCKER_TOKEN_URLS:
+        raise ValueError("Public registry repository not approved")
+    return DOCKER_TOKEN_URLS[repo]
 MAX_OBJECT=300*1024*1024
 MAX_TOTAL=2*1024*1024*1024
 MAX_RECORDS=256
@@ -84,11 +98,59 @@ def checked_url(value,redirect=False):
     )
 
 
+def checked_redirect(source, destination):
+    source = urllib.parse.urlsplit(
+        checked_url(source, redirect=True)
+    )
+    target_url = checked_url(destination, redirect=True)
+    target = urllib.parse.urlsplit(target_url)
+
+    # Kubernetes CDN must preserve the exact pinned binary path.
+    if (source.hostname == "dl.k8s.io"
+            and target.hostname == "cdn.dl.k8s.io"
+            and source.path == target.path
+            and not source.query and not target.query):
+        checked_url(source.geturl())
+        return target_url
+
+    # GitHub release delivery may use signed asset URLs.
+    if (source.hostname == "github.com"
+            and target.hostname in {
+                "release-assets.githubusercontent.com",
+                "objects.githubusercontent.com",
+            }
+            and not source.query
+            and target.path.startswith(
+                ("/github-production-release-asset-",
+                 "/github-production-release-asset/")
+            )):
+        checked_url(source.geturl())
+        return target_url
+
+    raise ValueError("Unapproved artifact redirect transition")
+
+
 class Redirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self,request,fp,code,msg,headers,newurl):
-        redirected=super().redirect_request(request,fp,code,msg,headers,checked_url(newurl,redirect=True))
-        if redirected is not None:redirected.remove_header('Authorization')
+    def redirect_request(
+        self, request, fp, code, msg, headers, newurl
+    ):
+        target = checked_redirect(request.full_url, newurl)
+        redirected = super().redirect_request(
+            request, fp, code, msg, headers, target
+        )
+        if redirected is not None:
+            sensitive = {
+                "authorization", "proxy-authorization", "cookie"
+            }
+            for mapping in (
+                redirected.headers,
+                redirected.unredirected_hdrs,
+            ):
+                for name in tuple(mapping):
+                    if name.lower() in sensitive:
+                        del mapping[name]
         return redirected
+
 
 
 def validate(lock):
@@ -142,9 +204,13 @@ def download(record,target):
     if parsed.hostname=='registry-1.docker.io':
         repo=parsed.path[4:].rsplit('/',2)[0]
         if repo not in {'kindest/node','library/redis','library/alpine','library/python'}:raise ValueError('Public registry repository not approved')
-        token_url='https://auth.docker.io/token?'+urllib.parse.urlencode({'service':'registry.docker.io','scope':'repository:'+repo+':pull'})
+        token_url = registry_token_url(repo)
+        token_opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
+            DenyTokenRedirect()
+        )
         # Fixed anonymous pull-token endpoint, no ambient Docker/cloud credentials.
-        with opener.open(token_url,timeout=30) as response:
+        with token_opener.open(token_url,timeout=30) as response:
             raw=response.read(16385)
         if len(raw)>16384:raise ValueError('Public token metadata limit')
         token=strict_json(raw)['token']

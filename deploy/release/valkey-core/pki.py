@@ -157,6 +157,33 @@ def validated_endpoint(o):
     return host, str(o.port)
 
 
+def trusted_cli_file(value):
+    path = Path(value)
+    if not path.is_absolute() or ".." in path.parts:
+        raise ValueError("Absolute trusted file required")
+
+    if path.resolve(strict=True) != path:
+        raise ValueError("Symlinked CLI input denied")
+
+    info = path.stat()
+    if not path.is_file() or info.st_nlink != 1:
+        raise ValueError("Regular single-link file required")
+    if info.st_uid not in (0, os.getuid()):
+        raise ValueError("Untrusted file owner")
+    if info.st_mode & 0o022:
+        raise ValueError("Writable executable or TLS input denied")
+
+    for parent in path.parents:
+        info = parent.stat()
+        if info.st_uid not in (0, os.getuid()):
+            raise ValueError("Untrusted ancestor owner")
+        if info.st_mode & 0o022:
+            if not (info.st_mode & 0o1000 and info.st_uid == 0):
+                raise ValueError("Writable ancestor denied")
+
+    return path
+
+
 def cli_base(o,cacert,cert,key):
     host, port = validated_endpoint(o)
 
@@ -172,17 +199,15 @@ def cli_base(o,cacert,cert,key):
     elif not executable.is_absolute():
         raise ValueError('Explicit executable must be absolute')
 
-    executable = executable.resolve(strict=True)
-    if not executable.is_file() or not os.access(executable, os.X_OK):
+    executable = trusted_cli_file(executable)
+    if not os.access(executable, os.X_OK):
         raise ValueError('Invalid Valkey executable')
     if executable.stat().st_mode & 0o022:
         raise ValueError('Writable executable denied')
 
     paths = []
     for value in (cacert, cert, key):
-        path = Path(value).resolve(strict=True)
-        if not path.is_file():
-            raise ValueError('Invalid TLS input')
+        path = trusted_cli_file(value)
         paths.append(str(path))
 
     return [

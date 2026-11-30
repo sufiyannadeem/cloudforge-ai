@@ -5,6 +5,7 @@ import gzip
 import io
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -25,8 +26,18 @@ BATCH=500*1024*1024
 def digest(raw):return hashlib.sha256(raw).hexdigest()
 def read(path):return C['strict_json'](Path(path).read_bytes())
 def write(path,value):
-    raw=(json.dumps(value,indent=2)+'\n').encode()
-    with Path(path).open('xb') as output:output.write(raw)
+    target = operator_path(path)
+    raw = (json.dumps(value, indent=2) + '\n').encode()
+    flags = (
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+        os.O_NOFOLLOW | os.O_NONBLOCK |
+        getattr(os, 'O_CLOEXEC', 0)
+    )
+    fd = os.open(target, flags, 0o600)
+    with os.fdopen(fd, 'wb') as output:
+        output.write(raw)
+        output.flush()
+        os.fsync(output.fileno())
     return digest(raw)
 
 def validate(plan):
