@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Offline portfolio arithmetic, never an account/price attestation or deployment authority."""
+from decimal import Decimal, ROUND_CEILING
+from pathlib import Path
+import argparse
+import json
+
+import sys as _boundary_sys
+from pathlib import Path as _BoundaryPath
+_boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[1] / "scripts"))
+from secure_paths import operator_path, read_operator_bytes
+
+ROOT=Path(__file__).resolve().parents[1]
+D=Decimal
+
+def money(value):return str(value.quantize(D('.01'),rounding=ROUND_CEILING))
+
+def evaluate(config):
+    credits=D(config['total_credits_usd']);allowance=D(config['allowance_usd']);reserve=D(config['reserve_usd'])
+    if credits!=D('194.68') or allowance!=credits-reserve or reserve!=D('50'):raise ValueError('Review a new budget instead of widening this envelope')
+    rates=config['rates'];rows=[]
+    for row in rates:
+        rate=D(row['usd']);quantity=D(row['quantity'])
+        if not rate.is_finite() or not quantity.is_finite() or rate<0 or quantity<0:raise ValueError('Invalid rates')
+        if row['basis']=='hour':hourly=rate*quantity
+        elif row['basis']=='month':hourly=rate*quantity/D(730)
+        elif row['basis']=='day':hourly=rate*quantity/D(24)
+        else:raise ValueError('Unknown price basis')
+        rows.append(dict(name=row['name'],hourly=hourly))
+    hourly=sum((r['hourly'] for r in rows),D(0));cap=allowance
+    contingency=D('10');cleanup=D('6')
+    scenarios=[]
+    for label,hours in [('daily',24),('4-day',96),('5-day',120),('7-day',168),('10-day',240),('730-hour-month',730)]:
+        usage=hourly*hours;envelope=usage+contingency+cleanup
+        # RDS T4g is Unlimited. Zero surplus is an assumption, not a configuration.
+        stress=envelope+D('.075')*2*hours
+        scenarios.append(dict(period=label,hours=hours,usage=money(usage),contingency='10.00',cleanup='6.00',
+            expected_envelope=money(envelope),rds_surplus_stress_envelope=money(stress),
+            tax_18_percent_sensitivity=money(envelope*D('1.18')),
+            combined_stress_tax_envelope=money(stress*D('1.18')),
+            combined_preserves_reserve=stress*D('1.18')<=cap,
+            expected_preserves_reserve=envelope<=cap,stress_preserves_reserve=stress<=cap,
+            remaining_credits_expected=str(credits-D(money(envelope))),
+            remaining_deployment_allowance_expected=str(cap-D(money(envelope))),
+            remaining_credits_combined=str(credits-D(money(stress*D('1.18'))))))
+    itemized=[dict(name=r['name'],daily=money(r['hourly']*24),four_day=money(r['hourly']*96),five_day=money(r['hourly']*120),seven_day=money(r['hourly']*168),
+        ten_day=money(r['hourly']*240),monthly_730h=money(r['hourly']*730)) for r in rows]
+    return dict(status='NO-GO',reason='Planning arithmetic only: eligibility, prices, tax, network, capacity and required release evidence unverified; arithmetic alone cannot authorize deployment',
+        total_credits_usd=str(credits),allowance_usd=str(allowance),reserve_usd=str(reserve),spend_envelope_usd=str(cap),
+        initial_planning_days=4,billing_cap_enforced=False,itemized=itemized,scenarios=scenarios)
+
+
+def capacity():
+    import yaml
+    docs=list(yaml.safe_load_all((ROOT/'deploy/kubernetes/cloudforge-secrets-example.yml').read_text()))
+    apps=[]
+    for doc in docs:
+        if not doc or doc['kind']!='Deployment':continue
+        c=doc['spec']['template']['spec']['containers'][0];r=c['resources']['requests'];name=doc['metadata']['name']
+        apps.append(dict(name=name,cpu_m=int(r['cpu'].rstrip('m'))+(50 if name=='frontend' else 0),memory_mi=512 if name in {'aiops-service','infrastructure-service'} else int(r['memory'].rstrip('Mi'))+(64 if name=='frontend' else 0),pods=1))
+    # Explicit budgets, not observed chart sidecars. Every enabled sidecar must be read back.
+    system=json.loads((ROOT/'deploy/preview/baseline-scheduling.json').read_text())['system']
+    system=[dict(name=x['name'],cpu_m=x['cpu_m'],memory_mi=x['memory_mi'],pods=1) for x in system if x['name']!='load-balancer-controller']
+    system += [dict(name='argo-rollouts-controller',cpu_m=100,memory_mi=256,pods=1),
+               dict(name='authenticated-egress-proxy',cpu_m=100,memory_mi=128,pods=1)]
+    monitoring=json.loads((ROOT/'deploy/preview/baseline-scheduling.json').read_text())['monitoring']
+    monitoring=[dict(name=x['name'],cpu_m=x['cpu_m'],memory_mi=x['memory_mi'],pods=1) for x in monitoring]
+    system += json.loads((ROOT/'deploy/portfolio/argocd-components.json').read_text())['components']
+    # Supplemental security runtime is separate from the preserved frontend relay.
+    for app in apps:
+        app['cpu_m'] += 50; app['memory_mi'] += 64
+    system += [dict(name='authenticated-approval-service',cpu_m=100,memory_mi=128,pods=1),
+               dict(name='independent-witness-reserve',cpu_m=50,memory_mi=64,pods=1),
+               dict(name='certificate-renewal-reserve',cpu_m=50,memory_mi=64,pods=1)]
+    tenant=dict(name='tenant-admitted-peak',cpu_m=400,memory_mi=512,pods=4)
+    drift=dict(name='real-drift-job',cpu_m=200,memory_mi=512,pods=1)
+    migration=dict(name='ordered-migration',cpu_m=200,memory_mi=512,pods=1)
+    phases={'steady-with-tenant-and-drift':system+monitoring+apps+[tenant,drift],
+        'UNSAFE-all-app-surge':system+monitoring+apps+[tenant,drift]+apps,
+        'rolling-canary-bluegreen':system+monitoring+apps+[tenant,drift]+[max(apps,key=lambda x:x['cpu_m'])],
+        'migration-with-old-release':system+monitoring+apps+[tenant,drift,migration]}
+    node=dict(cpu_m=3920,memory_mi=16384-1210-255-100,pods=58,pod_ips=56)
+    result={}
+    for name,groups in phases.items():
+        totals={key:sum(g[key] for g in groups) for key in ['cpu_m','memory_mi','pods']}
+        result[name]=dict(demand=totals,request_fit=all(totals[k]<=node[k] for k in totals) and totals['pods']<=node['pod_ips'],cpu_allocation_percent=str(round(totals['cpu_m']/node['cpu_m']*100,2)))
+    # No Terraform sizing switch is made. A separately reviewed larger-node
+    # proposal is costed at an explicitly provisional delta, not a fresh quote.
+    proposed_node=dict(cpu_m=7820,memory_mi=30768,pods=58,pod_ips=56)
+    proposed_phases={name:dict(demand=value['demand'],request_fit=all(value['demand'][k]<=proposed_node[k] for k in ['cpu_m','memory_mi','pods']) and value['demand']['pods']<=proposed_node['pod_ips']) for name,value in result.items()}
+    return dict(proposed_node=proposed_node,proposed_phases=proposed_phases,proposed_sizing='m6a.2xlarge REVIEW ONLY; Terraform retains m6a.xlarge',status='MODEL_ONLY_NO_LIVE_SCHEDULING_OR_LOAD_PROOF',node=node,applications=apps,system=system,monitoring=monitoring,phases=result,
+        onnx_observed_rss_mib=317.69922,rag_request_mi=512,rag_limit_mi=1024,
+        limitations=['single node, no HA or drain headroom','limits/actual utilization may contend despite request fit',
+          'chart sidecars, proxy image/TLS/ACL and allocatable unverified','one tenant namespace at portfolio quota; no aggregate cross-namespace cap',
+          'migration and simultaneous all-app surge must not overlap','RDS connection/memory limits and IAM overhead require readback'])
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--inputs',type=operator_path,default=ROOT/'deploy/portfolio/cost-inputs.json');a=parser.parse_args()
+    print(json.dumps(dict(cost=evaluate(json.loads(read_operator_bytes(a.inputs))),capacity=capacity(),capacity_basis='Preserved Batch11.7C source baseline; m6a is not approved for Free Plan. See free-plan-comparison.json for current 2–4 eligible-shape candidates.'),indent=2))

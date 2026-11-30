@@ -1,0 +1,42 @@
+{
+  "provider": "registry.terraform.io/hashicorp/aws",
+  "locked_version": "6.66.0",
+  "lockfile_sha256": "fda4ed33635e13db86444e8bc417829d46f4119f2d52db5c75fc37c118e3ae35",
+  "schema_sha256": "3d2c1979e2fe77913a4c7ecdd94cbc06bacab4d90da81c106f81b96e99714c1a",
+  "integration_attributes": {
+    "response_transfer_mode": {
+      "type": "string",
+      "description_kind": "plain",
+      "optional": true,
+      "computed": true
+    },
+    "integration_target": {
+      "type": "string",
+      "description_kind": "plain",
+      "optional": true
+    },
+    "connection_id": {
+      "type": "string",
+      "description_kind": "plain",
+      "optional": true
+    },
+    "type": {
+      "type": "string",
+      "description_kind": "plain",
+      "required": true
+    },
+    "uri": {
+      "type": "string",
+      "description_kind": "plain",
+      "optional": true
+    },
+    "timeout_milliseconds": {
+      "type": "number",
+      "description_kind": "plain",
+      "optional": true
+    }
+  },
+  "offline_mock_test": "16 passed",
+  "live_aws_validation": false,
+  "activation_enabled": false
+}

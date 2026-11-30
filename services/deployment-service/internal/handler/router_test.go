@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-const testFrontendKey = "frontend-test-key-0123456789abcdef"
-const testAIOpsKey = "aiops-test-key-0123456789abcdef012"
+const testFrontendKey = "frontend-test-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+const testAIOpsKey = "aiops-test-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
 func signDeploymentRequest(req *http.Request, caller, key, role string) {
 	now := time.Now().Unix()

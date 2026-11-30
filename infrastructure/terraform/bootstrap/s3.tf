@@ -1,6 +1,7 @@
 resource "aws_s3_bucket" "terraform_state" {
   bucket        = var.state_bucket_name
   force_destroy = false
+  lifecycle { prevent_destroy = true }
 
   tags = {
     Name    = var.state_bucket_name
@@ -23,13 +24,15 @@ resource "aws_s3_bucket_versioning" "terraform_state" {
   }
 }
 
-#trivy:ignore:AVD-AWS-0132 Bootstrap state bucket uses AES256 to avoid circular KMS key dependency
 resource "aws_s3_bucket_server_side_encryption_configuration" "terraform_state" {
-  bucket = aws_s3_bucket.terraform_state.id
+  depends_on = [aws_kms_key_policy.state]
+  bucket     = aws_s3_bucket.terraform_state.id
 
   rule {
+    bucket_key_enabled = true
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = var.state_kms_key_arn
     }
   }
 }
@@ -62,6 +65,18 @@ resource "aws_s3_bucket_policy" "terraform_state" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      {
+        Sid       = "DenyWrongExplicitAlgorithm", Effect = "Deny", Principal = "*", Action = "s3:PutObject", Resource = "${aws_s3_bucket.terraform_state.arn}/*",
+        Condition = { StringNotEquals = { "s3:x-amz-server-side-encryption" = "aws:kms" }, Null = { "s3:x-amz-server-side-encryption" = "false" } }
+      },
+      {
+        Sid       = "DenyWrongExplicitKey", Effect = "Deny", Principal = "*", Action = "s3:PutObject", Resource = "${aws_s3_bucket.terraform_state.arn}/*",
+        Condition = { StringNotEquals = { "s3:x-amz-server-side-encryption-aws-kms-key-id" = var.state_kms_key_arn }, Null = { "s3:x-amz-server-side-encryption-aws-kms-key-id" = "false" } }
+      },
+      {
+        Sid       = "DenyKMSWithoutExactKey", Effect = "Deny", Principal = "*", Action = "s3:PutObject", Resource = "${aws_s3_bucket.terraform_state.arn}/*",
+        Condition = { StringEquals = { "s3:x-amz-server-side-encryption" = "aws:kms" }, Null = { "s3:x-amz-server-side-encryption-aws-kms-key-id" = "true" } }
+      },
       {
         Sid       = "DenyInsecureTransport"
         Effect    = "Deny"

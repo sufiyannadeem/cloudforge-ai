@@ -92,7 +92,7 @@ def test_native_promtool_runs_generated_slo_fixture_in_its_directory(monkeypatch
             return 'kind: Deployment\nmetadata: {name: controller}\n'
         if command[:2]==['kubectl','kustomize']:
             return yaml.safe_dump({'kind':'Deployment','metadata':{'name':'aiops-service'},'spec':{
-                'template':{'spec':{'containers':[{'name':'aiops-service','env':[{'name':'AI_PROVIDER','value':'gemini'}]}]}}}})
+                'template':{'spec':{'containers':[{'name':'aiops-service','env':[{'name':'AI_PROVIDER','value':'disabled'},{'name':'AI_INTERNAL_KEY_FILE','value':'/var/run/inference-auth/request-key'},{'name':'AI_INFERENCE_CA_FILE','value':'/etc/cloudforge/inference-ca/ca.crt'}]}]}}}})
         if command[:3]==['/cached/promtool','test','rules']:
             directory=Path(cwd);fixture=yaml.safe_load((directory/command[3]).read_text())
             for pattern in fixture['rule_files']:

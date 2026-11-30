@@ -49,7 +49,7 @@ def test_deployer_permissions_remain_project_scoped_and_minimal():
     permissions = {(tuple(rule["apiGroups"]), tuple(rule["resources"])): set(rule["verbs"]) for rule in role["rules"]}
     assert permissions[(("apps",), ("replicasets",))] == {"list"}
     assert permissions[(("apps",), ("deployments",))] == {"get", "list", "watch", "create", "patch"}
-    assert permissions[(("",), ("services",))] == {"get", "create", "patch"}
+    assert permissions[(("",), ("services",))] == {"get"}
     forbidden_resources = {"*", "secrets", "pods/exec", "nodes", "namespaces", "roles", "rolebindings"}
     forbidden_verbs = {"*", "delete", "deletecollection", "bind", "escalate", "impersonate"}
     for (_groups, resources), verbs in permissions.items():
@@ -59,15 +59,12 @@ def test_deployer_permissions_remain_project_scoped_and_minimal():
     assert "KSV-0056" not in (ROOT / ".trivyignore").read_text()
 
 
-def test_rbac_exceptions_are_limited_to_the_reviewed_role_manifest():
+def test_tenant_rbac_scanner_exceptions_are_retired():
     exceptions = yaml.safe_load(
         (ROOT / "deploy/kubernetes/trivy-rbac-exceptions.yaml").read_text()
     )
     assert set(exceptions) == {"misconfigurations"}
-    assert {entry["id"] for entry in exceptions["misconfigurations"]} == {"KSV-0048", "KSV-0056"}
-    for entry in exceptions["misconfigurations"]:
-        assert entry["paths"] == ["deploy/kubernetes/project-deployment-rbac-example.yml"]
-        assert entry["statement"]
+    assert exceptions["misconfigurations"] == []
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
     scans = [step["with"] for job in workflow["jobs"].values() for step in job.get("steps", [])
              if step.get("uses", "").startswith("aquasecurity/trivy-action@")]

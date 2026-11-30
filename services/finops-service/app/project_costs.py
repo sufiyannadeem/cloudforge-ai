@@ -9,6 +9,7 @@ from uuid import UUID
 
 import boto3
 import psycopg
+from .rds_auth import connect
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -26,7 +27,7 @@ EC2_SERVICE = "Amazon Elastic Compute Cloud - Compute"
 
 
 def project_resources(dsn: str, project: UUID, claims: dict) -> list[dict]:
-    with psycopg.connect(dsn, connect_timeout=3, options="-c statement_timeout=3000", row_factory=dict_row) as db:
+    with connect(dsn, "cf_finops_project", connect_timeout=3, options="-c statement_timeout=3000", row_factory=dict_row) as db:
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         allowed = db.execute("""
             SELECT 1 FROM projects p

@@ -1,3 +1,19 @@
+# Current boundary — Batch 11.6 supersedes historical activation guidance
+
+The renderer now integrates the digest-bound overlay only with explicit IAM,
+identity, CA, auth/TLS secret and ledger bindings. It keeps the provider disabled,
+uses the immutable pretrained RAG runtime unchanged, supplies UID/GID 10001 and
+allows only reviewed private endpoint/database egress. The standby worker receives
+NO provider API secret or permission. Nothing below authorizes provider activation.
+Use DBA-only 006_rds_iam.sql rather than an unrestricted rds_iam grant. Production
+client TLS has a dedicated AI_INFERENCE_CA_FILE; monitoring trust remains separate.
+CSI prerequisites are staged before workloads. Actual IAM/CA/SAN/rotation/mount and
+network enforcement remain live acceptance blockers. See the
+[Batch 11.6 review](../../../docs/BATCH_11_6_INFRASTRUCTURE_SECURITY.md).
+
+The remaining original material is historical background; concept-v1/provider
+selection and public-provider access instructions are not current release inputs.
+
 # Isolated AI inference release inputs
 
 These are **unapplied** manifests and patches. Disclosure and external egress are

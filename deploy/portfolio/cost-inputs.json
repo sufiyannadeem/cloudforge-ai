@@ -1,0 +1,234 @@
+{
+  "status": "NO-GO_FREE_PLAN_ACCOUNT_FEATURE_QUOTA_AND_ZERO_CASH_EVIDENCE_REQUIRED",
+  "region": "eu-west-1",
+  "allowance_usd": "144.68",
+  "reserve_usd": "50",
+  "price_basis": "EC2 m7i-flex.large $0.10673/hour, m6a.2xlarge $0.3852/hour, c7i-flex.large $0.09097/hour and t3.small $0.0228/hour verified in official AWS Ireland/Linux pricing widget 2026-11-26; all other rates remain planning inputs. Free Plan/credit eligibility is separate and unverified. No free usage deductions.",
+  "rates": [
+    {
+      "name": "EKS standard control plane",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.10"
+    },
+    {
+      "name": "RDS db.t4g.small Single-AZ base",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.035"
+    },
+    {
+      "name": "single NAT gateway",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.048"
+    },
+    {
+      "name": "NAT public IPv4",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.005"
+    },
+    {
+      "name": "internal ALB",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.0252"
+    },
+    {
+      "name": "ALB capacity average 0.1 LCU",
+      "basis": "hour",
+      "quantity": "0.1",
+      "usd": "0.0084"
+    },
+    {
+      "name": "STS interface endpoint one AZ",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.01"
+    },
+    {
+      "name": "one approved tenant t3.micro Standard credits",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.0114"
+    },
+    {
+      "name": "gp3 node20 + monitoring20 + tenant8 GiB",
+      "basis": "month",
+      "quantity": "48",
+      "usd": "0.088"
+    },
+    {
+      "name": "RDS gp3 20 GiB",
+      "basis": "month",
+      "quantity": "20",
+      "usd": "0.127"
+    },
+    {
+      "name": "EFS assumed 5 GiB actual not quota",
+      "basis": "month",
+      "quantity": "5",
+      "usd": "0.33"
+    },
+    {
+      "name": "S3 state/evidence 2 GiB",
+      "basis": "month",
+      "quantity": "2",
+      "usd": "0.023"
+    },
+    {
+      "name": "four customer-managed keys incl state",
+      "basis": "month",
+      "quantity": "4",
+      "usd": "1"
+    },
+    {
+      "name": "backup excess assumed 2 GiB",
+      "basis": "month",
+      "quantity": "2",
+      "usd": "0.095"
+    },
+    {
+      "name": "logs ingestion/retention allowance",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.15"
+    },
+    {
+      "name": "API requests allowance 10000/day",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.01"
+    },
+    {
+      "name": "NAT data 1 GB/day",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.048"
+    },
+    {
+      "name": "cross-AZ data 1 GB/day",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.01"
+    },
+    {
+      "name": "internet egress 1 GB/day no free deduction",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.09"
+    },
+    {
+      "name": "KMS/S3 requests allowance",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.01"
+    },
+    {
+      "name": "Cost Explorer 50 paid paginated requests per day",
+      "basis": "day",
+      "quantity": "50",
+      "usd": "0.01"
+    },
+    {
+      "name": "durable OCI image and evidence storage assumed 5 GB",
+      "basis": "month",
+      "quantity": "5",
+      "usd": "0.10"
+    },
+    {
+      "name": "non-exportable ACM certificate for API Gateway and ALB",
+      "basis": "month",
+      "quantity": "1",
+      "usd": "0"
+    },
+    {
+      "name": "regional custom domain VPC Link and ASG attachment extra hourly fee",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0"
+    },
+    {
+      "name": "Argo CD proposed REST streaming 10000 billable 10MB increments per day",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.035"
+    },
+    {
+      "name": "Argo CD extra logs allowance",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.05"
+    },
+    {
+      "name": "Argo CD additional average 0.1 ALB LCU",
+      "basis": "hour",
+      "quantity": "0.1",
+      "usd": "0.0084"
+    },
+    {
+      "name": "additional Argo CD OCI storage assumed 1 GB",
+      "basis": "month",
+      "quantity": "1",
+      "usd": "0.10"
+    },
+    {
+      "name": "Security runtime OCI retention additional assumed 1 GB",
+      "basis": "month",
+      "quantity": "1",
+      "usd": "0.10"
+    },
+    {
+      "name": "Approval ledger5 + independent witness ledger5 and root20 GiB",
+      "basis": "month",
+      "quantity": "30",
+      "usd": "0.088"
+    },
+    {
+      "name": "Witness checkpoint and certificate audit requests allowance",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.01"
+    },
+    {
+      "name": "REVIEW ONLY three m7i-flex.large workers Ireland Linux official widget",
+      "basis": "hour",
+      "quantity": "3",
+      "usd": "0.10673"
+    },
+    {
+      "name": "Independent witness t3.small hosting full compute cost; separate funding/Free Plan eligibility UNVERIFIED",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.0228"
+    },
+    {
+      "name": "Independent witness IPv4 conservative allowance",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.005"
+    },
+    {
+      "name": "Identity and external issuer unresolved non-credit cash exposure reserve",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "1.25"
+    },
+    {
+      "name": "Two extra worker gp3 root volumes 20 GiB each",
+      "basis": "month",
+      "quantity": "40",
+      "usd": "0.088"
+    },
+    {
+      "name": "Independent witness logs and transfer allowance",
+      "basis": "day",
+      "quantity": "1",
+      "usd": "0.06"
+    }
+  ],
+  "total_credits_usd": "194.68",
+  "initial_planning_days": 4,
+  "witness_and_issuer_cash_eligibility": "UNVERIFIED; modeled cost is not a statement that this account credits pay an independently owned account or external issuer"
+}

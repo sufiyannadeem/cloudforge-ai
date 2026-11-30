@@ -1,3 +1,5 @@
+import { loginBucket } from "@/lib/login-admission";
+import { boundedBody, BodyLimitError } from "@/lib/bounded-body";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateAccount,
@@ -10,54 +12,23 @@ import { dashboardDestination } from "@/lib/role-access";
 
 export const runtime = "nodejs";
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-const WINDOW_MS = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 10;
-
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (!originMatchesRequest(origin, request.url, request.headers.get("host"))) {
     return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   }
 
-  const now = Date.now();
-  if (attempts.size > 10_000) {
-    for (const [attemptKey, attempt] of attempts) {
-      if (attempt.resetAt <= now) attempts.delete(attemptKey);
-    }
-  }
-  const key = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const current = attempts.get(key);
-  if (current && current.resetAt > now && current.count >= MAX_ATTEMPTS) {
-    return NextResponse.json({ error: "Too many login attempts. Try again later." }, { status: 429 });
-  }
-  if (!current || current.resetAt <= now) {
-    attempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
-  } else {
-    current.count += 1;
-  }
+  let bucket: number;
+  try { bucket = loginBucket(request.headers); }
+  catch { return NextResponse.json({ error: "Invalid proxy identity" }, { status: 400 }); }
 
   let body: unknown;
   try {
-    if (Number(request.headers.get("content-length") ?? "0") > 4096) {
-      return NextResponse.json({ error: "Request too large" }, { status: 413 });
-    }
-    const reader = request.body?.getReader();
-    const buffer = new Uint8Array(4096);
-    let size = 0;
-    if (reader) {
-      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-        if (size + chunk.value.length > buffer.length) {
-          await reader.cancel();
-          return NextResponse.json({ error: "Request too large" }, { status: 413 });
-        }
-        buffer.set(chunk.value, size);
-        size += chunk.value.length;
-      }
-    }
-    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, size)));
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    const bytes = await boundedBody(request.body, request.headers.get("content-length"), 4096, 3000);
+    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (error) {
+    return NextResponse.json({ error: "Invalid login request" },
+      { status: error instanceof BodyLimitError ? error.status : 400 });
   }
 
   if (!body || typeof body !== "object") {
@@ -67,7 +38,7 @@ export async function POST(request: NextRequest) {
   const username = typeof input.username === "string" ? input.username : "";
   const password = typeof input.password === "string" ? input.password : "";
 
-  const result = await authenticateAccount(username, password);
+  const result = await authenticateAccount(username, password, bucket);
   if (!result.ok) {
     const error = {
       401: "Invalid username or password",
@@ -77,7 +48,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error }, { status: result.status });
   }
 
-  attempts.delete(key);
   const { token, session } = result;
   const secure = secureAuthCookies(origin);
   const maxAge = session.exp - Math.floor(Date.now() / 1000);

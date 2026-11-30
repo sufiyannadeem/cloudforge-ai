@@ -572,9 +572,8 @@ def test_executor_failure_is_recorded_as_failed():
         RemediationStatus.FAILED
     )
 
-    assert store.proposal.error == (
-        "controlled executor failure"
-    )
+    assert store.proposal.error.startswith("Operation failed (reference: ")
+    assert "controlled executor failure" not in store.proposal.error
 
     assert executor.calls == 1
 
@@ -612,7 +611,7 @@ def test_verify_success_transitions_to_succeeded():
     proposal = make_proposal(
         action=RemediationAction.RERUN_DEPLOYMENT,
         status=RemediationStatus.VERIFYING,
-        idempotency_key="verify-success-123",
+        idempotency_key="verify-success",
     )
 
     proposal = proposal.model_copy(
@@ -659,7 +658,7 @@ def test_verify_failure_transitions_to_failed():
     proposal = make_proposal(
         action=RemediationAction.RERUN_DEPLOYMENT,
         status=RemediationStatus.VERIFYING,
-        idempotency_key="verify-failure-123",
+        idempotency_key="verify-failure",
     )
 
     proposal = proposal.model_copy(
@@ -753,9 +752,8 @@ def test_transient_verification_error_stays_verifying():
         == 1
     )
 
-    assert result.error == (
-        "deployment service temporarily unavailable"
-    )
+    assert result.error.startswith("Operation failed (reference: ")
+    assert "deployment service temporarily unavailable" not in result.error
 
     assert (
         result.verification_result[

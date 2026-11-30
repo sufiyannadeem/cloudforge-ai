@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_exception
 
 import math
 import re
@@ -41,10 +42,7 @@ def create_pricing_rate_card(
     try:
         return _service.create(pricing)
     except TerraformPricingConflictError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(status.HTTP_409_CONFLICT) from exc
 
 
 @router.get(
@@ -77,10 +75,7 @@ def get_pricing_rate_card(
             unit=unit,
         )
     except TerraformPricingNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(status.HTTP_404_NOT_FOUND) from exc
 
 # This projection exposes configured unit-price evidence only, with no tenant
 # usage, account costs, annotations, or access to the administrative catalog.

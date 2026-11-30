@@ -6,17 +6,17 @@ metadata:
   name: cloudforge-deployer
   namespace: cf-PROJECT_UUID
 rules:
-  # Dynamic project Deployment names require create/patch; see README RBAC exception.
+  # Dynamic project Deployment names require create/patch; see tenant-isolation/KSV_0056_REVIEW.md.
   - apiGroups: ["apps"]
     resources: ["deployments"]
     verbs: ["get", "list", "watch", "create", "patch"]
   - apiGroups: ["apps"]
     resources: ["replicasets"]
     verbs: ["list"]
-  # kubectl apply manages only project-local Services; see README RBAC exception.
+  # Tenant Services are provisioned by the enrollment operator.
   - apiGroups: [""]
     resources: ["services"]
-    verbs: ["get", "create", "patch"]
+    verbs: ["get"]
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get", "list"]

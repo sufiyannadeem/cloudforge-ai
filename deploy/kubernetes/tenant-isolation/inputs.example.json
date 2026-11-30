@@ -1,0 +1,10 @@
+{
+  "project_id": null,
+  "cluster_networks": {"pods": [], "services": []},
+  "rollouts": false,
+  "network_backend": "eks-vpc-cni",
+  "additional_peak_pods": 4,
+  "ingress": [],
+  "monitoring": [],
+  "egress": []
+}

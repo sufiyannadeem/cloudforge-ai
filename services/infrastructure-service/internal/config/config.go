@@ -3,18 +3,20 @@ package config
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 )
 
 type Config struct {
-	AppEnv                 string
-	ServerPort             string
-	DatabaseURL            string
-	TerraformReadOnly      bool
-	TerraformStateBucket   string
-	TerraformStateRegion   string
-	ShutdownTimeoutSeconds int
+	AppEnv                  string
+	ServerPort              string
+	DatabaseURL             string
+	TerraformReadOnly       bool
+	TerraformStateBucket    string
+	TerraformStateRegion    string
+	TerraformStateKMSKeyARN string
+	ShutdownTimeoutSeconds  int
 }
 
 func Load() (Config, error) {
@@ -23,13 +25,14 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("TERRAFORM_READ_ONLY must be a boolean")
 	}
 	config := Config{
-		TerraformReadOnly:      readOnly,
-		AppEnv:                 getEnv("APP_ENV", "development"),
-		ServerPort:             getEnv("SERVER_PORT", "8081"),
-		DatabaseURL:            getEnv("DATABASE_URL", ""),
-		TerraformStateBucket:   strings.TrimSpace(os.Getenv("TERRAFORM_STATE_BUCKET")),
-		TerraformStateRegion:   strings.TrimSpace(getEnv("TERRAFORM_STATE_REGION", getEnv("AWS_REGION", getEnv("AWS_DEFAULT_REGION", "")))),
-		ShutdownTimeoutSeconds: getIntEnv("SHUTDOWN_TIMEOUT_SECONDS", 10),
+		TerraformReadOnly:       readOnly,
+		AppEnv:                  getEnv("APP_ENV", "development"),
+		ServerPort:              getEnv("SERVER_PORT", "8081"),
+		DatabaseURL:             getEnv("DATABASE_URL", ""),
+		TerraformStateBucket:    strings.TrimSpace(os.Getenv("TERRAFORM_STATE_BUCKET")),
+		TerraformStateKMSKeyARN: strings.TrimSpace(os.Getenv("TERRAFORM_STATE_KMS_KEY_ARN")),
+		TerraformStateRegion:    strings.TrimSpace(getEnv("TERRAFORM_STATE_REGION", getEnv("AWS_REGION", getEnv("AWS_DEFAULT_REGION", "")))),
+		ShutdownTimeoutSeconds:  getIntEnv("SHUTDOWN_TIMEOUT_SECONDS", 10),
 	}
 
 	if err := config.Validate(); err != nil {
@@ -58,6 +61,9 @@ func (c Config) Validate() error {
 	}
 
 	if c.AppEnv == "production" {
+		if !c.TerraformReadOnly && !regexp.MustCompile(`^arn:aws:kms:`+regexp.QuoteMeta(c.TerraformStateRegion)+`:[0-9]{12}:key/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`).MatchString(c.TerraformStateKMSKeyARN) {
+			return fmt.Errorf("production requires exact regional TERRAFORM_STATE_KMS_KEY_ARN")
+		}
 		lowerURL := strings.ToLower(c.DatabaseURL)
 		if strings.Contains(lowerURL, "localhost") || strings.Contains(lowerURL, "replace-with") {
 			return fmt.Errorf("production environment must not use default localhost or placeholder DATABASE_URL")

@@ -4,6 +4,7 @@ import os
 from uuid import uuid4
 
 import psycopg
+from .rds_auth import connect
 from botocore.exceptions import BotoCoreError
 from fastapi import APIRouter, Depends, HTTPException, Request
 from psycopg.rows import dict_row
@@ -31,7 +32,7 @@ def anomaly_captures(request: Request):
             subject = frontend_identity(request, "finops")["sub"]
             start, end = service.default_cost_intelligence_range(30)
             report = service.get_cost_anomalies(start_date=start, end_date=end).model_dump(mode="json")
-        with psycopg.connect(dsn, connect_timeout=3, row_factory=dict_row) as db:
+        with connect(dsn, "cf_finops_audit", connect_timeout=3, row_factory=dict_row) as db:
             db.execute("SET LOCAL statement_timeout = '3s'")
             if request.method == "POST":
                 return db.execute("""

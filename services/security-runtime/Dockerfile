@@ -1,0 +1,11 @@
+# Supplemental runtime requires a separate immutable acquisition/signature contract.
+# No image is built or published in this batch. Build context is repository root.
+FROM python:3.12-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /opt/cloudforge
+COPY services/security-runtime /opt/cloudforge/services/security-runtime
+COPY scripts/durable-release.py scripts/release-authorization.py scripts/release-images.py scripts/review_workspace.py scripts/review-scanner-dispositions.py /opt/cloudforge/scripts/
+USER 10001:10001
+EXPOSE 8443
+# Approval mode additionally requires acquired/pinned openssl and cosign binaries.
+ENTRYPOINT ["python", "/opt/cloudforge/services/security-runtime/connect_proxy.py"]

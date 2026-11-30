@@ -42,7 +42,7 @@ request expiry, atomic one-use claims and Kubernetes preconditions all apply.
 
 For each project, supplement the existing Role with
 `project-rollout-rbac-example.yml` after substituting the verified UUID/template
-name. It grants namespace-local Rollout create/get/patch and status get/patch, and
+name. It grants namespace-local Rollout create/get/patch and status patch-only, and
 get-only access to one approved AnalysisTemplate. It grants no template/AnalysisRun
 creation, Secrets, exec, deletion or cluster administration. Only administrators may
 edit the AnalysisTemplate. Argo itself creates/manages AnalysisRuns. Existing project

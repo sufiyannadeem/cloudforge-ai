@@ -12,6 +12,7 @@ import (
 )
 
 type sessionStore interface {
+	AdmitLogin(context.Context, int) error
 	Login(context.Context, string, string) (Identity, string, error)
 	Resolve(context.Context, string) (Identity, error)
 	Logout(context.Context, string) error
@@ -31,10 +32,19 @@ func RegisterRoutes(mux *http.ServeMux, store sessionStore, frontendKey string) 
 		}
 	}
 	mux.HandleFunc("POST /internal/auth/login", protect(func(w http.ResponseWriter, r *http.Request) {
-		var input struct{ Username, Password string }
+		var input struct {
+			Username, Password string
+			ClientBucket       int
+		}
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
 		if err := decoder.Decode(&input); err != nil || decoder.Decode(new(any)) != io.EOF {
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if input.ClientBucket == 0 {
+			input.ClientBucket = 1
+		} // Older trusted frontend: shared limit.
+		if writeAuthError(w, store.AdmitLogin(r.Context(), input.ClientBucket)) {
 			return
 		}
 		identity, token, err := store.Login(r.Context(), input.Username, input.Password)

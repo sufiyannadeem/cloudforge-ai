@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import json
 import logging
@@ -97,13 +98,7 @@ class AIEnrichmentService:
             )
 
         except Exception as exc:
-            logger.exception(
-                "AI enrichment provider exception "
-                "for incident %s",
-                incident_id,
-            )
-
-            fallback.error = str(exc)
+            fallback.error = safe_failure()
 
             fallback.guardrail_warnings.append(
                 "AI provider raised an unexpected exception."
@@ -116,9 +111,7 @@ class AIEnrichmentService:
             )
 
         if provider_result.status != "success":
-            fallback.error = (
-                provider_result.error
-            )
+            fallback.error = safe_failure()
 
             fallback.guardrail_warnings.append(
                 "AI provider failed; deterministic "
@@ -152,15 +145,8 @@ class AIEnrichmentService:
             AIEnrichmentGuardrailError,
             json.JSONDecodeError,
         ) as exc:
-            logger.warning(
-                "AI enrichment rejected for %s: %s",
-                incident_id,
-                exc,
-            )
-
-            fallback.guardrail_warnings.append(
-                f"AI response rejected: {exc}"
-            )
+            reference = safe_failure()
+            fallback.guardrail_warnings.append(f"AI response rejected: {reference}")
 
             return AIEnrichmentResponse(
                 incident_id=incident_id,

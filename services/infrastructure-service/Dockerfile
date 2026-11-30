@@ -17,6 +17,8 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     -o /infrastructure-service ./cmd/server
 
 
+RUN cd /service-identity && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /cloudforge-health ./cmd/cloudforge-health
+
 FROM alpine:3.22
 
 RUN apk add --no-cache ca-certificates wget 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
@@ -27,6 +29,7 @@ RUN apk add --no-cache ca-certificates wget 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5
 
 COPY --from=terraform /bin/terraform /usr/local/bin/terraform
 
+COPY --from=builder /cloudforge-health /usr/local/bin/cloudforge-health
 COPY --from=builder /infrastructure-service /usr/local/bin/infrastructure-service
 
 RUN terraform version

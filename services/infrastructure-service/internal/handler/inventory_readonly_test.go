@@ -20,7 +20,7 @@ func (*emptyInventoryManager) List(context.Context, int, int) ([]model.Infrastru
 }
 
 func TestSignedDeveloperEmptyInventoryInReadOnlyEnvironment(t *testing.T) {
-	const key = "inventory-test-key-at-least-32-bytes"
+	const key = "inventory-test-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	handler := NewResourceHandler(&emptyInventoryManager{}, &mockProvisioningManager{})
 	handler.TerraformReadOnly = true
 	router := NewAuthenticatedRouter(handler, key, nil)

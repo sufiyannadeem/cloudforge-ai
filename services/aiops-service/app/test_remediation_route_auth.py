@@ -89,8 +89,11 @@ def test_alertmanager_credentials_cannot_authorize_human_routes(monkeypatch):
         ("/api/v1/alerts", "", 401),
         ("/api/v1/incidents/incident/remediation/proposal/approve", key, 401),
     ]:
+        async def receive():
+            return {"type": "http.request", "body": b"{}", "more_body": False}
+
         request = Request({
             "type": "http", "method": "POST", "path": path,
             "headers": [(b"authorization", f"Bearer {token}".encode())],
-        })
+        }, receive)
         assert asyncio.run(authorize_requests(request, handle)).status_code == status

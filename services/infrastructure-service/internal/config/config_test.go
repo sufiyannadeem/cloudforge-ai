@@ -114,12 +114,13 @@ func TestConfigValidateProductionRejectsLocalhostDatabaseURL(t *testing.T) {
 
 func TestConfigValidateProductionAcceptsValidDatabaseURL(t *testing.T) {
 	config := Config{
-		AppEnv:                 "production",
-		TerraformStateBucket:   "test-state-bucket",
-		TerraformStateRegion:   "eu-west-1",
-		ServerPort:             "8081",
-		DatabaseURL:            "postgres://cloudforge:realprodpassword@db.prod.internal:5432/cloudforge",
-		ShutdownTimeoutSeconds: 10,
+		AppEnv:                  "production",
+		TerraformStateBucket:    "test-state-bucket",
+		TerraformStateRegion:    "eu-west-1",
+		TerraformStateKMSKeyARN: "arn:aws:kms:eu-west-1:123456789012:key/00000000-0000-0000-0000-000000000001",
+		ServerPort:              "8081",
+		DatabaseURL:             "postgres://cloudforge:realprodpassword@db.prod.internal:5432/cloudforge",
+		ShutdownTimeoutSeconds:  10,
 	}
 
 	if err := config.Validate(); err != nil {
@@ -192,5 +193,15 @@ func TestInfrastructureServiceStartupDatabaseValidationProductionFailClosed(t *t
 	prodDSN := "postgres://cf_infrastructure:secret@db.prod.internal:5432/cloudforge?sslmode=verify-full"
 	if err := identity.ValidateDatabase(cfg.AppEnv, prodDSN, "infrastructure", false); err != nil {
 		t.Fatalf("expected production database validation to succeed for cf_infrastructure verify-full, got: %v", err)
+	}
+}
+
+func TestProductionStateCannotFallBackFromExactCMK(t *testing.T) {
+	c := Config{AppEnv: "production", ServerPort: "8081", DatabaseURL: "postgres://cf_infrastructure@db.internal/cloudforge", TerraformStateBucket: "fixture-state", TerraformStateRegion: "eu-west-1", ShutdownTimeoutSeconds: 10}
+	for _, bad := range []string{"", "*", "arn:aws:kms:eu-west-1:123456789012:alias/state", "arn:aws:kms:us-east-1:123456789012:key/00000000-0000-0000-0000-000000000001"} {
+		c.TerraformStateKMSKeyARN = bad
+		if c.Validate() == nil {
+			t.Fatal("unsafe state key accepted")
+		}
 	}
 }

@@ -281,7 +281,7 @@ func main() {
 	)(authenticatedRouter)
 
 	server := &http.Server{
-		Addr: ":" + strconv.Itoa(cfg.ServerPort),
+		Addr: identity.ListenAddress(strconv.Itoa(cfg.ServerPort)),
 
 		Handler: identity.WithReadiness(instrumentedRouter, pool.Ping, shutdownContext),
 

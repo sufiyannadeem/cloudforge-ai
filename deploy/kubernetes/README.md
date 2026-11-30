@@ -1,5 +1,7 @@
 # Verify CloudForge on an authorized cluster
 
+Mandatory AWS edge: API Gateway HTTP API v2 → VPC Link → Terraform internal ALB → HTTPS NodePort30443. Use `cloudforge.nadeemsufiyan.in`, GoDaddy DNS and ACM. No Ingress resources/controllers, TargetGroupBinding or AWS Load Balancer Controller are approved. Follow [the mandatory edge architecture](../../docs/MANDATORY_AWS_EDGE_ARCHITECTURE.md); it supersedes historical controller registration instructions. No provisioning/DNS changes have been authorized.
+
 Resolve the [AWS bootstrap prerequisites](../../infrastructure/terraform/bootstrap/README.md) before provisioning real AWS resources. Check the AWS account and intended EKS ARN. Select a Kubernetes context explicitly, then confirm its endpoint matches the intended cluster. A workstation's current context is not proof of the application's target.
 
 ```sh
@@ -61,12 +63,19 @@ Infrastructure and deployment CLI temporary files/caches use the bounded `/tmp` 
 
 The deployer RoleBinding targets only `cf-PROJECT_UUID`. ReplicaSets need list permission for ownership checks; named ReplicaSet get was removed. Pod get/list, pod-log get, warning-event list and pod-metrics get support the verified diagnostics path. Rollout status requires Deployment get/list/watch. `kubectl apply` requires get/create/patch on Deployments and Services.
 
-Two path-and-check-specific exceptions in `trivy-rbac-exceptions.yaml` apply only to the project deployer Role manifest.
+### Tenant RBAC and admission
 
-- `KSV-0048` allows Deployment creation/patching for the executor's dynamically named workloads.
-- `KSV-0056` allows Service creation/patching for the generated project workloads.
+Tenant `KSV-0048`/`KSV-0056` exceptions have been retired. Dynamic Deployment and
+Service get/create/patch rights are still required and remain visible scanner
+findings. No scanner suppression or threshold change establishes their safety.
+The project Role grants no Secrets, exec, deletion, namespace, service-account,
+network-policy or RBAC administration. Argo status access is patch-only.
 
-Kubernetes RBAC cannot constrain create operations to a dynamic resource-name prefix. These permissions can modify workload/network specifications within the bound namespace and can indirectly expose that namespace's service accounts or secrets. Use dedicated project namespaces with appropriate admission and workload-isolation controls. The Role grants no direct Secret API, pod exec, deletion, namespace management, node access or RBAC administration permissions. The CI action passes this YAML ignore file explicitly. Other manifests and check IDs remain enforced. No global scanner suppression is added.
+Install the [tenant isolation baseline](tenant-isolation/README.md) before binding
+the project deployer or running workloads. Namespace-scoped RBAC does not constrain
+Pod templates or Service exposure: fail-closed admission, restricted Pod Security,
+quotas and enforcing CNI policy are mandatory. Final live acceptance is separate
+from static schema success and remains required for every target project/context.
 
 ## Render the deployment foundation (Batch 22)
 
@@ -138,7 +147,7 @@ Protect that PVC: approved plans and provider data can contain sensitive values.
 
 The CNI must enforce NetworkPolicy. Supply reviewed CIDRs for PostgreSQL (5432),
 the Kubernetes API (443), and required AWS/provider-registry HTTPS endpoints (443).
-No default-route CIDR is accepted. Allow only the selected ingress-controller
+No default-route CIDR is accepted. For legacy local fixtures only, allow the selected ingress-controller
 namespace/app to reach frontend; complete TLS termination there. DNS allows the
 standard kube-system kube-dns selector; adapt/review for NodeLocal DNS or other
 cluster DNS. Monitoring uses supplied namespace and app selectors `prometheus`,

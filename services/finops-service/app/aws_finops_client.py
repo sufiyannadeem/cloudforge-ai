@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 from datetime import date, datetime, timedelta, timezone
 from math import isfinite
@@ -58,6 +59,8 @@ class AWSFinOpsClient:
         # Free-plan preview excludes metered/global billing calls until separately reviewed.
         if os.getenv("CLOUDFORGE_AWS_BILLING_ENABLED", "true") != "true":
             raise AWSFinOpsError("AWS billing integration is disabled by deployment policy")
+        from .rds_auth import proxy_config
+        client_config=proxy_config(client_config)
         self.region = region
         options = {"config": client_config} if client_config is not None else {}
 
@@ -112,7 +115,7 @@ class AWSFinOpsClient:
             BotoCoreError,
         ) as exc:
             raise AWSFinOpsError(
-                f"Unable to determine AWS account: {exc}"
+                f"Unable to determine AWS account: {safe_failure()}"
             ) from exc
 
     def _get_cost_and_usage(
@@ -163,7 +166,7 @@ class AWSFinOpsClient:
             ) as exc:
                 raise AWSFinOpsError(
                     "Unable to query AWS Cost Explorer: "
-                    f"{exc}"
+                    f"{safe_failure()}"
                 ) from exc
 
             results.extend(
@@ -433,7 +436,7 @@ class AWSFinOpsClient:
             raise AWSFinOpsError(
                 "Resource-level cost attribution is unavailable: "
                 "AWS Cost Explorer Hourly and Resource Level Data is not enabled "
-                f"or not supported for this account ({exc})."
+                f"or not supported for this account ({safe_failure()})."
             ) from exc
 
         totals: dict[str, float] = {}
@@ -547,7 +550,7 @@ class AWSFinOpsClient:
             BotoCoreError,
         ) as exc:
             raise AWSFinOpsError(
-                f"Unable to query CloudWatch CPU utilization for {instance_id}: {exc}"
+                f"Unable to query CloudWatch CPU utilization for {instance_id}: {safe_failure()}"
             ) from exc
 
         datapoints = response.get("Datapoints", [])
@@ -632,7 +635,7 @@ class AWSFinOpsClient:
             ) as exc:
                 raise AWSFinOpsError(
                     "Unable to query AWS Budgets: "
-                    f"{exc}"
+                    f"{safe_failure()}"
                 ) from exc
 
             budgets.extend(
@@ -679,7 +682,7 @@ class AWSFinOpsClient:
         ) as exc:
             raise AWSFinOpsError(
                 "Unable to query AWS cost forecast: "
-                f"{exc}"
+                f"{safe_failure()}"
             ) from exc
 
         total = response.get(
@@ -773,7 +776,7 @@ class AWSFinOpsClient:
         ) as exc:
             raise AWSFinOpsError(
                 "Unable to query AWS resource inventory: "
-                f"{exc}"
+                f"{safe_failure()}"
             ) from exc
 
         return resources

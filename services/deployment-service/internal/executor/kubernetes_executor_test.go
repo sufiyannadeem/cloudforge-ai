@@ -2,6 +2,7 @@ package executor
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -12,6 +13,33 @@ import (
 
 	"github.com/sufiyannadeem/cloudforge-ai-deployment-service/internal/model"
 )
+
+func nativeServiceFixture(d model.Deployment) ([]byte, error) {
+	name := sanitizeWorkloadName(d)
+	labels := map[string]string{
+		"app.kubernetes.io/name":    name,
+		"cloudforge.ai/project-id":  d.ProjectID.String(),
+		"cloudforge.ai/environment": d.Environment,
+	}
+	return json.Marshal(map[string]any{
+		"kind": "Service",
+		"metadata": map[string]any{
+			"name":      name,
+			"namespace": d.Namespace,
+			"labels":    labels,
+		},
+		"spec": map[string]any{
+			"type": "ClusterIP",
+			"selector": map[string]string{
+				"app.kubernetes.io/name":   name,
+				"cloudforge.ai/project-id": d.ProjectID.String(),
+			},
+			"ports": []map[string]any{
+				{"port": 8080, "targetPort": 8080, "protocol": "TCP"},
+			},
+		},
+	})
+}
 
 type mockDeploymentGetter struct {
 	getByIDFunc func(ctx context.Context, id uuid.UUID) (model.Deployment, error)
@@ -45,6 +73,13 @@ func TestKubernetesExecutorSuccessfulRollout(t *testing.T) {
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 		cmdStr := name + " " + strings.Join(args, " ")
 		commandsRun = append(commandsRun, cmdStr)
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
 
 		if len(args) > 0 && args[0] == "apply" {
 			if !strings.Contains(string(stdin), "ghcr.io/cloudforge/api:v1.2.0") {
@@ -71,19 +106,20 @@ func TestKubernetesExecutorSuccessfulRollout(t *testing.T) {
 		t.Fatalf("expected succeeded, got %s", result.Status)
 	}
 
-	if len(commandsRun) != 2 {
-		t.Fatalf("expected 2 kubectl commands, got %d", len(commandsRun))
+	if len(commandsRun) != 3 {
+		t.Fatalf("expected 3 kubectl commands, got %d", len(commandsRun))
 	}
 }
 
 func TestKubernetesExecutorApplyFails(t *testing.T) {
 	deploymentID := uuid.New()
+	projectID := uuid.New()
 
 	getter := &mockDeploymentGetter{
 		getByIDFunc: func(ctx context.Context, id uuid.UUID) (model.Deployment, error) {
 			return model.Deployment{
 				ID:           deploymentID,
-				ProjectID:    uuid.New(),
+				ProjectID:    projectID,
 				Environment:  "production",
 				Image:        "nginx:latest",
 				GitCommitSHA: "c0ffee1234",
@@ -93,6 +129,14 @@ func TestKubernetesExecutorApplyFails(t *testing.T) {
 	}
 
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
+
 		return []byte("Error from server (NotFound): namespaces \"prod\" not found"), errors.New("exit status 1")
 	}
 
@@ -114,12 +158,13 @@ func TestKubernetesExecutorApplyFails(t *testing.T) {
 
 func TestKubernetesExecutorRolloutFails(t *testing.T) {
 	deploymentID := uuid.New()
+	projectID := uuid.New()
 
 	getter := &mockDeploymentGetter{
 		getByIDFunc: func(ctx context.Context, id uuid.UUID) (model.Deployment, error) {
 			return model.Deployment{
 				ID:           deploymentID,
-				ProjectID:    uuid.New(),
+				ProjectID:    projectID,
 				Environment:  "production",
 				Image:        "broken-image:v9.9.9",
 				GitCommitSHA: "deadbeef1234",
@@ -129,6 +174,14 @@ func TestKubernetesExecutorRolloutFails(t *testing.T) {
 	}
 
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
+
 		if len(args) > 0 && args[0] == "apply" {
 			return []byte("deployment.apps configured"), nil
 		}
@@ -153,12 +206,13 @@ func TestKubernetesExecutorRolloutFails(t *testing.T) {
 
 func TestKubernetesExecutorRolloutTimeout(t *testing.T) {
 	deploymentID := uuid.New()
+	projectID := uuid.New()
 
 	getter := &mockDeploymentGetter{
 		getByIDFunc: func(ctx context.Context, id uuid.UUID) (model.Deployment, error) {
 			return model.Deployment{
 				ID:           deploymentID,
-				ProjectID:    uuid.New(),
+				ProjectID:    projectID,
 				Environment:  "development",
 				Image:        "test:v1",
 				GitCommitSHA: "abcdef1234",
@@ -168,6 +222,14 @@ func TestKubernetesExecutorRolloutTimeout(t *testing.T) {
 	}
 
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
+
 		if len(args) > 0 && args[0] == "apply" {
 			return []byte("applied"), nil
 		}
@@ -231,6 +293,14 @@ func TestKubernetesExecutorManifestIncludesServiceAndResourcesAndProbes(t *testi
 
 	var capturedManifest string
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
+
 		if len(args) > 0 && args[0] == "apply" {
 			capturedManifest = string(stdin)
 			return []byte("deployment.apps/app created\nservice/app created"), nil
@@ -256,16 +326,8 @@ func TestKubernetesExecutorManifestIncludesServiceAndResourcesAndProbes(t *testi
 	if !strings.Contains(capturedManifest, "kind: Deployment") {
 		t.Fatal("manifest missing kind: Deployment")
 	}
-	if !strings.Contains(capturedManifest, "kind: Service") {
-		t.Fatal("manifest missing kind: Service")
-	}
-
-	// Verify Service routing and ports
-	if !strings.Contains(capturedManifest, "type: ClusterIP") {
-		t.Fatal("manifest Service missing type: ClusterIP")
-	}
-	if !strings.Contains(capturedManifest, "targetPort: 8080") {
-		t.Fatal("manifest Service missing targetPort: 8080")
+	if strings.Contains(capturedManifest, "kind: Service") {
+		t.Fatal("executor must not manage Services")
 	}
 
 	// Verify sensible resource requests and limits
@@ -402,6 +464,13 @@ func TestKubernetesExecutorEKSAuthentication(t *testing.T) {
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 		cmdStr := name + " " + strings.Join(args, " ")
 		commandsRun = append(commandsRun, cmdStr)
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
 
 		if name == "aws" && len(args) >= 3 && args[0] == "eks" && args[1] == "update-kubeconfig" {
 			if args[3] != "cloudforge-prod-eks" {
@@ -442,8 +511,8 @@ func TestKubernetesExecutorEKSAuthentication(t *testing.T) {
 	}
 
 	// Verify that aws eks update-kubeconfig was executed first, followed by kubectl apply and rollout status
-	if len(commandsRun) != 3 {
-		t.Fatalf("expected 3 commands (aws update-kubeconfig, kubectl apply, kubectl rollout), got %d: %v", len(commandsRun), commandsRun)
+	if len(commandsRun) != 4 {
+		t.Fatalf("expected 4 commands (aws update-kubeconfig, kubectl apply, kubectl rollout), got %d: %v", len(commandsRun), commandsRun)
 	}
 
 	if !strings.HasPrefix(commandsRun[0], "aws eks update-kubeconfig --name cloudforge-prod-eks --region eu-west-1") {
@@ -456,7 +525,7 @@ func TestKubernetesExecutorEKSAuthentication(t *testing.T) {
 		t.Fatalf("unexpected error on second execution: %v", err)
 	}
 
-	if len(commandsRun) != 5 { // 3 + 2 (apply + rollout)
+	if len(commandsRun) != 7 { // 3 + 2 (apply + rollout)
 		t.Fatalf("expected 5 total commands (reusing cluster config), got %d", len(commandsRun))
 	}
 }
@@ -526,6 +595,14 @@ func TestKubernetesExecutorRollbackRedeployment(t *testing.T) {
 
 	var appliedManifest string
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
+
 		if len(args) > 0 && args[0] == "apply" {
 			appliedManifest = string(stdin)
 			return []byte("deployment.apps/app-" + projectID.String()[:8] + " configured\nservice/app-" + projectID.String()[:8] + " unchanged"), nil
@@ -627,6 +704,13 @@ func TestKubernetesExecutorDedicatedKubeConfigPropagation(t *testing.T) {
 	runner := func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 		cmdStr := name + " " + strings.Join(args, " ")
 		commandsRun = append(commandsRun, cmdStr)
+		if len(args) >= 3 && args[0] == "get" && args[1] == "service" {
+			d, err := getter.GetByID(ctx, uuid.Nil)
+			if err != nil {
+				return nil, err
+			}
+			return nativeServiceFixture(d)
+		}
 
 		if name == "aws" {
 			return []byte("Updated context in /var/lib/cloudforge/kube/config"), nil
@@ -661,13 +745,13 @@ func TestKubernetesExecutorDedicatedKubeConfigPropagation(t *testing.T) {
 	}
 
 	// Verify that kubectl apply used --kubeconfig /var/lib/cloudforge/kube/config
-	if !strings.Contains(commandsRun[1], "--kubeconfig /var/lib/cloudforge/kube/config") {
-		t.Fatalf("expected kubectl apply to use dedicated kubeconfig path, got: %s", commandsRun[1])
+	if !strings.Contains(commandsRun[2], "--kubeconfig /var/lib/cloudforge/kube/config") {
+		t.Fatalf("expected kubectl apply to use dedicated kubeconfig path, got: %s", commandsRun[2])
 	}
 
 	// Verify that kubectl rollout used --kubeconfig /var/lib/cloudforge/kube/config
-	if !strings.Contains(commandsRun[2], "--kubeconfig /var/lib/cloudforge/kube/config") {
-		t.Fatalf("expected kubectl rollout to use dedicated kubeconfig path, got: %s", commandsRun[2])
+	if !strings.Contains(commandsRun[3], "--kubeconfig /var/lib/cloudforge/kube/config") {
+		t.Fatalf("expected kubectl rollout to use dedicated kubeconfig path, got: %s", commandsRun[3])
 	}
 }
 
@@ -685,12 +769,11 @@ func TestKubernetesExecutorDeploymentServicePortsAndSelectorsMatch(t *testing.T)
 	manifest := generateKubernetesManifest(d, name, 120)
 
 	docs := strings.Split(manifest, "---")
-	if len(docs) != 2 {
-		t.Fatalf("expected manifest to contain exactly 2 documents (Deployment and Service), got %d", len(docs))
+	if len(docs) != 1 {
+		t.Fatalf("expected manifest to contain exactly 1 workload document, got %d", len(docs))
 	}
 
 	deploymentDoc := docs[0]
-	serviceDoc := docs[1]
 
 	// Expected app label
 	expectedLabel := fmt.Sprintf("app.kubernetes.io/name: %s", name)
@@ -700,22 +783,13 @@ func TestKubernetesExecutorDeploymentServicePortsAndSelectorsMatch(t *testing.T)
 		t.Fatalf("Deployment missing label %q", expectedLabel)
 	}
 
-	// Check Service selector matches
-	if !strings.Contains(serviceDoc, expectedLabel) {
-		t.Fatalf("Service selector missing label %q", expectedLabel)
+	if strings.Contains(manifest, "kind: Service") {
+		t.Fatal("executor must not manage Services")
 	}
 
 	// Check Container Port is 8080
 	if !strings.Contains(deploymentDoc, "containerPort: 8080") {
 		t.Fatal("Deployment containerPort is not 8080")
-	}
-
-	// Check Service targetPort is 8080 and port is 80
-	if !strings.Contains(serviceDoc, "port: 80") {
-		t.Fatal("Service port is not 80")
-	}
-	if !strings.Contains(serviceDoc, "targetPort: 8080") {
-		t.Fatal("Service targetPort is not 8080")
 	}
 
 	// Check Probes are targeting containerPort 8080
@@ -769,15 +843,16 @@ func TestKubernetesReconcileIsReadOnlyAndRequiresMatchingObjects(t *testing.T) {
 	name := sanitizeWorkloadName(d)
 	output := fmt.Sprintf(`{"items":[
 		{"kind":"Deployment","metadata":{"name":"%[1]s","namespace":"%[2]s","generation":2,
-		 "annotations":{"cloudforge.ai/deployment-id":"%[3]s"}},
+		 "annotations":{"cloudforge.ai/deployment-id":"%[3]s"},
+         "labels":{"cloudforge.ai/project-id":"%[5]s","cloudforge.ai/environment":"%[6]s"}},
 		 "spec":{"replicas":2,"selector":{"matchLabels":{"app.kubernetes.io/name":"%[1]s"}},
-		 "template":{"spec":{"containers":[{"name":"app","image":"%[4]s"}]}}},
+		 "template":{"metadata":{"labels":{"app.kubernetes.io/name":"%[1]s","cloudforge.ai/project-id":"%[5]s","cloudforge.ai/environment":"%[6]s"}},"spec":{"containers":[{"name":"app","image":"%[4]s"}]}}},
 		 "status":{"observedGeneration":2,"replicas":2,"updatedReplicas":2,"availableReplicas":2}},
 		{"kind":"Service","metadata":{"name":"%[1]s","namespace":"%[2]s",
 		 "annotations":{"cloudforge.ai/deployment-id":"%[3]s"}},
-		 "spec":{"type":"ClusterIP","selector":{"app.kubernetes.io/name":"%[1]s"},
-		 "ports":[{"port":80,"targetPort":8080}]}}
-	]}`, name, d.Namespace, d.ID, d.Image)
+		 "spec":{"type":"ClusterIP","selector":{"app.kubernetes.io/name":"%[1]s","cloudforge.ai/project-id":"%[5]s"},
+		 "ports":[{"port":8080,"targetPort":8080}]}}
+	]}`, name, d.Namespace, d.ID, d.Image, d.ProjectID, d.Environment)
 	getter := &mockDeploymentGetter{getByIDFunc: func(context.Context, uuid.UUID) (model.Deployment, error) {
 		return d, nil
 	}}
@@ -786,7 +861,34 @@ func TestKubernetesReconcileIsReadOnlyAndRequiresMatchingObjects(t *testing.T) {
 			if len(stdin) != 0 || len(args) == 0 || args[0] != "get" {
 				t.Fatal("recovery must only query Kubernetes")
 			}
-			return []byte(output), nil
+			var list struct {
+				Items []json.RawMessage
+			}
+			if err := json.Unmarshal([]byte(output), &list); err != nil {
+				return nil, err
+			}
+			if len(list.Items) != 2 {
+				return nil, errors.New("invalid recovery fixture")
+			}
+			if len(args) >= 3 && args[1] == "service" {
+				var svc map[string]any
+				if err := json.Unmarshal(list.Items[1], &svc); err != nil {
+					return nil, err
+				}
+				meta := svc["metadata"].(map[string]any)
+				delete(meta, "annotations")
+				meta["labels"] = map[string]string{
+					"app.kubernetes.io/name":    name,
+					"cloudforge.ai/project-id":  d.ProjectID.String(),
+					"cloudforge.ai/environment": d.Environment,
+				}
+				spec := svc["spec"].(map[string]any)
+				for _, port := range spec["ports"].([]any) {
+					port.(map[string]any)["protocol"] = "TCP"
+				}
+				return json.Marshal(svc)
+			}
+			return list.Items[0], nil
 		})
 
 	for range 2 {
@@ -797,17 +899,67 @@ func TestKubernetesReconcileIsReadOnlyAndRequiresMatchingObjects(t *testing.T) {
 	if err := exec.Reconcile(context.Background(), uuid.New()); err == nil {
 		t.Fatal("recovered another deployment's objects")
 	}
+	currentPort := output
+	output = strings.Replace(output, `"port":8080,"targetPort":8080`, `"port":80,"targetPort":8080`, 1)
+	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
+		t.Fatal("accepted legacy Service port")
+	}
+	output = strings.Replace(currentPort, `"ports":[{"port":8080,"targetPort":8080}]`, `"ports":[{"port":80,"targetPort":8080},{"port":8080,"targetPort":8080}]`, 1)
+	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
+		t.Fatal("accepted dual-port migration state")
+	}
+	output = currentPort
+	saved := output
+	selector := fmt.Sprintf(`"selector":{"app.kubernetes.io/name":"%s","cloudforge.ai/project-id":"%s"}`, name, d.ProjectID)
+	foreignSelector := strings.Replace(selector, d.ProjectID.String(), uuid.NewString(), 1)
+	output = strings.Replace(output, selector, foreignSelector, 1)
+	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
+		t.Fatal("reconciled foreign Service selector")
+	}
+	output = saved
 	output = strings.Replace(output, `"observedGeneration":2`, `"observedGeneration":1`, 1)
 	if err := exec.Reconcile(context.Background(), d.ID); err == nil {
 		t.Fatal("accepted an unobserved deployment generation")
 	}
 
+	for _, scenario := range []struct {
+		name        string
+		original    string
+		replacement string
+		count       int
+	}{
+		{"foreign workload project", d.ProjectID.String(), uuid.NewString(), 1},
+		{"foreign workload environment", `"cloudforge.ai/environment":"staging"`, `"cloudforge.ai/environment":"foreign"`, 1},
+		{"foreign template project", d.ProjectID.String(), uuid.NewString(), 2},
+		{"foreign template environment", `"cloudforge.ai/environment":"staging"`, `"cloudforge.ai/environment":"foreign"`, 2},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			output = saved
+			offset := 0
+			for i := 0; i < scenario.count; i++ {
+				index := strings.Index(output[offset:], scenario.original)
+				if index < 0 {
+					t.Fatal("missing identity fixture")
+				}
+				offset += index
+				if i < scenario.count-1 {
+					offset += len(scenario.original)
+				}
+			}
+			output = output[:offset] + scenario.replacement + output[offset+len(scenario.original):]
+			if err := exec.Reconcile(context.Background(), d.ID); err == nil {
+				t.Fatal("accepted mismatched recovery identity")
+			}
+		})
+	}
+
+	output = saved
 	claimErr := errors.New("lease lost")
 	if _, err := exec.ExecuteWithClaim(context.Background(), d.ID, func() error { return claimErr }); !errors.Is(err, claimErr) {
 		t.Fatalf("apply did not respect the ownership check: %v", err)
 	}
 	manifest := generateKubernetesManifest(d, name, 60)
-	if strings.Count(manifest, "cloudforge.ai/deployment-id: \""+d.ID.String()+"\"") != 2 {
-		t.Fatal("both applied objects must carry the recovery marker")
+	if strings.Count(manifest, "cloudforge.ai/deployment-id: \""+d.ID.String()+"\"") != 1 {
+		t.Fatal("workload must carry the recovery marker")
 	}
 }

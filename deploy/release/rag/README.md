@@ -43,3 +43,37 @@ all pinned model/corpus/index variables, `AI_EMBEDDING_MODE=pretrained-onnx`, an
 This is local embedding inference only, no Gemini/AWS/network calls. The gate rejects
 missing artifacts, irrelevant matches, failed paraphrase quality or resource overruns.
 No benchmark has run without the required approved artifacts.
+
+## Batch 11.5 packaging path (supersedes the manual context example above)
+
+The approved synthetic candidate hash is now selected by
+`scripts/package-semantic-release.py`, without any network or model substitution.
+It rejects corrupt archives before extraction and verifies the acquisition, model,
+tokenizer, lock, corpus, index and preparation provenance. Supply the already
+retrieved approved `semantic-candidate.tar.gz` and its exact preparation SHA to
+that script; never regenerate a candidate under the old hash.
+
+The RAG build requires all three local contexts: `rag_wheels=semantic/wheels/wheelhouse`,
+`rag_lock=semantic/wheels`, `rag_artifacts=semantic`. Set glibc base from validated
+configuration and SEMANTIC_RUNTIME_SHA256 from `semantic/release-binding.json`.
+Use network=none, cached base, and no push. The release workflow encodes those
+contexts, enforces non-root offline startup/semantic quality, then normal scanner,
+SBOM and signature gates. An absent `/opt/cloudforge/semantic-candidate.tar.gz`
+blocks hosted builds; durable retrieval is deliberately not silently substituted.
+
+See [Batch 11.5](../../../docs/BATCH_11_5_RELEASE_PACKAGING.md) for inventory,
+persistence proposal, evidence limits and unresolved publication prerequisites.
+The candidate is synthetic verification evidence, not production corpus approval.
+
+## Verification closure
+
+The approved candidate was found at ~/CloudForge-Releases/rc1/ and the Downloads
+backup; both hashes match. Real offline wheel resolution/install and host non-root
+semantic startup/model benchmark passed. Earlier claims of unavailable local
+artifacts describe the initial incomplete search, not the current state. Container
+UID 10001, image builds/scans and hosted signing remain unexecuted.
+See [closure evidence](../../../docs/BATCH_11_5_VERIFICATION_CLOSURE.md) and the
+[concrete OCI proposal](../../../docs/RC1_OCI_EVIDENCE_PROPOSAL.md).
+Release consumption now requires the exact canonical --contract-file,
+--contract-bundle and independently approved --contract-sha256 before image
+attestation checks; images.json now has identical canonical bytes.

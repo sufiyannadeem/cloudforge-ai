@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import math
 from dataclasses import dataclass
@@ -209,7 +210,7 @@ class AnomalyDetectionService:
                     AnomalyClassification.INSUFFICIENT_DATA
                 ),
                 evidence=[
-                    f"Prometheus query failed: {error}"
+                    f"Prometheus query failed: {safe_failure()}"
                 ],
                 sample_count=0,
             )

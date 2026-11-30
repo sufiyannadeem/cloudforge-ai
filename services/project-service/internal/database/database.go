@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	identity "github.com/sufiyannadeem/cloudforge-service-identity"
 )
 
 func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
@@ -14,11 +15,21 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse database configuration: %w", err)
 	}
 
-	config.MaxConns = 10
+	maximum, err := identity.DatabaseMaxConns()
+	if err != nil {
+		return nil, err
+	}
+	config.MaxConns = maximum
 	config.MinConns = 2
 	config.MaxConnLifetime = 1 * time.Hour
 	config.MaxConnIdleTime = 30 * time.Minute
 	config.HealthCheckPeriod = 1 * time.Minute
+
+	hook, err := identity.DatabaseBeforeConnect(config.ConnConfig)
+	if err != nil {
+		return nil, err
+	}
+	config.BeforeConnect = hook
 
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {

@@ -11,7 +11,7 @@ rules:
     verbs: ["get", "create", "patch"]
   - apiGroups: ["argoproj.io"]
     resources: ["rollouts/status"]
-    verbs: ["get", "patch"]
+    verbs: ["patch"]
   - apiGroups: ["argoproj.io"]
     resources: ["analysistemplates"]
     resourceNames: ["cloudforge-release-health"]

@@ -1,0 +1,15 @@
+{
+  "status": "BLOCKED_NO_ACQUIRED_SCANNED_SIGNED_RUNTIME_IMAGE",
+  "repository": "ghcr.io/sufiyannadeem/cloudforge-ai/security-runtime",
+  "source_sha": null,
+  "image_digest": null,
+  "source_snapshot_sha256": null,
+  "sbom_sha256": null,
+  "raw_scanner_sha256": null,
+  "provenance_sha256": null,
+  "keyless_signature_bundle_sha256": null,
+  "approval_mode_tools": {"cosign_sha256": null, "openssl_sha256": null},
+  "reviewer_enrollment": null,
+  "activation_enabled": false,
+  "existing_nine_image_release_contract_unchanged": true
+}

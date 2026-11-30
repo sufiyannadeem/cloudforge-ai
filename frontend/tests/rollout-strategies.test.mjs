@@ -1,3 +1,4 @@
+import * as bounded from "../src/lib/bounded-body.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -35,6 +36,7 @@ test("promotion proxy preserves session RBAC, CSRF and exact signed body binding
   const body=JSON.stringify({uid:"uid",resource_version:"42",approve:true});
   const { POST }=load("../src/app/api/proxy/[service]/[...path]/route.ts",{
     "@/lib/service-identity":{serviceAssertion},"@/lib/server-config":{serviceConfig:{deployment:"https://deployment.example"}},"@/lib/csrf":csrf,
+    "@/lib/bounded-body": bounded,
     "@/lib/auth":{CSRF_COOKIE:"cf_csrf",SESSION_COOKIE:"cf_session",verifySessionToken:async(token)=>token==="valid"?{sub:"reviewer",role,csrf:"csrf",exp:Math.floor(Date.now()/1000)+25}:null},
   });
   t.mock.method(globalThis,"fetch",async(url,options)=>{

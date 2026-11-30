@@ -15,6 +15,9 @@ import (
 )
 
 type argoFixture struct {
+	legacyServicePort                                bool
+	legacyPreviewPort                                bool
+	foreignServiceSelector                           bool
 	unsafeTemplate                                   bool
 	d, baseline                                      model.Deployment
 	applied, abort, stale, unready, foreign, missing bool
@@ -106,13 +109,32 @@ func (f *argoFixture) run(_ context.Context, stdin []byte, _ string, args ...str
 		meta["ownerReferences"] = owner("Rollout", name, uid)
 		return marshal(map[string]any{"items": []any{map[string]any{"metadata": meta, "spec": map[string]any{"replicas": 2, "template": map[string]any{"metadata": map[string]any{"annotations": map[string]string{"cloudforge.ai/revision-id": f.baseline.ID.String()}}, "spec": map[string]any{"containers": []map[string]string{{"name": "app", "image": f.baseline.Image}}}}}, "status": map[string]int{"readyReplicas": 2}}}})
 	case "get service":
-		selector := map[string]string{"app.kubernetes.io/name": name}
+		selector := map[string]string{"app.kubernetes.io/name": name, "cloudforge.ai/project-id": f.d.ProjectID.String()}
+		if f.foreignServiceSelector {
+			selector["cloudforge.ai/project-id"] = uuid.NewString()
+		}
 		if strings.HasSuffix(args[2], "-preview") {
 			selector["rollouts-pod-template-hash"] = "new"
 		} else if f.d.Strategy.Type == "blue-green" {
 			selector["rollouts-pod-template-hash"] = "old"
 		}
-		return marshal(map[string]any{"metadata": metadata(args[2]), "spec": map[string]any{"type": "ClusterIP", "selector": selector, "ports": []map[string]int{{"port": 80, "targetPort": 8080}}}})
+		port := 8080
+		if f.legacyServicePort || (f.legacyPreviewPort && strings.HasSuffix(args[2], "-preview")) {
+			port = 80
+		}
+		meta := metadata(args[2])
+		meta["labels"].(map[string]string)["app.kubernetes.io/name"] = name
+		return marshal(map[string]any{
+			"kind":     "Service",
+			"metadata": meta,
+			"spec": map[string]any{
+				"type":     "ClusterIP",
+				"selector": selector,
+				"ports": []map[string]any{
+					{"port": port, "targetPort": 8080, "protocol": "TCP"},
+				},
+			},
+		})
 	case "get analysistemplates.argoproj.io":
 		if f.unsafeTemplate {
 			return []byte(`{"kind":"AnalysisTemplate","metadata":{"annotations":{"cloudforge.ai/evidence-verified":"true"}},"spec":{"dryRun":[{"metricName":".*"}],"metrics":[{"provider":{"prometheus":{}},"successCondition":"true","failureCondition":"false"}]}}`), nil
@@ -172,7 +194,7 @@ func TestStrategyManifestsPreserveReadinessAndControllerOwnership(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
-	if !strings.Contains(manifest, "autoPromotionEnabled: false") || strings.Count(manifest, "kind: Service") != 1 || !strings.Contains(manifest, "name: "+sanitizeWorkloadName(f.d)+"-preview") {
+	if !strings.Contains(manifest, "autoPromotionEnabled: false") || strings.Contains(manifest, "kind: Service") || !strings.Contains(manifest, "previewService: "+sanitizeWorkloadName(f.d)+"-preview") {
 		t.Fatal(manifest)
 	}
 	f.d.Strategy = model.DeploymentStrategy{Type: "rolling", MaxUnavailable: 1, ReadinessGates: []string{"example.test/Ready"}}
@@ -332,5 +354,41 @@ func TestNativeCannotHideExistingRolloutByDisablingArgo(t *testing.T) {
 	})
 	if _, err := k.Execute(context.Background(), f.d.ID); err == nil || mutations != 0 {
 		t.Fatal("feature flag bypassed workload isolation", err)
+	}
+}
+
+func TestArgoRejectsForeignServiceSelectors(t *testing.T) {
+	for _, strategy := range []string{"canary", "blue-green"} {
+		f := newArgoFixture(strategy)
+		f.foreignServiceSelector = true
+		if _, err := f.executor().prepareArgo(context.Background(), f.d); err == nil {
+			t.Fatalf("%s accepted foreign Service selector", strategy)
+		}
+		if f.applied {
+			t.Fatal("foreign selector reached mutation")
+		}
+	}
+}
+
+func TestArgoRejectsLegacyServicePort(t *testing.T) {
+	for _, strategy := range []string{"canary", "blue-green"} {
+		f := newArgoFixture(strategy)
+		f.legacyServicePort = true
+		if _, err := f.executor().prepareArgo(context.Background(), f.d); err == nil {
+			t.Fatalf("%s accepted legacy port", strategy)
+		}
+		if f.applied {
+			t.Fatal("legacy port reached mutation")
+		}
+	}
+	f := newArgoFixture("blue-green")
+	f.applied = true
+	f.legacyPreviewPort = true
+	state, err := f.executor().RolloutState(context.Background(), f.d.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.PreviewReady {
+		t.Fatal("legacy preview Service port accepted as ready")
 	}
 }

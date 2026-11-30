@@ -102,6 +102,71 @@ func TestAccountSessionLifecycle(t *testing.T) {
 			t.Fatalf("invalid login accepted: %v", err)
 		}
 	}
+	// The real database must still treat password metacharacters as credential data.
+	const punctuationPassword = "fixture-password-'\";--"
+	if err := store.Admin(ctx, []string{"create", "punctuation", Developer}, strings.NewReader(punctuationPassword+"\n")); err != nil {
+		t.Fatal("could not create the punctuation fixture account")
+	}
+	if _, _, err := store.Login(ctx, "punctuation", punctuationPassword); err != nil {
+		t.Fatal("password punctuation did not survive the real account flow")
+	}
+	if _, _, err := store.Login(ctx, "punctuation", punctuationPassword+"x"); !errors.Is(err, ErrUnauthorized) {
+		t.Fatal("changed punctuation password was accepted")
+	}
+	if _, _, err := store.Login(ctx, "engineer' OR '1'='1", password); !errors.Is(err, ErrUnauthorized) {
+		t.Fatal("login accepted a noncanonical username")
+	}
+	// Password reset keeps the account row, roles, memberships and audit history, revokes sessions and rejects the old password.
+	var beforeCreated time.Time
+	var beforeRole string
+	var beforeActive bool
+	if err := db.QueryRow(ctx, "SELECT created_at, role, active FROM auth_users WHERE username='browser-user'").Scan(&beforeCreated, &beforeRole, &beforeActive); err != nil {
+		t.Fatal(err)
+	}
+	var beforeMembers, beforeAudits int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM project_members WHERE username='browser-user'").Scan(&beforeMembers); err != nil || beforeMembers != 1 {
+		t.Fatalf("expected existing membership, got %d (%v)", beforeMembers, err)
+	}
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM account_admin_audit WHERE username='browser-user'").Scan(&beforeAudits); err != nil || beforeAudits < 1 {
+		t.Fatalf("expected existing audit history, got %d (%v)", beforeAudits, err)
+	}
+	const oldBrowserPass = "browser-test-password"
+	_, browserToken, err := store.Login(ctx, "browser-user", oldBrowserPass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const resetPassword = "reset-password-for-auth-2"
+	if err := store.Admin(ctx, []string{"set-password", "browser-user"}, strings.NewReader("short\n")); err == nil {
+		t.Fatal("weak replacement password accepted")
+	}
+	if err := store.Admin(ctx, []string{"set-password", "missing"}, strings.NewReader(resetPassword+"\n")); err == nil {
+		t.Fatal("password reset created or modified a missing account")
+	}
+	if err := store.Admin(ctx, []string{"set-password", "browser-user"}, strings.NewReader(resetPassword+"\n")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Resolve(ctx, browserToken); !errors.Is(err, ErrUnauthorized) {
+		t.Fatal("session survived password reset")
+	}
+	if _, _, err := store.Login(ctx, "browser-user", oldBrowserPass); !errors.Is(err, ErrUnauthorized) {
+		t.Fatal("old password accepted after reset")
+	}
+	if identity, _, err := store.Login(ctx, "browser-user", resetPassword); err != nil || identity.Role != beforeRole {
+		t.Fatal("replacement password or role not preserved", err)
+	}
+	var afterCreated time.Time
+	var afterRole string
+	var afterActive bool
+	var afterMembers, afterAudits int
+	if err := db.QueryRow(ctx, "SELECT created_at, role, active FROM auth_users WHERE username='browser-user'").Scan(&afterCreated, &afterRole, &afterActive); err != nil || !afterCreated.Equal(beforeCreated) || afterRole != beforeRole || afterActive != beforeActive {
+		t.Fatalf("account identity/role/status changed: %v", err)
+	}
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM project_members WHERE username='browser-user'").Scan(&afterMembers); err != nil || afterMembers != beforeMembers {
+		t.Fatalf("membership changed: %d vs %d (%v)", afterMembers, beforeMembers, err)
+	}
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM account_admin_audit WHERE username='browser-user'").Scan(&afterAudits); err != nil || afterAudits != beforeAudits {
+		t.Fatalf("audit history changed: %d vs %d (%v)", afterAudits, beforeAudits, err)
+	}
 	newSession := func() string {
 		t.Helper()
 		_, token, err := store.Login(ctx, "reliability", password)

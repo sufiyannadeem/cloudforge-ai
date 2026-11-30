@@ -1,0 +1,10 @@
+# Review-only backend override; do not initialize/migrate state in this batch.
+# Explicitly bind the existing protected bucket/account before any future use.
+bucket       = "REPLACE_WITH_REVIEWED_PROTECTED_STATE_BUCKET"
+key          = "environments/prod/terraform.tfstate"
+region       = "eu-west-1"
+encrypt      = true
+use_lockfile = true
+
+# REQUIRED approved exact state CMK; migrate existing versions separately.
+kms_key_id = "REPLACE_WITH_EXACT_REVIEWED_STATE_CMK_ARN"

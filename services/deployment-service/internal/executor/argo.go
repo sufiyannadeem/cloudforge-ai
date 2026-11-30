@@ -157,9 +157,13 @@ func (k *KubernetesExecutor) RolloutState(ctx context.Context, id uuid.UUID) (Ro
 	if state.PreviewReady && d.Strategy.Type == "blue-green" {
 		raw, err := k.readScoped(ctx, d.Namespace, "get", "service", state.PreviewService, "-o", "json")
 		var preview struct {
-			Spec struct{ Selector map[string]string }
+			Spec struct {
+				Type     string
+				Selector map[string]string
+				Ports    []struct{ Port, TargetPort int }
+			}
 		}
-		if err != nil || json.Unmarshal(raw, &preview) != nil || preview.Spec.Selector["rollouts-pod-template-hash"] != object.Status.CurrentPodHash {
+		if err != nil || json.Unmarshal(raw, &preview) != nil || preview.Spec.Type != "ClusterIP" || len(preview.Spec.Ports) != 1 || preview.Spec.Ports[0].Port != 8080 || preview.Spec.Ports[0].TargetPort != 8080 || preview.Spec.Selector["rollouts-pod-template-hash"] != object.Status.CurrentPodHash || preview.Spec.Selector["cloudforge.ai/project-id"] != d.ProjectID.String() || preview.Spec.Selector["app.kubernetes.io/name"] != sanitizeWorkloadName(d) || len(preview.Spec.Selector) != 3 {
 			state.PreviewReady = false
 		}
 	}
@@ -256,13 +260,13 @@ func (k *KubernetesExecutor) prepareArgo(ctx context.Context, d model.Deployment
 			Ports    []struct{ Port, TargetPort int }
 		}
 	}
-	if err != nil || json.Unmarshal(data, &service) != nil || service.Metadata.Name != sanitizeWorkloadName(d) || service.Metadata.Namespace != d.Namespace || service.Metadata.Labels["cloudforge.ai/environment"] != d.Environment || service.Spec.Type != "ClusterIP" || service.Spec.Selector["app.kubernetes.io/name"] != sanitizeWorkloadName(d) || len(service.Spec.Ports) != 1 || service.Spec.Ports[0].Port != 80 || service.Spec.Ports[0].TargetPort != 8080 {
+	if err != nil || json.Unmarshal(data, &service) != nil || service.Metadata.Name != sanitizeWorkloadName(d) || service.Metadata.Namespace != d.Namespace || service.Metadata.Labels["cloudforge.ai/environment"] != d.Environment || service.Spec.Type != "ClusterIP" || service.Spec.Selector["app.kubernetes.io/name"] != sanitizeWorkloadName(d) || service.Spec.Selector["cloudforge.ai/project-id"] != d.ProjectID.String() || len(service.Spec.Ports) != 1 || service.Spec.Ports[0].Port != 8080 || service.Spec.Ports[0].TargetPort != 8080 {
 		return argoObject{}, ErrRolloutUnavailable
 	}
-	if d.Strategy.Type == "blue-green" && (len(service.Spec.Selector) != 2 || service.Spec.Selector["rollouts-pod-template-hash"] != stableHash) {
+	if d.Strategy.Type == "blue-green" && (len(service.Spec.Selector) != 3 || service.Spec.Selector["rollouts-pod-template-hash"] != stableHash) {
 		return argoObject{}, ErrRolloutUnavailable
 	}
-	if d.Strategy.Type == "canary" && len(service.Spec.Selector) != 1 {
+	if d.Strategy.Type == "canary" && len(service.Spec.Selector) != 2 {
 		return argoObject{}, fmt.Errorf("%w: basic canary requires a shared Service selector without a stable hash", ErrRolloutUnavailable)
 	}
 	if d.Strategy.Type == "canary" {
@@ -302,8 +306,8 @@ func (k *KubernetesExecutor) argoManifest(d model.Deployment) string {
 	baseDeployment := d
 	baseDeployment.Strategy = model.DeploymentStrategy{ReadinessGates: d.Strategy.ReadinessGates}
 	base := generateKubernetesManifest(baseDeployment, name, 600)
-	parts := strings.SplitN(base, "---", 2)
-	workload := strings.Replace(parts[0], "apiVersion: apps/v1\nkind: Deployment", "apiVersion: argoproj.io/v1alpha1\nkind: Rollout", 1)
+
+	workload := strings.Replace(base, "apiVersion: apps/v1\nkind: Deployment", "apiVersion: argoproj.io/v1alpha1\nkind: Rollout", 1)
 	rolling := "  strategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0\n"
 	strategy := fmt.Sprintf("  progressDeadlineAbort: true\n  strategy:\n    blueGreen:\n      activeService: %s\n      previewService: %s-preview\n      autoPromotionEnabled: false\n      scaleDownDelaySeconds: 30\n", name, name)
 	if d.Strategy.Type == "canary" {
@@ -313,13 +317,9 @@ func (k *KubernetesExecutor) argoManifest(d model.Deployment) string {
 		}
 	}
 	workload = strings.Replace(workload, rolling, strategy, 1)
-	// Do not reapply the active Service: Argo owns its hash selector. Resetting it
-	// could send traffic to an unapproved revision before promotion.
-	preview := strings.Replace(parts[1], "  name: "+name+"\n", "  name: "+name+"-preview\n", 1)
-	if d.Strategy.Type == "canary" {
-		return workload
-	}
-	return workload + "---" + preview
+	// Active and preview Services are provisioned independently.
+	// Never overwrite controller-owned traffic selectors.
+	return workload
 }
 
 func (k *KubernetesExecutor) waitArgo(ctx context.Context, id uuid.UUID) error {

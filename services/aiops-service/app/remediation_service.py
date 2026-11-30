@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import hashlib
 import secrets
@@ -354,7 +355,7 @@ class RemediationService:
                 proposal_id,
                 succeeded=False,
                 result={},
-                error=str(exc),
+                error=safe_failure(),
             )
             raise
 
@@ -481,7 +482,7 @@ class RemediationService:
                     "verified": False,
                     "status": "verification_unavailable",
                     "retryable": True,
-                    "error": str(exc),
+                    "error": safe_failure(),
                 },
             }
 

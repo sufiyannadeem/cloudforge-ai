@@ -1,0 +1,428 @@
+{
+  "status": "NO-GO_ACCOUNT_AND_FEATURE_EVIDENCE_MISSING",
+  "free_plan_required": true,
+  "allow_plan_upgrade": false,
+  "account_id": null,
+  "region": "eu-west-1",
+  "days": 4,
+  "reserve_usd": "50",
+  "allowance_usd": "144.68",
+  "resource_types": {
+    "aws_acm_certificate": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_acm_certificate_validation": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_base_path_mapping": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_deployment": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_domain_name": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_integration": {
+      "account_verified": false,
+      "critical_fields": [
+        "type",
+        "connection_type",
+        "response_transfer_mode"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_method": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_method_settings": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_resource": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_rest_api": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_api_gateway_stage": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_apigatewayv2_api": {
+      "account_verified": false,
+      "critical_fields": [
+        "protocol_type"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_apigatewayv2_api_mapping": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_apigatewayv2_domain_name": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_apigatewayv2_integration": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_apigatewayv2_route": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_apigatewayv2_stage": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_apigatewayv2_vpc_link": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_autoscaling_attachment": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_autoscaling_group_tag": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_cloudwatch_log_group": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_controltower_landing_zone": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": true
+    },
+    "aws_db_instance": {
+      "account_verified": false,
+      "critical_fields": [
+        "instance_class",
+        "engine",
+        "engine_version",
+        "storage_type"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_db_parameter_group": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_db_subnet_group": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_ebs_default_kms_key": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_ebs_encryption_by_default": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_ebs_volume": {
+      "account_verified": false,
+      "critical_fields": [
+        "type",
+        "encrypted"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_ecr_lifecycle_policy": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_ecr_repository": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_efs_file_system": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_efs_mount_target": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_eip": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_eks_access_entry": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_eks_access_policy_association": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_eks_addon": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_eks_cluster": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_eks_node_group": {
+      "account_verified": false,
+      "critical_fields": [
+        "instance_types",
+        "scaling_config"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_flow_log": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_iam_openid_connect_provider": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_iam_policy": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_iam_role": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_iam_role_policy": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_iam_role_policy_attachment": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_instance": {
+      "account_verified": false,
+      "critical_fields": [
+        "instance_type",
+        "ami"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_internet_gateway": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_kms_alias": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_kms_key": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_kms_key_policy": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_launch_template": {
+      "account_verified": false,
+      "critical_fields": [
+        "instance_type"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_lb": {
+      "account_verified": false,
+      "critical_fields": [
+        "internal",
+        "load_balancer_type"
+      ],
+      "automatic_upgrade": false
+    },
+    "aws_lb_listener": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_lb_listener_certificate": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_lb_listener_rule": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_lb_target_group": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_nat_gateway": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_organizations_organization": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": true
+    },
+    "aws_route": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_route_table": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_route_table_association": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_s3_bucket": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_s3_bucket_lifecycle_configuration": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_s3_bucket_logging": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_s3_bucket_policy": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_s3_bucket_public_access_block": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_s3_bucket_server_side_encryption_configuration": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_s3_bucket_versioning": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_security_group": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_subnet": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_vpc": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_vpc_endpoint": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_vpc_security_group_egress_rule": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "aws_vpc_security_group_ingress_rule": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    },
+    "terraform_data": {
+      "account_verified": false,
+      "critical_fields": [],
+      "automatic_upgrade": false
+    }
+  },
+  "computed_reference_rule": "Future independent assessment must bind the complete saved-plan reference graph. New ARN values need post-create readback, not pre-existing resources; no eligibility inferred from an unknown unbound reference.",
+  "required_quota_checks": [
+    "ec2_standard_vcpu",
+    "eks_clusters",
+    "eks_node_groups",
+    "ebs_gp3_gib",
+    "eni",
+    "subnet_ipv4",
+    "vpc_links_v2",
+    "rest_apis",
+    "http_apis",
+    "albs",
+    "target_groups",
+    "rds_instances",
+    "efs_filesystems",
+    "kms_keys",
+    "acm_certificates",
+    "s3_buckets",
+    "eip",
+    "nat_gateways"
+  ]
+}

@@ -500,3 +500,16 @@ func TestEC2PublicAMIIsResolvedDuringPlan(t *testing.T) {
 		t.Fatal("AMI alias was not resolved as plan-time data")
 	}
 }
+
+func TestExactCMKIsBoundIntoNativeBackend(t *testing.T) {
+	g := NewGenerator(t.TempDir(), "fixture-state")
+	g.StateKMSKeyARN = "arn:aws:kms:eu-west-1:123456789012:key/00000000-0000-0000-0000-000000000001"
+	workspace, err := g.Generate(testResource())
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend := string(mustReadFile(t, filepath.Join(workspace.Directory, "backend.tf")))
+	if !strings.Contains(backend, `kms_key_id = "`+g.StateKMSKeyARN+`"`) {
+		t.Fatal("exact CMK not bound")
+	}
+}

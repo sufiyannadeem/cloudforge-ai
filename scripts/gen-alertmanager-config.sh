@@ -32,6 +32,12 @@ if [[ -z "${ALERTMANAGER_SMTP_PASSWORD:-}" ]]; then
   exit 1
 fi
 
-envsubst < "${SRC}" > "${DST}"
-echo "Generated ${DST} (not committed to git)"
+umask 077
+TMP_DST="$(mktemp "${DST}.XXXXXX")"
+trap 'rm -f -- "${TMP_DST}"' EXIT
+envsubst < "${SRC}" > "${TMP_DST}"
+chmod 600 "${TMP_DST}"
+mv -f "${TMP_DST}" "${DST}"
+trap - EXIT
+echo "Generated ${DST} (mode 600, not committed to git)"
 echo "Variables substituted: ALERTMANAGER_SMTP_USER, ALERTMANAGER_SMTP_PASSWORD"

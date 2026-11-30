@@ -19,6 +19,7 @@ DO $$ DECLARE item record; BEGIN
 END $$;
 
 GRANT SELECT,INSERT,UPDATE,DELETE ON projects,project_members,auth_users,auth_sessions TO cf_project;
+GRANT SELECT,INSERT,UPDATE ON auth_login_admission TO cf_project;
 GRANT SELECT,INSERT ON account_admin_audit TO cf_project;
 GRANT USAGE ON SEQUENCE account_admin_audit_id_seq TO cf_project;
 GRANT SELECT ON projects,project_members TO cf_infrastructure,cf_deployment;

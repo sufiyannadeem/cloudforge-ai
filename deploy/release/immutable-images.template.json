@@ -11,14 +11,19 @@
     "frontend": null,
     "infrastructure-service": null,
     "postgres": null,
-    "project-service": null
+    "project-service": null,
+    "aiops-rag": null,
+    "inference-worker": null
   },
   "provenance": {},
   "requirements": [
     "Clean approved main commit includes tracked and currently untracked changes",
     "Never substitute Docker image IDs or tags for registry manifest digests",
-    "Verify all seven exact signatures/predicates against independently approved SHA/run/attempt",
-    "Controller/monitoring pins are separate from application release signatures"
+    "Verify all nine exact signatures/predicates against independently approved SHA/run/attempt",
+    "Controller/monitoring pins are separate from application release signatures",
+    "Verify detached contract signature and exact externally approved contract SHA256",
+    "Persist contract, signature bundle, raw scans, SBOMs and semantic candidate outside Actions retention before deployment"
   ],
-  "retired_release_policy": "../security/retired-release-denylist.json"
+  "retired_release_policy": "../security/retired-release-denylist.json",
+  "semantic_binding": null
 }

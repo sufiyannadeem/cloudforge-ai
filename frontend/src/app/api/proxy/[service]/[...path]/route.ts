@@ -1,3 +1,4 @@
+import { boundedBody, BodyLimitError } from "@/lib/bounded-body";
 import { NextRequest, NextResponse } from "next/server";
 import { serviceAssertion } from "@/lib/service-identity";
 import { serviceConfig } from "@/lib/server-config";
@@ -113,6 +114,11 @@ async function proxyRequest(
     );
   }
 
+  // URL construction and downstream routers can normalize path syntax differently.
+  if (path.some((segment) => !segment || segment === "." || segment === ".." || /[/%\\\x00-\x1f\x7f]/.test(segment))) {
+    return createErrorResponse("Invalid backend path", 400);
+  }
+
   const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session) {
     return createErrorResponse("Authentication required", 401);
@@ -166,7 +172,12 @@ async function proxyRequest(
   let body: ArrayBuffer | undefined;
 
   if (hasBody) {
-    body = await request.arrayBuffer();
+    try {
+      body = await boundedBody(request.body, request.headers.get("content-length"), 64 * 1024, 3000);
+    } catch (error) {
+      return createErrorResponse(error instanceof BodyLimitError ? error.message : "Invalid request body",
+        error instanceof BodyLimitError ? error.status : 400);
+    }
   }
 
   const approvalBody = request.method === "POST" && ((service === "infrastructure" && /\/(apply|review)$/.test(targetUrl.pathname)) || (service === "project" && targetUrl.pathname === "/admin/accounts") || (service === "deployment" && /\/promote$/.test(targetUrl.pathname)) || (service === "aiops" && /\/remediation(?:\/|$)/.test(targetUrl.pathname)))
@@ -199,34 +210,30 @@ async function proxyRequest(
       signal: AbortSignal.timeout(requestTimeoutMs),
     });
 
-    const responseHeaders = new Headers({ "Cache-Control": "private, no-store" });
+    const responseHeaders = new Headers({
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    });
+    const correlation = response.headers.get("x-correlation-id");
+    if (correlation && /^[a-f0-9]{32}$/.test(correlation)) responseHeaders.set("X-Correlation-ID", correlation);
 
-    const responseContentType =
-      response.headers.get("content-type");
-
-    if (responseContentType) {
-      responseHeaders.set(
-        "content-type",
-        responseContentType,
-      );
+    const mediaType = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+    const json = mediaType === "application/json" || /^application\/[a-z0-9.+-]+\+json$/.test(mediaType ?? "");
+    if (response.body && mediaType && !json && mediaType !== "text/plain") {
+      void response.body.cancel().catch(() => {});
+      return createErrorResponse("Unexpected backend response", 502);
     }
+    responseHeaders.set("Content-Type", json ? "application/json" : "text/plain; charset=utf-8");
 
-    const responseBody = [204, 205, 304].includes(response.status) ? null : await response.arrayBuffer();
+    const responseBody = [204, 205, 304].includes(response.status) ? null : await boundedBody(response.body, null, 8 * 1024 * 1024, 5000);
 
     return new NextResponse(responseBody, {
       status: response.status,
       headers: responseHeaders,
     });
-  } catch (error) {
-    console.error("Backend proxy request failed", {
-      service,
-      targetPath,
-      method: request.method,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unknown error",
-    });
+  } catch {
+    console.error("Backend proxy request failed", { service, method: request.method });
 
     return createErrorResponse(
       "Backend service is unavailable",

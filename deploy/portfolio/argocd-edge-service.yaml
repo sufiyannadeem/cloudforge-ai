@@ -1,0 +1,19 @@
+# Static edge contract only; NOT sufficient to install Argo CD. Native server TLS,
+# OIDC, image/CRD/chart pins, scoped RBAC and full strict-CNI policies are mandatory.
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-server
+  namespace: argocd
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: argocd-server
+    app.kubernetes.io/instance: argocd
+  ports:
+  - name: https
+    port: 30444
+    targetPort: 30444
+    nodePort: 30444
+    protocol: TCP

@@ -1,0 +1,48 @@
+{
+  "status": "PARTIAL_REVIEW_INPUTS_NOT_DEPLOYABLE",
+  "instructions": "Merge only after exact role, image, secret, certificate, endpoint and admission evidence review. No proxy workload or node registry configuration is supplied. Preseed reviewed per-workload credentials and rotation; omit secret-sync role. No operator deployment or AWS secret access is implied.",
+  "deployment_profile": "portfolio",
+  "database_auth": "iam",
+  "ai": {
+    "provider": "disabled"
+  },
+  "inference": {
+    "enabled": false
+  },
+  "drift": {
+    "enabled": true
+  },
+  "rollouts": {
+    "enabled": true,
+    "analysis_template": null
+  },
+  "reliability": {
+    "min_replicas": 1,
+    "max_replicas": 1,
+    "cpu_utilization": 70
+  },
+  "storage": {
+    "class": null,
+    "size": "5Gi"
+  },
+  "portfolio_egress": {
+    "proxy_secrets": {
+      "infrastructure-service": null,
+      "finops-service": null,
+      "drift": null
+    },
+    "ca_configmap": null,
+    "api_server_host": null
+  },
+  "tenant_capacity_input": {
+    "capacity_profile": "portfolio"
+  },
+  "secret_delivery": "preseeded",
+  "preseeded_secret_keys": null,
+  "public_origin": "https://cloudforge.nadeemsufiyan.in",
+  "alb_subnet_cidrs": [],
+  "frontend_transport": {
+    "tls_secret": null
+  },
+  "state_kms_key_arn": null
+}

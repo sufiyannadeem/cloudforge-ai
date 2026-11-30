@@ -58,7 +58,12 @@ def render(config):
     if image_pull_secret is not None:
         checked(r'[a-z0-9][a-z0-9.-]*', image_pull_secret, 'image_pull_secret')
     role_pattern = rf'arn:aws:iam::{account}:role/[A-Za-z0-9+=,.@_/-]+'
+    profile=config.get('deployment_profile','enterprise')
+    if profile not in {'enterprise','portfolio'}:raise ValueError('Unknown deployment profile')
+    portfolio=profile=='portfolio'
     free_plan = config.get('free_plan', False)
+    if portfolio and free_plan:raise ValueError('Full-capability portfolio is not the restricted preview')
+    if portfolio and config.get('inference',{}).get('enabled',False):raise ValueError('Portfolio never activates the external inference worker')
     if type(free_plan) is not bool:
         raise ValueError('free_plan must be boolean')
     rollout_mode = config.get('preview_rollout_mode', 'surge')
@@ -70,10 +75,23 @@ def render(config):
     if free_plan and (delivery != 'preseeded' or config.get('ai', {}).get('provider', 'disabled') != 'disabled'
                       or config.get('drift', {}).get('enabled', False) or config.get('rollouts', {}).get('enabled', False)):
         raise ValueError('Free-plan preview requires preseeded secrets and disables AI, drift and Rollouts')
+    database_auth = config.get('database_auth', 'password')
+    if portfolio and database_auth!='iam':raise ValueError('Portfolio keeps IAM authentication')
+    if database_auth not in {'password','iam'} or (free_plan and database_auth != 'password'):
+        raise ValueError('Review an enterprise IAM profile separately from the cost-optimized preview')
+    inference = config.get('inference', {'enabled':False})
+    if type(inference.get('enabled')) is not bool:
+        raise ValueError('inference.enabled must be boolean')
+    if inference['enabled'] and (database_auth != 'iam' or config.get('ai',{}).get('provider','disabled') != 'disabled'):
+        raise ValueError('Isolated worker requires IAM and external provider disabled')
     roles = config['roles']
     base_roles = set() if free_plan else {'infrastructure-service', 'finops-service'}
     if delivery == 'external-secrets':
         base_roles.add('secret-sync')
+    if database_auth == 'iam':
+        base_roles |= {'project-service','deployment-service','aiops-service','migrator'}
+    if inference['enabled']:
+        base_roles.add('inference')
     scheduled_drift = config.get('drift', {}).get('enabled', False)
     if type(scheduled_drift) is not bool:
         raise ValueError('drift.enabled must be boolean')
@@ -108,7 +126,9 @@ def render(config):
     cpu = reliability.get('cpu_utilization', 70)
     if free_plan and (minimum != 2 or maximum != 2):
         raise ValueError('Free-plan preview uses exactly two replicas; scale-out requires a new budget')
-    if any(type(v) is not int for v in (minimum, maximum, cpu)) or not (2 <= minimum <= maximum <= 10) or not (30 <= cpu <= 90):
+    if portfolio and (minimum!=1 or maximum!=1 or not scheduled_drift or not rollouts['enabled'] or ai['provider']!='disabled'):
+        raise ValueError('Portfolio preserves drift/Rollouts and disables external AI; replicas are fixed at one')
+    if any(type(v) is not int for v in (minimum, maximum, cpu)) or not ((1 if portfolio else 2) <= minimum <= maximum <= 10) or not (30 <= cpu <= 90):
         raise ValueError('Invalid reliability replica bounds or CPU target')
     database_ca = checked(r'[a-z0-9][a-z0-9.-]*', config.get('database_ca_configmap'), 'database_ca_configmap')
     bucket = checked(r'[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]', config['state_bucket'], 'state_bucket')
@@ -124,8 +144,8 @@ def render(config):
     grafana_port = monitoring_tls.get('grafana_pod_port')
     if any(type(port) is not int or not 1 <= port <= 65535 for port in (prometheus_port, grafana_port)):
         raise ValueError('Configure reviewed monitoring Service target pod TLS ports')
-    ingress_ns = checked(r'[a-z0-9][a-z0-9-]*', config['ingress_namespace'], 'ingress_namespace')
-    ingress_app = checked(r'[a-z0-9][a-z0-9-]*', config['ingress_app'], 'ingress_app')
+    ingress_ns = checked(r'[a-z0-9][a-z0-9-]*', config.get('ingress_namespace','unused-alb'), 'ingress_namespace')
+    ingress_app = checked(r'[a-z0-9][a-z0-9-]*', config.get('ingress_app','unused-alb'), 'ingress_app')
     # ALB data-plane packets originate at ALB ENIs, never controller pods.
     public_origin = config.get('public_origin')
     if public_origin is not None:
@@ -144,13 +164,15 @@ def render(config):
             if network.version != 4 or not network.is_private or network.prefixlen == 0:
                 raise ValueError('ALB sources must be private IPv4 subnets')
             alb_sources.append({'ipBlock': {'cidr': str(network)}})
+    if portfolio and public_origin != 'https://cloudforge.nadeemsufiyan.in':
+        raise ValueError('Portfolio requires the exact approved public origin')
     transport = config.get('frontend_transport')
-    if alb_sources:
-        if not isinstance(transport, dict) or set(transport) != {'tls_secret'}:
-            raise ValueError('ALB deployments require a reviewed frontend TLS secret')
+    if (portfolio or alb_sources) and transport is None:
+        raise ValueError('AWS ALB profiles require a reviewed frontend TLS secret')
+    if transport is not None:
+        if not isinstance(transport, dict) or set(transport) != {'tls_secret'} or not alb_sources:
+            raise ValueError('Bind private ALB source subnets and frontend TLS secret')
         checked(r'[a-z0-9][a-z0-9.-]*', transport['tls_secret'], 'frontend TLS secret')
-    elif transport is not None:
-        raise ValueError('Frontend ALB transport requires private ALB source subnets')
     networks = {}
     for key in ('database', 'kubernetes_api', 'aws_https'):
         networks[key] = []
@@ -160,6 +182,8 @@ def render(config):
             network = ipaddress.ip_network(cidr, strict=True)
             if network.prefixlen == 0:
                 raise ValueError('Unrestricted egress is not permitted')
+            if database_auth == 'iam' and key == 'aws_https' and (network.prefixlen != network.max_prefixlen or not network.is_private or network.is_link_local or network.is_loopback):
+                raise ValueError('IAM AWS egress requires exact private endpoint ENI host routes')
             networks[key].append({'ipBlock': {'cidr': str(network)}})
     docs = [d for d in yaml.safe_load_all((ROOT / 'deploy/kubernetes/cloudforge-secrets-example.yml').read_text())
             if d and d['kind'] != 'Secret']
@@ -192,11 +216,20 @@ def render(config):
         d['spec']['progressDeadlineSeconds'] = 600
         d['spec']['strategy'] = {'type': 'RollingUpdate', 'rollingUpdate': {'maxSurge': 0 if rollout_mode == 'serialized-no-surge' else 1, 'maxUnavailable': 1 if rollout_mode == 'serialized-no-surge' else 0}}
         spec['topologySpreadConstraints'] = [
-            {'maxSkew': 1, 'minDomains': 2, 'topologyKey': key, 'whenUnsatisfiable': 'DoNotSchedule',
+            {'maxSkew': 1, 'minDomains': 1 if portfolio else 2, 'topologyKey': key, 'whenUnsatisfiable': 'DoNotSchedule',
              'labelSelector': {'matchLabels': {'app': name}}}
             for key in ('kubernetes.io/hostname', 'topology.kubernetes.io/zone')
         ]
         container['lifecycle'] = {'preStop': {'exec': {'command': ['/bin/sh', '-c', 'sleep 5']}}}
+        if portfolio:
+            if name=='aiops-service':
+                container['resources']['requests']['memory']='512Mi'
+                container['resources']['limits']['memory']='1Gi'
+            if name=='infrastructure-service':
+                container['resources']['requests']['memory']='512Mi'
+                container['resources']['limits']['memory']='1536Mi'
+            if name=='finops-service':
+                container['args']=['uvicorn','app.main:app','--host','0.0.0.0','--port','8091','--limit-concurrency','4','--timeout-keep-alive','5','--timeout-graceful-shutdown','20']
         container['resources']['requests']['ephemeral-storage'] = '128Mi'
         container['resources']['limits']['ephemeral-storage'] = '4Gi'
         if name != 'frontend':
@@ -221,7 +254,7 @@ def render(config):
                 'behavior': behavior,
             }, 'autoscaling/v2'),
             document('PodDisruptionBudget', name, {
-                'maxUnavailable': 0 if name == 'infrastructure-service' else 1,
+                'maxUnavailable': 0 if name == 'infrastructure-service' and not portfolio else 1,
                 'selector': {'matchLabels': {'app': name}},
             }, 'policy/v1'),
         ])
@@ -242,7 +275,13 @@ def render(config):
             name_ref = source['secretRef']['name']
             secret_keys.setdefault(name_ref, set())
         # All service connections use their actual ClusterIP Services.
-        additional = {'AWS_STS_REGIONAL_ENDPOINTS': 'regional'}
+        additional = {'AWS_STS_REGIONAL_ENDPOINTS': 'regional','AWS_EC2_METADATA_DISABLED':'true'}
+        if portfolio:
+            additional['DATABASE_MAX_CONNS']='2'
+            if name=='aiops-service':additional['CLOUDFORGE_HTTP_MAX_CONCURRENCY']='4'
+        if name != 'frontend':
+            additional['DATABASE_AUTH_MODE'] = database_auth
+            additional['AWS_REGION'] = region
         if free_plan:
             additional['AWS_EC2_METADATA_DISABLED'] = 'true'
         if free_plan and name == 'infrastructure-service':
@@ -317,23 +356,28 @@ def render(config):
     migration_sa = document('ServiceAccount', 'cloudforge-migrator', {})
     migration_sa.pop('spec')
     migration_sa['automountServiceAccountToken'] = False
+    if database_auth == 'iam':
+        migration_sa['metadata']['annotations'] = {'eks.amazonaws.com/role-arn':roles['migrator']}
     docs.append(migration_sa)
     grants = {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {'name': 'cloudforge-database-grants', 'namespace': 'cloudforge'},
               'data': {'runtime.sql': (ROOT / 'deploy/postgres/002_runtime_grants.sql').read_text()}}
     docs.append(grants)
     workloads = {d['metadata']['name']: d for d in docs if d['kind'] == 'Deployment'}
-    grant_code = "import os,psycopg\nfrom app.service_identity import production_database\ndsn=os.environ['DATABASE_URL']\nproduction_database(dsn,'cf_migrator')\nwith psycopg.connect(dsn) as c:\n c.execute(open('/database-grants/runtime.sql').read(),prepare=False)\n"
+    grant_code = "import os,psycopg\nfrom app.service_identity import production_database\ndsn=os.environ['DATABASE_URL']\nproduction_database(dsn,'cf_migrator')\nfrom app.rds_auth import connect\nwith connect(dsn,'cf_migrator') as c:\n c.execute(open('/database-grants/runtime.sql').read(),prepare=False)\n"
     for wave, name in enumerate(['project-service','infrastructure-service','deployment-service','aiops-service','database-grants']):
         source = workloads['aiops-service' if name == 'database-grants' else name]['spec']['template']['spec']
         original = source['containers'][0]
         container = {key: copy.deepcopy(original[key]) for key in ['name','image','imagePullPolicy','resources','securityContext']}
+        if 'migration_images' in config:
+            migration_name = 'aiops-service' if name == 'database-grants' else name
+            container['image'] = checked(r'[a-z0-9][a-z0-9.:/_-]*@sha256:[0-9a-f]{64}', config['migration_images'][migration_name], 'migration_images.' + migration_name)
         container['name'] = 'migrate'
         container['args'] = ['migrate']
         if name == 'aiops-service':
             container['command'] = ['python','-m','app.database']; container.pop('args')
         if name == 'database-grants':
             container['command'] = ['python','-c',grant_code]; container.pop('args')
-        container['env'] = [{'name':'APP_ENV','value':'production'}, {'name':'PGSSLROOTCERT','value':'/etc/cloudforge/db-ca/ca.crt'},
+        container['env'] = [{'name':'DATABASE_MAX_CONNS','value':'2' if portfolio else '10'},{'name':'DATABASE_AUTH_MODE','value':database_auth},{'name':'AWS_REGION','value':region},{'name':'AWS_STS_REGIONAL_ENDPOINTS','value':'regional'},{'name':'AWS_EC2_METADATA_DISABLED','value':'true'}, {'name':'APP_ENV','value':'production'}, {'name':'PGSSLROOTCERT','value':'/etc/cloudforge/db-ca/ca.crt'},
                             {'name':'PYTHONDONTWRITEBYTECODE','value':'1'}, {'name':'TMPDIR','value':'/var/run/cloudforge'}, {'name':'TERRAFORM_READ_ONLY','value':'true'}]
         container['envFrom'] = [{'secretRef': {'name':'cloudforge-migration-db'}}]
         container['volumeMounts'] = [{'name':'database-ca','mountPath':'/etc/cloudforge/db-ca','readOnly':True}, {'name':'tmp','mountPath':'/var/run/cloudforge'}]
@@ -352,13 +396,19 @@ def render(config):
             'argocd.argoproj.io/hook-delete-policy':'HookSucceeded,BeforeHookCreation'}
         docs.append(job)
     for item in docs:
-        if item['kind'] in {'SecretStore','ExternalSecret','ServiceAccount','ConfigMap','NetworkPolicy'}:
+        if item['kind'] in {'SecretStore','ExternalSecret','SecretProviderClass','ServiceAccount','ConfigMap','NetworkPolicy'}:
             item['metadata'].setdefault('annotations',{})['argocd.argoproj.io/sync-wave']='-10'
         if item['kind']=='Deployment':
             item['metadata'].setdefault('annotations',{})['argocd.argoproj.io/sync-wave']='0'
     cm = {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {'name': 'cloudforge-terraform', 'namespace': 'cloudforge'},
           'data': {'TERRAFORM_STATE_BUCKET': bucket, 'TERRAFORM_STATE_REGION': region,
                    'TERRAFORM_PROVISIONER_ROLE_ARN': config.get('provisioner_role_arn', '')}}
+    if config.get('state_kms_key_arn'):
+        cm['data']['TERRAFORM_STATE_KMS_KEY_ARN']=checked(r'arn:aws:kms:'+region+':'+account+r':key/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}',config['state_kms_key_arn'],'state CMK')
+    if config.get('state_kms_key_arn'):
+        for item in docs:
+            if item['kind']=='Deployment' and item['metadata']['name']=='infrastructure-service':
+                item['spec']['template']['spec']['containers'][0]['env'].append({'name':'TERRAFORM_STATE_KMS_KEY_ARN','valueFrom':{'configMapKeyRef':{'name':'cloudforge-terraform','key':'TERRAFORM_STATE_KMS_KEY_ARN'}}})
     docs += [cm, document('PersistentVolumeClaim', 'cloudforge-terraform-workspaces', {
         'accessModes': ['ReadWriteMany'], 'storageClassName': storage['class'],
         'resources': {'requests': {'storage': storage['size']}}})]
@@ -370,7 +420,7 @@ def render(config):
                 spec['policyTypes'].append(direction)
                 spec[direction.lower()] = rules
         docs.append(document('NetworkPolicy', name, spec, 'networking.k8s.io/v1'))
-    policy('database-migrations-egress', {'matchLabels': {'cloudforge.ai/component':'database-migration'}}, egress=[{'to': networks['database'], 'ports':[tcp(5432)]}])
+    policy('database-migrations-egress', {'matchLabels': {'cloudforge.ai/component':'database-migration'}}, egress=[{'to': networks['database'], 'ports':[tcp(5432)]}]+([{'to':networks['aws_https'],'ports':[tcp(443)]}] if database_auth == 'iam' else []))
     policy('default-deny', {}, [], [])
     dns = {'namespaceSelector': {'matchLabels': {'kubernetes.io/metadata.name': 'kube-system'}},
            'podSelector': {'matchLabels': {'k8s-app': 'kube-dns'}}}
@@ -393,7 +443,7 @@ def render(config):
             egress += [{'to': [peer('grafana', monitor_ns)], 'ports': [tcp(grafana_port)]}]
         if name != 'frontend':
             egress += [{'to': networks['database'], 'ports': [tcp(5432)]}]
-        if name in {'infrastructure-service', 'finops-service', 'aiops-service'}:
+        if name in {'infrastructure-service', 'finops-service', 'aiops-service'} or (database_auth == 'iam' and name != 'frontend'):
             egress += [{'to': networks['aws_https'], 'ports': [tcp(443)]}]
         if name == 'deployment-service':
             egress += [{'to': networks['kubernetes_api'], 'ports': [tcp(443)]}]
@@ -409,7 +459,7 @@ def render(config):
         container['name']='drift';container['args']=['drift-scan']
         container['envFrom']=[{'secretRef':{'name':'cloudforge-drift-db'}}]
         container['env']=[{'name':key,'value':value} for key,value in {
-            'APP_ENV':'production','TERRAFORM_READ_ONLY':'true','AWS_REGION':region,'AWS_DEFAULT_REGION':region,
+            'DATABASE_MAX_CONNS':'2' if portfolio else '10','DATABASE_AUTH_MODE':database_auth,'APP_ENV':'production','TERRAFORM_READ_ONLY':'true','AWS_REGION':region,'AWS_DEFAULT_REGION':region,
             'AWS_STS_REGIONAL_ENDPOINTS':'regional','AWS_EC2_METADATA_DISABLED':'true','CLOUDFORGE_DRIFT_ROLE_ARN':roles['drift'],'TERRAFORM_STATE_BUCKET':bucket,'TERRAFORM_STATE_REGION':region,
             'PGSSLROOTCERT':'/etc/cloudforge/db-ca/ca.crt','TERRAFORM_WORKSPACE_ROOT':'/var/lib/cloudforge/terraform','TMPDIR':'/var/lib/cloudforge'}.items()]
         container['volumeMounts']=[{'name':'database-ca','mountPath':'/etc/cloudforge/db-ca','readOnly':True},{'name':'tmp','mountPath':'/var/lib/cloudforge'}]
@@ -424,14 +474,29 @@ def render(config):
                 'template':{'metadata':{'labels':{'cloudforge.ai/component':'scheduled-drift'}},'spec':pod}}}},'batch/v1'))
         policy('drift-reader-egress',{'matchLabels':{'cloudforge.ai/component':'scheduled-drift'}},egress=[
             {'to':networks['database'],'ports':[tcp(5432)]},{'to':networks['aws_https'],'ports':[tcp(443)]}])
-    for item in docs:
-        if item['kind'] in {'SecretStore','ExternalSecret','ServiceAccount','ConfigMap','NetworkPolicy'}:
-            item['metadata'].setdefault('annotations',{})['argocd.argoproj.io/sync-wave']='-10'
+    if portfolio:
+        # Argo waits for each application wave to become Healthy before the next.
+        # Plain kubectl apply does NOT serialize this and remains disallowed for release.
+        for item in docs:
+            if item['kind']=='Deployment' and item['metadata']['name'] in PORTS:
+                item['metadata'].setdefault('annotations',{})['argocd.argoproj.io/sync-wave']=str(10+10*list(PORTS).index(item['metadata']['name']))
     if transport:
-        configure_frontend_transport(docs, transport)
+        configure_frontend_transport(docs,transport)
+    if portfolio:
+        configure_portfolio_egress(config,docs)
+    if inference['enabled']:
+        docs += render_inference(config,docs,roles,networks,region,account,database_ca)
+    if config.get('free_plan_preflight') is not None:
+        configure_free_plan_preflight(docs,config['free_plan_preflight'])
     if config.get('workload_tls') is not None:
+        inputs=config['workload_tls']
+        if not isinstance(inputs,dict) or 'monitoring' not in inputs or inputs['monitoring'].get('namespace')!=monitor_ns:
+            raise ValueError('Consolidated workload TLS requires the existing monitoring namespace/identity bindings')
         import runpy
-        docs = runpy.run_path(str(ROOT/'scripts/integrate-workload-tls.py'))['integrate'](docs, config['workload_tls'])
+        docs=runpy.run_path(str(ROOT/'scripts/integrate-workload-tls.py'))['integrate'](docs,inputs)
+    for item in docs:
+        if item['kind'] in {'SecretStore','ExternalSecret','SecretProviderClass','ServiceAccount','ConfigMap','NetworkPolicy'}:
+            item['metadata'].setdefault('annotations',{})['argocd.argoproj.io/sync-wave']='-10'
     return docs
 
 
@@ -439,7 +504,8 @@ def configure_frontend_transport(docs,transport):
     for item in docs:
         if item['metadata']['name']!='frontend':continue
         if item['kind']=='Service':
-            item['spec']['ports']=[{'name':'https','port':30443,'targetPort':30443,'protocol':'TCP'}]
+            item['spec'].update(type='NodePort',externalTrafficPolicy='Local')
+            item['spec']['ports']=[{'name':'https','port':30443,'targetPort':30443,'nodePort':30443,'protocol':'TCP'}]
         if item['kind']=='Deployment':
             pod=item['spec']['template']['spec'];app=pod['containers'][0]
             app['lifecycle']['preStop']['exec']['command']=['/bin/sh','-c','sleep 10']
@@ -457,6 +523,109 @@ def configure_frontend_transport(docs,transport):
                 for name in ['startupProbe','readinessProbe','livenessProbe']:
                     container[name]={'httpGet':{'scheme':'HTTPS','port':30443,'path':'/login'},'timeoutSeconds':3,'periodSeconds':5,'failureThreshold':60 if name=='startupProbe' else 3}
 
+
+def configure_portfolio_egress(config,docs):
+    """Reference a separately approved authenticated HTTPS proxy; never create open egress."""
+    inputs=config.get('portfolio_egress',{})
+    if set(inputs)!={'proxy_secrets','ca_configmap','api_server_host'} or set(inputs['proxy_secrets'])!={'infrastructure-service','finops-service','drift'}:
+        raise ValueError('Bind the three distinct authenticated proxy secrets, public trust bundle and private API host')
+    secrets=inputs['proxy_secrets']
+    if len(set(secrets.values()))!=3:raise ValueError('Proxy principals must remain separate')
+    for value in [*secrets.values(),inputs['ca_configmap']]:checked(r'[a-z0-9][a-z0-9.-]*',value,'proxy reference')
+    api=checked(r'[a-zA-Z0-9.-]+',inputs['api_server_host'],'private API host')
+    bypass=','.join(['localhost','127.0.0.1','.svc','.svc.cluster.local',api,
+        'project-service','infrastructure-service','deployment-service','aiops-service','finops-service','frontend',
+        'sts.'+config['region']+'.amazonaws.com'])
+    def bind(pod,principal):
+        container=pod['containers'][0]
+        container['env'] += [{'name':'HTTPS_PROXY','valueFrom':{'secretKeyRef':{'name':secrets[principal],'key':'HTTPS_PROXY'}}},
+                            {'name':'NO_PROXY','value':bypass},
+                            {'name':'AWS_PROXY_CA_BUNDLE','value':'/etc/cloudforge/proxy-ca/ca.crt'},
+                            {'name':'AWS_CA_BUNDLE','value':'/etc/cloudforge/proxy-ca/ca.crt'},
+                            {'name':'SSL_CERT_DIR','value':'/etc/ssl/certs:/etc/cloudforge/proxy-ca'},
+                            {'name':'CLOUDFORGE_DEPLOYMENT_PROFILE','value':'portfolio'},
+                            {'name':'CLOUDFORGE_PROXY_PRINCIPAL','value':principal}]
+        container.setdefault('volumeMounts',[]).append({'name':'proxy-ca','mountPath':'/etc/cloudforge/proxy-ca','readOnly':True})
+        pod.setdefault('volumes',[]).append({'name':'proxy-ca','configMap':{'name':inputs['ca_configmap'],'defaultMode':292}})
+    for item in docs:
+        name=item['metadata']['name']
+        if item['kind']=='Deployment' and name in {'infrastructure-service','finops-service'}:
+            bind(item['spec']['template']['spec'],name)
+        if item['kind']=='CronJob' and name=='cloudforge-drift':bind(item['spec']['jobTemplate']['spec']['template']['spec'],'drift')
+        if item['kind']=='NetworkPolicy' and name in {'infrastructure-service-egress','finops-service-egress','drift-reader-egress'}:
+            item['spec']['egress'].append({'to':[peer('cloudforge-egress')],'ports':[tcp(8443)]})
+    # Proxy itself is NOT fabricated/deployed here. Its image, authenticated ACLs,
+    # TLS server and containerd/node bootstrap integration require independent evidence.
+
+
+def render_inference(config,docs,roles,networks,region,account,database_ca):
+    """Bind the isolated overlay without enabling providers or broad public egress."""
+    settings=config['inference']
+    expected={'enabled','auth_secret_arn','tls_secret_arn','inference_ca_configmap','ledger_host','ledger_database'}
+    if set(settings)!=expected:
+        raise ValueError('Exact inference identity/TLS/ledger bindings required')
+    arn_pattern=rf'arn:aws:secretsmanager:{region}:{account}:secret:[A-Za-z0-9/_+=.@-]+'
+    auth=checked(arn_pattern,settings['auth_secret_arn'],'inference.auth_secret_arn')
+    tls=checked(arn_pattern,settings['tls_secret_arn'],'inference.tls_secret_arn')
+    if auth==tls:raise ValueError('Request key and TLS secrets must be distinct')
+    ca=checked(r'[a-z0-9][a-z0-9.-]*',settings['inference_ca_configmap'],'inference CA')
+    host=checked(rf'[a-z0-9.-]+\.{re.escape(region)}\.rds\.amazonaws\.com',settings['ledger_host'],'inference RDS hostname')
+    database=checked(r'[A-Za-z][A-Za-z0-9_]{0,62}',settings['ledger_database'],'inference database')
+    image=checked(r'[a-z0-9][a-z0-9.:/_-]*@sha256:[0-9a-f]{64}',config.get('inference_image'),'inference image digest')
+    worker=list(yaml.safe_load_all((ROOT/'deploy/kubernetes/inference/workload.yaml').read_text()))
+    for item in worker:
+        if item['kind']=='ServiceAccount':
+            item['metadata']['annotations']={'eks.amazonaws.com/role-arn':roles['inference']}
+        if item['kind']=='Deployment':
+            pod=item['spec']['template']['spec'];container=pod['containers'][0];container['image']=image
+            values={'AI_PROVIDER':'disabled','AI_MODEL':'','DATABASE_AUTH_MODE':'iam',
+                'AWS_REGION':region,'AWS_ROLE_ARN':roles['inference'],'AWS_STS_REGIONAL_ENDPOINTS':'regional',
+                'AI_LEDGER_HOST':host,'AI_LEDGER_DATABASE':database}
+            container['env']=[entry for entry in container['env'] if entry['name'] not in values and entry['name']!='AI_GEMINI_SECRET_ARN']
+            container['env'] += [{'name':key,'value':value} for key,value in values.items()]
+            for volume in pod['volumes']:
+                if volume['name']=='db-ca':volume['configMap']['name']=database_ca
+            if config.get('image_pull_secret'):pod['imagePullSecrets']=[{'name':config['image_pull_secret']}]
+        if item['kind']=='NetworkPolicy':
+            item['spec']['egress'] += [{'to':networks['database'],'ports':[tcp(5432)]},
+                                      {'to':networks['aws_https'],'ports':[tcp(443)]}]
+    providers=list(yaml.safe_load_all((ROOT/'deploy/kubernetes/inference/secret-providers.yaml').read_text()))
+    providers[0]['spec']['parameters']['objects']=providers[0]['spec']['parameters']['objects'].replace('REPLACE_WITH_EXACT_INTERNAL_AUTH_SECRET_ARN',auth)
+    providers[1]['spec']['parameters']['objects']=providers[1]['spec']['parameters']['objects'].replace('REPLACE_WITH_EXACT_TLS_SECRET_ARN',tls)
+    aiops=next(item for item in docs if item['kind']=='Deployment' and item['metadata']['name']=='aiops-service')
+    pod=aiops['spec']['template']['spec'];container=pod['containers'][0]
+    pod['securityContext'].update(runAsUser=10001,runAsGroup=10001,fsGroup=10001)
+    container['securityContext'].update(runAsUser=10001,runAsGroup=10001,runAsNonRoot=True)
+    container['env'] += [{'name':'AI_INTERNAL_KEY_FILE','value':'/var/run/inference-auth/request-key'},
+                         {'name':'AI_INFERENCE_CA_FILE','value':'/etc/cloudforge/inference-ca/ca.crt'}]
+    container.setdefault('volumeMounts',[]).extend([
+        {'name':'inference-auth','mountPath':'/var/run/inference-auth','readOnly':True},
+        {'name':'inference-ca','mountPath':'/etc/cloudforge/inference-ca','readOnly':True}])
+    pod.setdefault('volumes',[]).extend([
+        {'name':'inference-auth','csi':{'driver':'secrets-store.csi.k8s.io','readOnly':True,'volumeAttributes':{'secretProviderClass':'ai-inference-auth'}}},
+        {'name':'inference-ca','configMap':{'name':ca,'defaultMode':292}}])
+    network=next(item for item in docs if item['kind']=='NetworkPolicy' and item['metadata']['name']=='aiops-service-egress')
+    network['spec']['egress'].append({'to':[peer('ai-inference')],'ports':[tcp(8443)]})
+    if 'REPLACE_' in yaml.safe_dump_all(worker+providers):
+        raise ValueError('Inference overlay contains unresolved bindings')
+    return worker+providers
+
+
+
+def configure_free_plan_preflight(docs, inputs):
+    """Mount independently signed eligibility-only evidence; never issue approval."""
+    if set(inputs)!={'receipt_secret','authority_configmap','authority_key_sha256','account_id'}:
+        raise ValueError('Exact protected Free Plan preflight references required')
+    for key in ['receipt_secret','authority_configmap']:checked(r'[a-z0-9][a-z0-9-]*',inputs[key],key)
+    checked(r'[0-9a-f]{64}',inputs['authority_key_sha256'],'authority key hash')
+    checked(r'[0-9]{12}',inputs['account_id'],'Free Plan account')
+    for doc in docs:
+        if doc['kind']!='Deployment' or doc['metadata']['name']!='infrastructure-service':continue
+        pod=doc['spec']['template']['spec'];app=pod['containers'][0]
+        pod.setdefault('volumes',[]).extend([{'name':'free-plan-receipt','secret':{'secretName':inputs['receipt_secret'],'defaultMode':288}},{'name':'free-plan-authority','configMap':{'name':inputs['authority_configmap']}}])
+        app.setdefault('volumeMounts',[]).extend([{'name':'free-plan-receipt','mountPath':'/etc/free-plan/receipt','readOnly':True},{'name':'free-plan-authority','mountPath':'/etc/free-plan/authority','readOnly':True}])
+        values={'CLOUDFORGE_FREE_PLAN_RECEIPT_FILE':'/etc/free-plan/receipt/eligibility.json','CLOUDFORGE_FREE_PLAN_PUBLIC_KEY_FILE':'/etc/free-plan/authority/public.pem','CLOUDFORGE_FREE_PLAN_PUBLIC_KEY_SHA256':inputs['authority_key_sha256'],'CLOUDFORGE_FREE_PLAN_ACCOUNT_ID':inputs['account_id']}
+        app['env']=[e for e in app.get('env',[]) if e['name'] not in values]+[{'name':k,'value':v} for k,v in values.items()]
 
 
 if __name__ == '__main__':

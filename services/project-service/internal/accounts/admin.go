@@ -23,7 +23,7 @@ func legacyRole(role string) string {
 
 // Admin is invoked locally by an operator with database access.
 func (s *Store) Admin(ctx context.Context, args []string, input io.Reader) error {
-	usage := errors.New("usage: account bootstrap|deactivate|activate|revoke USER, or account create|set-role|import-legacy USER ROLE, or account set-email USER EMAIL; use an empty EMAIL to clear it; bootstrap/create/import-legacy read the password from stdin")
+	usage := errors.New("usage: account bootstrap|deactivate|activate|revoke|set-password USER, or account create|set-role|import-legacy USER ROLE, or account set-email USER EMAIL; use an empty EMAIL to clear it; bootstrap/create/import-legacy/set-password read the password from stdin")
 	if len(args) < 2 || len(args) > 3 {
 		return usage
 	}
@@ -47,7 +47,7 @@ func (s *Store) Admin(ctx context.Context, args []string, input io.Reader) error
 			return errors.New("account not found")
 		}
 		return err
-	case "bootstrap", "activate", "deactivate", "revoke":
+	case "bootstrap", "activate", "deactivate", "revoke", "set-password":
 		if len(args) != 2 {
 			return usage
 		}
@@ -68,7 +68,7 @@ func (s *Store) Admin(ctx context.Context, args []string, input io.Reader) error
 	}
 
 	switch action {
-	case "bootstrap", "create", "import-legacy":
+	case "bootstrap", "create", "import-legacy", "set-password":
 		raw, err := io.ReadAll(io.LimitReader(input, 1026))
 		if err != nil {
 			return errors.New("could not read password from stdin")
@@ -77,10 +77,39 @@ func (s *Store) Admin(ctx context.Context, args []string, input io.Reader) error
 		if len(password) < 15 || len(password) > 1024 || strings.ContainsAny(password, "\r\n\x00") {
 			return errors.New("password must be one line of 15 to 1024 bytes")
 		}
+		if action == "set-password" {
+			return s.setPassword(ctx, username, password)
+		}
 		return s.create(ctx, username, role, password, action == "bootstrap")
 	default:
 		return s.update(ctx, username, action, role)
 	}
+}
+
+// setPassword rehashes with the existing scheme and revokes every session.
+// The row is updated in place, so IDs, roles, memberships and audit history stay.
+func (s *Store) setPassword(ctx context.Context, username, password string) error {
+	salt := make([]byte, 32)
+	if _, err := rand.Read(salt); err != nil {
+		return err
+	}
+	hash, err := hashPassword(password, salt)
+	if err != nil {
+		return err
+	}
+	tag, err := s.db.Exec(ctx, `
+		UPDATE auth_users
+		SET password_hash = $2, password_salt = $3, session_version = session_version + 1,
+		    failed_logins = 0, login_locked_until = NULL
+		WHERE username = $1
+	`, username, hash, salt)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errors.New("account not found")
+	}
+	return nil
 }
 
 func (s *Store) create(ctx context.Context, username, role, password string, bootstrap bool) error {

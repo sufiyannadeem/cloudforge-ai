@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_failure
 
 import json
 import os
@@ -214,7 +215,7 @@ class AIProvider:
                 content=None,
                 error=(
                     "Mock AI provider error: "
-                    f"{type(exc).__name__}: {exc}"
+                    f"{type(exc).__name__}: {safe_failure()}"
                 ),
             )
 
@@ -338,7 +339,7 @@ class AIProvider:
                 content=None,
                 error=(
                     "Bedrock AWS SDK error: "
-                    f"{type(exc).__name__}: {exc}"
+                    f"{type(exc).__name__}: {safe_failure()}"
                 ),
             )
 
@@ -361,7 +362,7 @@ class AIProvider:
                 content=None,
                 error=(
                     "Bedrock returned invalid JSON: "
-                    f"{exc}"
+                    f"{safe_failure()}"
                 ),
             )
 
@@ -374,7 +375,7 @@ class AIProvider:
                 error=(
                     "Unexpected Bedrock provider "
                     "error: "
-                    f"{type(exc).__name__}: {exc}"
+                    f"{type(exc).__name__}: {safe_failure()}"
                 ),
             )
 
@@ -503,7 +504,7 @@ class AIProvider:
 
         message = error.get(
             "Message",
-            str(exc),
+            safe_failure(),
         )
 
         return (
@@ -561,15 +562,16 @@ class AIProvider:
             },
         )
 
+        from .inference_client import NoRedirect
         try:
-            with urllib.request.urlopen(
+            with urllib.request.build_opener(NoRedirect).open(
                 request,
                 timeout=self.timeout,
             ) as response:
-                response_body = (
-                    response.read()
-                    .decode("utf-8")
-                )
+                limit = 2 * 1024 * 1024
+                response_body = response.read(limit + 1)
+                if len(response_body) > limit:
+                    raise ValueError("AI provider response exceeded size limit")
 
             response_json = json.loads(
                 response_body
@@ -602,14 +604,6 @@ class AIProvider:
             )
 
         except urllib.error.HTTPError as exc:
-            try:
-                response_body = (
-                    exc.read()
-                    .decode("utf-8")
-                )
-            except Exception:
-                response_body = ""
-
             return AIProviderResult(
                 status="error",
                 provider=self.provider,
@@ -617,20 +611,18 @@ class AIProvider:
                 content=None,
                 error=(
                     "AI provider HTTP error "
-                    f"{exc.code}: "
-                    f"{response_body[:500]}"
+                    f"{exc.code}"
                 ),
             )
 
-        except urllib.error.URLError as exc:
+        except urllib.error.URLError:
             return AIProviderResult(
                 status="error",
                 provider=self.provider,
                 model=self.model,
                 content=None,
                 error=(
-                    "Unable to reach AI provider: "
-                    f"{exc.reason}"
+                    "Unable to reach AI provider"
                 ),
             )
 
@@ -645,7 +637,7 @@ class AIProvider:
                 ),
             )
 
-        except json.JSONDecodeError:
+        except (ValueError, UnicodeError):
             return AIProviderResult(
                 status="error",
                 provider=self.provider,
@@ -665,7 +657,7 @@ class AIProvider:
                 content=None,
                 error=(
                     "Unexpected AI provider error: "
-                    f"{type(exc).__name__}: {exc}"
+                    f"{type(exc).__name__}: {safe_failure()}"
                 ),
             )
 

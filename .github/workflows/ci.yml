@@ -105,6 +105,14 @@ jobs:
             tests/test_release_packaging.py \
             tests/test_preview_safety.py \
             tests/test_gitops.py \
+            tests/test_secure_paths.py \
+            tests/test_batch_94_48_security.py \
+            tests/test_batch_94_49_security.py \
+            tests/test_valkey_archive_security.py \
+            tests/test_witness_path_security.py \
+            tests/test_approval_path_security.py \
+            tests/test_pki_argument_security.py \
+            tests/test_controller_resources.py \
             tests/test_ci_pipeline_hardening.py \
             -k "not test_gitleaks_secret_scan and not test_terraform_formatting and not test_terraform_validate_bootstrap_and_dev" \
             -v

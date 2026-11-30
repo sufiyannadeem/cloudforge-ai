@@ -356,6 +356,12 @@ func (r *Runner) apply(
 		}
 	}
 
+	if fileName != destroyPlanFileName {
+		if err := validateFreePlanReceipt(actualHash, resource.Region); err != nil {
+			return err
+		}
+	} // Existing independently approved destroy-plan controls remain mandatory.
+
 	applyContext, cancel := context.WithTimeout(
 		ctx,
 		r.applyTimeout(),

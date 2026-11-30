@@ -65,7 +65,7 @@ resource "aws_iam_policy" "terraform_state_backend" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Sid    = "StateBucketListing"
         Effect = "Allow"
@@ -87,7 +87,9 @@ resource "aws_iam_policy" "terraform_state_backend" {
         Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
         Resource = "${aws_s3_bucket.terraform_state.arn}/cloudforge/resources/*/terraform.tfstate.tflock"
       }
-    ]
+      ], var.state_kms_key_arn != "" ? [{
+        Sid = "StateKeyOnly", Effect = "Allow", Action = ["kms:Decrypt", "kms:GenerateDataKey"], Resource = [var.state_kms_key_arn], Condition = local.state_key_condition
+    }] : [])
   })
 }
 

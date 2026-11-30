@@ -57,7 +57,7 @@ def test_private_transport_requires_verified_tls_and_logging():
     backend = resource(api, 'aws_lb_target_group', 'frontend')
     assert re.search(r'port\s*=\s*30443', backend)
     assert len(re.findall(r'protocol\s*=\s*"HTTPS"', backend)) == 2
-    assert 'target_type = "ip"' in backend
+    assert 'target_type = "instance"' in backend
     assert '0.0.0.0/0' not in alb_sg and '::/0' not in alb_sg
     assert re.search(r'from_port\s*=\s*443', alb_sg)
     assert re.search(r'from_port\s*=\s*443', resource(api, 'aws_vpc_security_group_egress_rule', 'vpc_link_alb'))

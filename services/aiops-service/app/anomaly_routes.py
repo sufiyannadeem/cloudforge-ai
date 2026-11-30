@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_exception
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -48,13 +49,7 @@ def get_anomaly_summary(
         )
 
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error),
-        ) from error
+        raise safe_exception(400) from error
 
     except Exception as error:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Unable to evaluate anomalies: {error}",
-        ) from error
+        raise safe_exception(502) from error

@@ -9,7 +9,7 @@ DO $$ DECLARE name text; BEGIN
     RAISE EXCEPTION 'Unsafe existing service principal; review before bootstrap';
    END IF;
   END IF;
-  IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname=name) THEN
+  IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member JOIN pg_roles parent ON parent.oid=m.roleid WHERE (parent.rolname <> 'rds_iam' OR m.admin_option OR m.inherit_option OR m.set_option) AND r.rolname=name) THEN
    RAISE EXCEPTION 'Service role has inherited/set-role privileges; review required';
   END IF;
   IF name <> 'cf_migrator' AND EXISTS (SELECT 1 FROM pg_class c JOIN pg_roles r ON c.relowner=r.oid WHERE r.rolname=name) THEN

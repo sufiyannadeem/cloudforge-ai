@@ -1,3 +1,4 @@
+import * as bounded from "../src/lib/bounded-body.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -55,6 +56,7 @@ test("real proxy enforces roles, CSRF, signed scope and backend denials for crit
   const proxy=load("../src/app/api/proxy/[service]/[...path]/route.ts",{
     "@/lib/service-identity":{serviceAssertion},"@/lib/csrf":csrf,
     "@/lib/server-config":{serviceConfig:Object.fromEntries(services.map(s=>[s,`https://${s}.example`]))},
+    "@/lib/bounded-body": bounded,
     "@/lib/auth":{SESSION_COOKIE:"cf_session",CSRF_COOKIE:"cf_csrf",verifySessionToken:async(token)=>token==="verified"?{sub:"alice",role,csrf:"csrf-value",exp:Math.floor(Date.now()/1000)+25}:null},
   });
   async function request(service,path,method="GET",extra={}) {

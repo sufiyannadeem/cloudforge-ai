@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .safe_errors import safe_exception
 
 from typing import Any
 
@@ -85,7 +86,4 @@ def estimate_plan_artifact_cost(
         )
 
     except ValueError as exc:
-        raise HTTPException(
-            status_code=422,
-            detail=str(exc),
-        ) from exc
+        raise safe_exception(422) from exc

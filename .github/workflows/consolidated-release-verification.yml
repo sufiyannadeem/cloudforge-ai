@@ -156,6 +156,9 @@ jobs:
         run: |
           go mod download
           git diff --exit-code -- go.mod go.sum
+          cd ../project-service
+          go mod download
+          git diff --exit-code -- go.mod go.sum
       - name: Real migrations, effective ACLs, ledger, replay, rejections and atomic dispatch; no skips
         env:
           AI_TEST_POSTGRES_DSN: postgresql://postgres:${{ secrets.SYNTHETIC_CI_POSTGRES_PASSWORD }}@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/cloudforge_inference_test?sslmode=disable

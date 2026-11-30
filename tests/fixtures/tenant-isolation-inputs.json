@@ -1,0 +1,9 @@
+{
+  "purpose": "SYNTHETIC_ONLY_NEVER_APPLY",
+  "project_id": "11111111-1111-4111-8111-111111111111",
+  "rollouts": true,
+  "cluster_networks": {"pods": ["10.240.0.0/16"], "services": ["10.96.0.0/16"]},
+  "ingress": [{"namespace": "ingress-system", "labels": {"app": "reviewed-ingress"}}],
+  "monitoring": [{"namespace": "monitoring", "labels": {"app": "prometheus"}}],
+  "egress": []
+}

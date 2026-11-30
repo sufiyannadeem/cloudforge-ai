@@ -116,6 +116,7 @@ def scaffold(tf_outputs, images_manifest, env='dev', account_id=None, region=Non
         'roles': roles,
         'provisioner_role_arn': provisioner_role,
         'state_bucket': state_bucket,
+        'state_kms_key_arn': bindings.get('state_kms_key_arn'),
         'storage': {
             'class': 'efs-sc',
             'size': '10Gi',
@@ -128,11 +129,9 @@ def scaffold(tf_outputs, images_manifest, env='dev', account_id=None, region=Non
             'grafana_pod_port': 3000,
             'ca_configmap': 'cloudforge-monitoring-ca',
         },
-        'public_origin': clean_tf.get('api_gateway_endpoint'),
+        'public_origin': clean_tf.get('public_application_origin'),
         'alb_subnet_cidrs': alb_subnets,
-        'frontend_transport': bindings.get('frontend_transport'),
-        'ingress_namespace': 'kube-system',
-        'ingress_app': 'aws-load-balancer-controller',
+        'frontend_transport': {'tls_secret': bindings.get('frontend_tls_secret')},
         'egress_cidrs': egress_cidrs,
         'ai': {
             'provider': 'disabled',

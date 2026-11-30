@@ -1,0 +1,737 @@
+{
+  "cost": {
+    "status": "NO-GO",
+    "reason": "Planning arithmetic only: eligibility, prices, tax, network, capacity and required release evidence unverified; arithmetic alone cannot authorize deployment",
+    "total_credits_usd": "194.68",
+    "allowance_usd": "144.68",
+    "reserve_usd": "50",
+    "spend_envelope_usd": "144.68",
+    "initial_planning_days": 4,
+    "billing_cap_enforced": false,
+    "itemized": [
+      {
+        "name": "EKS standard control plane",
+        "daily": "2.40",
+        "four_day": "9.60",
+        "five_day": "12.00",
+        "seven_day": "16.80",
+        "ten_day": "24.00",
+        "monthly_730h": "73.00"
+      },
+      {
+        "name": "RDS db.t4g.small Single-AZ base",
+        "daily": "0.84",
+        "four_day": "3.36",
+        "five_day": "4.20",
+        "seven_day": "5.88",
+        "ten_day": "8.40",
+        "monthly_730h": "25.55"
+      },
+      {
+        "name": "single NAT gateway",
+        "daily": "1.16",
+        "four_day": "4.61",
+        "five_day": "5.76",
+        "seven_day": "8.07",
+        "ten_day": "11.52",
+        "monthly_730h": "35.04"
+      },
+      {
+        "name": "NAT public IPv4",
+        "daily": "0.12",
+        "four_day": "0.48",
+        "five_day": "0.60",
+        "seven_day": "0.84",
+        "ten_day": "1.20",
+        "monthly_730h": "3.65"
+      },
+      {
+        "name": "internal ALB",
+        "daily": "0.61",
+        "four_day": "2.42",
+        "five_day": "3.03",
+        "seven_day": "4.24",
+        "ten_day": "6.05",
+        "monthly_730h": "18.40"
+      },
+      {
+        "name": "ALB capacity average 0.1 LCU",
+        "daily": "0.03",
+        "four_day": "0.09",
+        "five_day": "0.11",
+        "seven_day": "0.15",
+        "ten_day": "0.21",
+        "monthly_730h": "0.62"
+      },
+      {
+        "name": "STS interface endpoint one AZ",
+        "daily": "0.24",
+        "four_day": "0.96",
+        "five_day": "1.20",
+        "seven_day": "1.68",
+        "ten_day": "2.40",
+        "monthly_730h": "7.30"
+      },
+      {
+        "name": "one approved tenant t3.micro Standard credits",
+        "daily": "0.28",
+        "four_day": "1.10",
+        "five_day": "1.37",
+        "seven_day": "1.92",
+        "ten_day": "2.74",
+        "monthly_730h": "8.33"
+      },
+      {
+        "name": "gp3 node20 + monitoring20 + tenant8 GiB",
+        "daily": "0.14",
+        "four_day": "0.56",
+        "five_day": "0.70",
+        "seven_day": "0.98",
+        "ten_day": "1.39",
+        "monthly_730h": "4.23"
+      },
+      {
+        "name": "RDS gp3 20 GiB",
+        "daily": "0.09",
+        "four_day": "0.34",
+        "five_day": "0.42",
+        "seven_day": "0.59",
+        "ten_day": "0.84",
+        "monthly_730h": "2.54"
+      },
+      {
+        "name": "EFS assumed 5 GiB actual not quota",
+        "daily": "0.06",
+        "four_day": "0.22",
+        "five_day": "0.28",
+        "seven_day": "0.38",
+        "ten_day": "0.55",
+        "monthly_730h": "1.65"
+      },
+      {
+        "name": "S3 state/evidence 2 GiB",
+        "daily": "0.01",
+        "four_day": "0.01",
+        "five_day": "0.01",
+        "seven_day": "0.02",
+        "ten_day": "0.02",
+        "monthly_730h": "0.05"
+      },
+      {
+        "name": "four customer-managed keys incl state",
+        "daily": "0.14",
+        "four_day": "0.53",
+        "five_day": "0.66",
+        "seven_day": "0.93",
+        "ten_day": "1.32",
+        "monthly_730h": "4.00"
+      },
+      {
+        "name": "backup excess assumed 2 GiB",
+        "daily": "0.01",
+        "four_day": "0.03",
+        "five_day": "0.04",
+        "seven_day": "0.05",
+        "ten_day": "0.07",
+        "monthly_730h": "0.19"
+      },
+      {
+        "name": "logs ingestion/retention allowance",
+        "daily": "0.15",
+        "four_day": "0.60",
+        "five_day": "0.75",
+        "seven_day": "1.05",
+        "ten_day": "1.50",
+        "monthly_730h": "4.57"
+      },
+      {
+        "name": "API requests allowance 10000/day",
+        "daily": "0.01",
+        "four_day": "0.04",
+        "five_day": "0.05",
+        "seven_day": "0.08",
+        "ten_day": "0.10",
+        "monthly_730h": "0.31"
+      },
+      {
+        "name": "NAT data 1 GB/day",
+        "daily": "0.05",
+        "four_day": "0.20",
+        "five_day": "0.24",
+        "seven_day": "0.34",
+        "ten_day": "0.48",
+        "monthly_730h": "1.46"
+      },
+      {
+        "name": "cross-AZ data 1 GB/day",
+        "daily": "0.01",
+        "four_day": "0.04",
+        "five_day": "0.05",
+        "seven_day": "0.08",
+        "ten_day": "0.10",
+        "monthly_730h": "0.31"
+      },
+      {
+        "name": "internet egress 1 GB/day no free deduction",
+        "daily": "0.09",
+        "four_day": "0.36",
+        "five_day": "0.45",
+        "seven_day": "0.63",
+        "ten_day": "0.90",
+        "monthly_730h": "2.74"
+      },
+      {
+        "name": "KMS/S3 requests allowance",
+        "daily": "0.01",
+        "four_day": "0.04",
+        "five_day": "0.05",
+        "seven_day": "0.08",
+        "ten_day": "0.10",
+        "monthly_730h": "0.31"
+      },
+      {
+        "name": "Cost Explorer 50 paid paginated requests per day",
+        "daily": "0.50",
+        "four_day": "2.00",
+        "five_day": "2.50",
+        "seven_day": "3.50",
+        "ten_day": "5.00",
+        "monthly_730h": "15.21"
+      },
+      {
+        "name": "durable OCI image and evidence storage assumed 5 GB",
+        "daily": "0.02",
+        "four_day": "0.07",
+        "five_day": "0.09",
+        "seven_day": "0.12",
+        "ten_day": "0.17",
+        "monthly_730h": "0.50"
+      },
+      {
+        "name": "non-exportable ACM certificate for API Gateway and ALB",
+        "daily": "0.00",
+        "four_day": "0.00",
+        "five_day": "0.00",
+        "seven_day": "0.00",
+        "ten_day": "0.00",
+        "monthly_730h": "0.00"
+      },
+      {
+        "name": "regional custom domain VPC Link and ASG attachment extra hourly fee",
+        "daily": "0.00",
+        "four_day": "0.00",
+        "five_day": "0.00",
+        "seven_day": "0.00",
+        "ten_day": "0.00",
+        "monthly_730h": "0.00"
+      },
+      {
+        "name": "Argo CD proposed REST streaming 10000 billable 10MB increments per day",
+        "daily": "0.04",
+        "four_day": "0.14",
+        "five_day": "0.18",
+        "seven_day": "0.25",
+        "ten_day": "0.35",
+        "monthly_730h": "1.07"
+      },
+      {
+        "name": "Argo CD extra logs allowance",
+        "daily": "0.05",
+        "four_day": "0.20",
+        "five_day": "0.25",
+        "seven_day": "0.35",
+        "ten_day": "0.50",
+        "monthly_730h": "1.53"
+      },
+      {
+        "name": "Argo CD additional average 0.1 ALB LCU",
+        "daily": "0.03",
+        "four_day": "0.09",
+        "five_day": "0.11",
+        "seven_day": "0.15",
+        "ten_day": "0.21",
+        "monthly_730h": "0.62"
+      },
+      {
+        "name": "additional Argo CD OCI storage assumed 1 GB",
+        "daily": "0.01",
+        "four_day": "0.02",
+        "five_day": "0.02",
+        "seven_day": "0.03",
+        "ten_day": "0.04",
+        "monthly_730h": "0.10"
+      },
+      {
+        "name": "Security runtime OCI retention additional assumed 1 GB",
+        "daily": "0.01",
+        "four_day": "0.02",
+        "five_day": "0.02",
+        "seven_day": "0.03",
+        "ten_day": "0.04",
+        "monthly_730h": "0.10"
+      },
+      {
+        "name": "Approval ledger5 + independent witness ledger5 and root20 GiB",
+        "daily": "0.09",
+        "four_day": "0.35",
+        "five_day": "0.44",
+        "seven_day": "0.61",
+        "ten_day": "0.87",
+        "monthly_730h": "2.64"
+      },
+      {
+        "name": "Witness checkpoint and certificate audit requests allowance",
+        "daily": "0.01",
+        "four_day": "0.04",
+        "five_day": "0.05",
+        "seven_day": "0.08",
+        "ten_day": "0.10",
+        "monthly_730h": "0.31"
+      },
+      {
+        "name": "REVIEW ONLY three m7i-flex.large workers Ireland Linux official widget",
+        "daily": "7.69",
+        "four_day": "30.74",
+        "five_day": "38.43",
+        "seven_day": "53.80",
+        "ten_day": "76.85",
+        "monthly_730h": "233.74"
+      },
+      {
+        "name": "Independent witness t3.small hosting full compute cost; separate funding/Free Plan eligibility UNVERIFIED",
+        "daily": "0.55",
+        "four_day": "2.19",
+        "five_day": "2.74",
+        "seven_day": "3.84",
+        "ten_day": "5.48",
+        "monthly_730h": "16.65"
+      },
+      {
+        "name": "Independent witness IPv4 conservative allowance",
+        "daily": "0.12",
+        "four_day": "0.48",
+        "five_day": "0.60",
+        "seven_day": "0.84",
+        "ten_day": "1.20",
+        "monthly_730h": "3.65"
+      },
+      {
+        "name": "Identity and external issuer unresolved non-credit cash exposure reserve",
+        "daily": "1.25",
+        "four_day": "5.00",
+        "five_day": "6.25",
+        "seven_day": "8.75",
+        "ten_day": "12.50",
+        "monthly_730h": "38.03"
+      },
+      {
+        "name": "Two extra worker gp3 root volumes 20 GiB each",
+        "daily": "0.12",
+        "four_day": "0.47",
+        "five_day": "0.58",
+        "seven_day": "0.82",
+        "ten_day": "1.16",
+        "monthly_730h": "3.52"
+      },
+      {
+        "name": "Independent witness logs and transfer allowance",
+        "daily": "0.06",
+        "four_day": "0.24",
+        "five_day": "0.30",
+        "seven_day": "0.42",
+        "ten_day": "0.60",
+        "monthly_730h": "1.83"
+      }
+    ],
+    "scenarios": [
+      {
+        "period": "daily",
+        "hours": 24,
+        "usage": "16.89",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "32.89",
+        "rds_surplus_stress_envelope": "36.49",
+        "tax_18_percent_sensitivity": "38.81",
+        "combined_stress_tax_envelope": "43.06",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "161.79",
+        "remaining_deployment_allowance_expected": "111.79",
+        "remaining_credits_combined": "151.62"
+      },
+      {
+        "period": "4-day",
+        "hours": 96,
+        "usage": "67.55",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "83.55",
+        "rds_surplus_stress_envelope": "97.95",
+        "tax_18_percent_sensitivity": "98.59",
+        "combined_stress_tax_envelope": "115.58",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "111.13",
+        "remaining_deployment_allowance_expected": "61.13",
+        "remaining_credits_combined": "79.10"
+      },
+      {
+        "period": "5-day",
+        "hours": 120,
+        "usage": "84.44",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "100.44",
+        "rds_surplus_stress_envelope": "118.44",
+        "tax_18_percent_sensitivity": "118.52",
+        "combined_stress_tax_envelope": "139.76",
+        "combined_preserves_reserve": true,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": true,
+        "remaining_credits_expected": "94.24",
+        "remaining_deployment_allowance_expected": "44.24",
+        "remaining_credits_combined": "54.92"
+      },
+      {
+        "period": "7-day",
+        "hours": 168,
+        "usage": "118.21",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "134.21",
+        "rds_surplus_stress_envelope": "159.41",
+        "tax_18_percent_sensitivity": "158.37",
+        "combined_stress_tax_envelope": "188.11",
+        "combined_preserves_reserve": false,
+        "expected_preserves_reserve": true,
+        "stress_preserves_reserve": false,
+        "remaining_credits_expected": "60.47",
+        "remaining_deployment_allowance_expected": "10.47",
+        "remaining_credits_combined": "6.57"
+      },
+      {
+        "period": "10-day",
+        "hours": 240,
+        "usage": "168.87",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "184.87",
+        "rds_surplus_stress_envelope": "220.87",
+        "tax_18_percent_sensitivity": "218.15",
+        "combined_stress_tax_envelope": "260.63",
+        "combined_preserves_reserve": false,
+        "expected_preserves_reserve": false,
+        "stress_preserves_reserve": false,
+        "remaining_credits_expected": "9.81",
+        "remaining_deployment_allowance_expected": "-40.19",
+        "remaining_credits_combined": "-65.95"
+      },
+      {
+        "period": "730-hour-month",
+        "hours": 730,
+        "usage": "513.65",
+        "contingency": "10.00",
+        "cleanup": "6.00",
+        "expected_envelope": "529.65",
+        "rds_surplus_stress_envelope": "639.15",
+        "tax_18_percent_sensitivity": "624.98",
+        "combined_stress_tax_envelope": "754.19",
+        "combined_preserves_reserve": false,
+        "expected_preserves_reserve": false,
+        "stress_preserves_reserve": false,
+        "remaining_credits_expected": "-334.97",
+        "remaining_deployment_allowance_expected": "-384.97",
+        "remaining_credits_combined": "-559.51"
+      }
+    ]
+  },
+  "capacity": {
+    "proposed_node": {
+      "cpu_m": 7820,
+      "memory_mi": 30768,
+      "pods": 58,
+      "pod_ips": 56
+    },
+    "proposed_phases": {
+      "steady-with-tenant-and-drift": {
+        "demand": {
+          "cpu_m": 3910,
+          "memory_mi": 8712,
+          "pods": 35
+        },
+        "request_fit": true
+      },
+      "UNSAFE-all-app-surge": {
+        "demand": {
+          "cpu_m": 5060,
+          "memory_mi": 10824,
+          "pods": 41
+        },
+        "request_fit": true
+      },
+      "rolling-canary-bluegreen": {
+        "demand": {
+          "cpu_m": 4160,
+          "memory_mi": 9288,
+          "pods": 36
+        },
+        "request_fit": true
+      },
+      "migration-with-old-release": {
+        "demand": {
+          "cpu_m": 4110,
+          "memory_mi": 9224,
+          "pods": 36
+        },
+        "request_fit": true
+      }
+    },
+    "proposed_sizing": "m6a.2xlarge REVIEW ONLY; Terraform retains m6a.xlarge",
+    "status": "MODEL_ONLY_NO_LIVE_SCHEDULING_OR_LOAD_PROOF",
+    "node": {
+      "cpu_m": 3920,
+      "memory_mi": 14819,
+      "pods": 58,
+      "pod_ips": 56
+    },
+    "applications": [
+      {
+        "name": "project-service",
+        "cpu_m": 150,
+        "memory_mi": 192,
+        "pods": 1
+      },
+      {
+        "name": "infrastructure-service",
+        "cpu_m": 250,
+        "memory_mi": 576,
+        "pods": 1
+      },
+      {
+        "name": "deployment-service",
+        "cpu_m": 150,
+        "memory_mi": 192,
+        "pods": 1
+      },
+      {
+        "name": "finops-service",
+        "cpu_m": 150,
+        "memory_mi": 192,
+        "pods": 1
+      },
+      {
+        "name": "aiops-service",
+        "cpu_m": 250,
+        "memory_mi": 576,
+        "pods": 1
+      },
+      {
+        "name": "frontend",
+        "cpu_m": 200,
+        "memory_mi": 384,
+        "pods": 1
+      }
+    ],
+    "system": [
+      {
+        "name": "vpc-cni-and-policy-agent",
+        "cpu_m": 100,
+        "memory_mi": 256,
+        "pods": 1
+      },
+      {
+        "name": "kube-proxy",
+        "cpu_m": 50,
+        "memory_mi": 64,
+        "pods": 1
+      },
+      {
+        "name": "efs-csi-node",
+        "cpu_m": 70,
+        "memory_mi": 192,
+        "pods": 1
+      },
+      {
+        "name": "ebs-csi-node",
+        "cpu_m": 70,
+        "memory_mi": 192,
+        "pods": 1
+      },
+      {
+        "name": "coredns",
+        "cpu_m": 100,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "efs-csi-controller",
+        "cpu_m": 160,
+        "memory_mi": 416,
+        "pods": 1
+      },
+      {
+        "name": "ebs-csi-controller",
+        "cpu_m": 210,
+        "memory_mi": 672,
+        "pods": 1
+      },
+      {
+        "name": "metrics-server",
+        "cpu_m": 100,
+        "memory_mi": 200,
+        "pods": 1
+      },
+      {
+        "name": "argo-rollouts-controller",
+        "cpu_m": 100,
+        "memory_mi": 256,
+        "pods": 1
+      },
+      {
+        "name": "authenticated-egress-proxy",
+        "cpu_m": 100,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "argocd-server",
+        "cpu_m": 100,
+        "memory_mi": 256,
+        "pods": 1
+      },
+      {
+        "name": "argocd-repo-server",
+        "cpu_m": 100,
+        "memory_mi": 512,
+        "pods": 1
+      },
+      {
+        "name": "argocd-application-controller",
+        "cpu_m": 100,
+        "memory_mi": 512,
+        "pods": 1
+      },
+      {
+        "name": "argocd-redis",
+        "cpu_m": 25,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "argocd-dex-standby",
+        "cpu_m": 50,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "argocd-applicationset-standby",
+        "cpu_m": 50,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "argocd-notifications-standby",
+        "cpu_m": 25,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "authenticated-approval-service",
+        "cpu_m": 100,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "independent-witness-reserve",
+        "cpu_m": 50,
+        "memory_mi": 64,
+        "pods": 1
+      },
+      {
+        "name": "certificate-renewal-reserve",
+        "cpu_m": 50,
+        "memory_mi": 64,
+        "pods": 1
+      }
+    ],
+    "monitoring": [
+      {
+        "name": "kube-state-metrics",
+        "cpu_m": 100,
+        "memory_mi": 128,
+        "pods": 1
+      },
+      {
+        "name": "prometheus",
+        "cpu_m": 200,
+        "memory_mi": 512,
+        "pods": 1
+      },
+      {
+        "name": "grafana",
+        "cpu_m": 100,
+        "memory_mi": 256,
+        "pods": 1
+      },
+      {
+        "name": "alertmanager",
+        "cpu_m": 50,
+        "memory_mi": 128,
+        "pods": 1
+      }
+    ],
+    "phases": {
+      "steady-with-tenant-and-drift": {
+        "demand": {
+          "cpu_m": 3910,
+          "memory_mi": 8712,
+          "pods": 35
+        },
+        "request_fit": true,
+        "cpu_allocation_percent": "99.74"
+      },
+      "UNSAFE-all-app-surge": {
+        "demand": {
+          "cpu_m": 5060,
+          "memory_mi": 10824,
+          "pods": 41
+        },
+        "request_fit": false,
+        "cpu_allocation_percent": "129.08"
+      },
+      "rolling-canary-bluegreen": {
+        "demand": {
+          "cpu_m": 4160,
+          "memory_mi": 9288,
+          "pods": 36
+        },
+        "request_fit": false,
+        "cpu_allocation_percent": "106.12"
+      },
+      "migration-with-old-release": {
+        "demand": {
+          "cpu_m": 4110,
+          "memory_mi": 9224,
+          "pods": 36
+        },
+        "request_fit": false,
+        "cpu_allocation_percent": "104.85"
+      }
+    },
+    "onnx_observed_rss_mib": 317.69922,
+    "rag_request_mi": 512,
+    "rag_limit_mi": 1024,
+    "limitations": [
+      "single node, no HA or drain headroom",
+      "limits/actual utilization may contend despite request fit",
+      "chart sidecars, proxy image/TLS/ACL and allocatable unverified",
+      "one tenant namespace at portfolio quota; no aggregate cross-namespace cap",
+      "migration and simultaneous all-app surge must not overlap",
+      "RDS connection/memory limits and IAM overhead require readback"
+    ]
+  },
+  "capacity_basis": "Preserved Batch11.7C source baseline; m6a is not approved for Free Plan. See free-plan-comparison.json for current 2\u20134 eligible-shape candidates."
+}

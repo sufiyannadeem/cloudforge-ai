@@ -162,11 +162,11 @@ variable "rds_deletion_protection" {
 variable "api_gateway_cors_origins" {
   description = "Allowed CORS origins for the API Gateway HTTP API. Set to your domain in production."
   type        = list(string)
-  default     = ["*"]
+  default     = []
 
   validation {
-    condition     = length(var.api_gateway_cors_origins) > 0
-    error_message = "At least one CORS origin must be specified."
+    condition     = alltrue([for o in var.api_gateway_cors_origins : can(regex("^https://[a-z0-9.-]+(:[0-9]+)?$", o))])
+    error_message = "CORS origins must be exact https origins; wildcards are forbidden."
   }
 }
 

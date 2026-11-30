@@ -1,0 +1,9 @@
+# Do not initialize/migrate in this batch. Never share enterprise/dev state.
+bucket = "REPLACE_WITH_REVIEWED_PROTECTED_STATE_BUCKET"
+key = "portfolios/REPLACE_SESSION_ID/terraform.tfstate"
+region = "eu-west-1"
+encrypt = true
+use_lockfile = true
+
+# REQUIRED approved exact state CMK; migrate existing versions separately.
+kms_key_id = "REPLACE_WITH_EXACT_REVIEWED_STATE_CMK_ARN"

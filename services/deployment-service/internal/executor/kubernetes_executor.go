@@ -323,6 +323,15 @@ func (k *KubernetesExecutor) ExecuteWithClaim(
 			}
 		}
 	}
+	if err := k.validateTenantService(ctx, deployment, false); err != nil {
+		return Result{}, err
+	}
+	if deployment.Strategy.Type == "blue-green" {
+		if err := k.validateTenantService(ctx, deployment, true); err != nil {
+			return Result{}, err
+		}
+	}
+
 	var prepared argoObject
 	if deployment.Strategy.Progressive() {
 		prepared, err = k.prepareArgo(ctx, deployment)
@@ -337,7 +346,7 @@ func (k *KubernetesExecutor) ExecuteWithClaim(
 		manifest = strings.Replace(manifest, "metadata:\n", fmt.Sprintf("metadata:\n  resourceVersion: %q\n  uid: %q\n", prepared.Metadata.ResourceVersion, prepared.Metadata.UID), 1)
 	}
 
-	// Step 1: Apply workload manifest (Deployment and corresponding Service) to cluster
+	// Step 1: Apply workload manifest (Service provisioned separately) to cluster
 	applyArgs := []string{"apply", "-f", "-", "-n", deployment.Namespace}
 	if deployment.Strategy.Progressive() {
 		applyArgs = append(applyArgs, "--server-side", "--field-manager=cloudforge-rollouts")
@@ -420,7 +429,7 @@ func (k *KubernetesExecutor) ExecuteWithClaim(
 	return Result{
 		DeploymentID: deploymentID,
 		Status:       "succeeded",
-		Message:      fmt.Sprintf("Rollout succeeded for %s: pods and service ready", deployment.Image),
+		Message:      fmt.Sprintf("Rollout succeeded for %s: workload rollout ready", deployment.Image),
 		Duration:     time.Since(start),
 	}, nil
 }
@@ -441,10 +450,20 @@ func generateKubernetesManifest(d model.Deployment, name string, deadlineSeconds
 	if deadlineSeconds <= 10 {
 		deadlineSeconds = 11
 	}
-	podSecurity := ""
-	if d.Namespace == "cf-"+d.ProjectID.String() {
-		podSecurity = "      automountServiceAccountToken: false\n"
-	}
+	podSecurity := `      serviceAccountName: cloudforge-tenant
+      automountServiceAccountToken: false
+      os: {name: linux}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+      - name: tmp
+        emptyDir: {medium: Memory, sizeLimit: 64Mi}
+`
 
 	if len(d.Strategy.ReadinessGates) > 0 {
 		podSecurity += "      readinessGates:\n"
@@ -468,6 +487,7 @@ metadata:
     cloudforge.ai/project-id: %s
 spec:
   replicas: 2
+  revisionHistoryLimit: 2
   minReadySeconds: 10
   progressDeadlineSeconds: %d
   strategy:
@@ -493,6 +513,17 @@ spec:
       - name: app
         image: %s
         imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          privileged: false
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+          seccompProfile: {type: RuntimeDefault}
+        volumeMounts:
+        - {name: tmp, mountPath: /tmp}
         ports:
         - name: http
           containerPort: 8080
@@ -501,9 +532,11 @@ spec:
           requests:
             cpu: 100m
             memory: 128Mi
+            ephemeral-storage: 16Mi
           limits:
             cpu: 500m
             memory: 512Mi
+            ephemeral-storage: 128Mi
         startupProbe:
           httpGet:
             path: /health
@@ -527,28 +560,6 @@ spec:
           periodSeconds: 20
           timeoutSeconds: 3
           failureThreshold: 3
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: %s
-  namespace: %s
-  annotations:
-    cloudforge.ai/deployment-id: "%s"
-  labels:
-    app.kubernetes.io/name: %s
-    app.kubernetes.io/instance: %s
-    app.kubernetes.io/managed-by: cloudforge-ai
-    cloudforge.ai/environment: %s
-spec:
-  type: ClusterIP
-  selector:
-    app.kubernetes.io/name: %s
-  ports:
-  - name: http
-    port: 80
-    targetPort: 8080
-    protocol: TCP
 `,
 		// Deployment metadata
 		name, d.Namespace, d.ID, name, name, d.GitCommitSHA, d.Environment, d.ProjectID,
@@ -558,10 +569,6 @@ spec:
 		d.ID, name, name, d.GitCommitSHA, d.Environment, d.ProjectID,
 		// container
 		podSecurity, d.Image,
-		// Service metadata
-		name, d.Namespace, d.ID, name, name, d.Environment,
-		// Service spec selector
-		name,
 	)
 	// Soft spreading preserves single-node development and existing application
 	// scheduling while preferring separate hosts/zones in capable clusters.

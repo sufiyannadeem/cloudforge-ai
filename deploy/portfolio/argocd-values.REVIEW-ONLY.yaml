@@ -1,0 +1,69 @@
+# PARTIAL overlay, NOT an installable chart or authorization. Missing chart/image
+# digests, OIDC issuer/client/group, native valid TLS certificates and Redis TLS.
+# Do not helm install this unbound file. No chart/model/dependency was downloaded.
+global:
+  domain: argocd.nadeemsufiyan.in
+  deploymentStrategy: {type: Recreate} # serialized control-plane maintenance, no hidden surge
+createClusterRoles: false
+crds:
+  install: false # separately reviewed pinned CRDs mandatory, never skipped
+configs:
+  cm:
+    url: https://argocd.nadeemsufiyan.in
+    admin.enabled: "false"
+    users.anonymous.enabled: "false"
+    exec.enabled: "false"
+    oidc.config: null # BLOCKED: exact issuer/audience/group and secret reference
+  params:
+    server.insecure: "false"
+    server.tls.minversion: "1.2"
+    controller.status.processors: "1"
+    controller.operation.processors: "1"
+  rbac:
+    policy.default: role:no-access
+    scopes: '[groups]'
+    policy.csv: |
+      p, role:portfolio-observer, applications, get, cloudforge/*, allow
+      p, role:portfolio-observer, projects, get, cloudforge, allow
+      # BLOCKED: explicit approved SSO group mapping; no default role:admin
+server:
+  replicas: 1
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  ingress: {enabled: false}
+  containerPorts: {server: 30444}
+  # The chart's stock HTTP+HTTPS Service must be removed by the reviewed
+  # post-renderer and replaced with argocd-edge-service.yaml. Never expose its
+  # default HTTP/extra NodePort. No post-renderer is approved or wired yet.
+  extraArgs: [--port=30444, --tlsminversion=1.2, --repo-server-ca-cert-path=/app/config/repo-ca/ca.crt]
+controller:
+  replicas: 1
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {cpu: 500m, memory: 1Gi}
+repoServer:
+  replicas: 1
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {cpu: 500m, memory: 1Gi}
+redis:
+  enabled: true
+  resources:
+    requests: {cpu: 25m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+dex:
+  enabled: false
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+applicationSet:
+  enabled: false
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+notifications:
+  enabled: false
+  resources:
+    requests: {cpu: 25m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}

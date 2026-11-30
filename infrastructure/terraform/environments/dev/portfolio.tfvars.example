@@ -1,0 +1,31 @@
+# REVIEW ONLY. No account eligibility, price freshness or release approval implied.
+deployment_profile             = "portfolio"
+project_name                   = "cf-portfolio"
+environment                    = "dev"
+aws_region                     = "eu-west-1"
+eks_cluster_version            = "1.35"
+eks_node_instance_types        = ["m7i-flex.large"]
+eks_node_min_size              = 3
+eks_node_desired_size          = 3
+eks_node_max_size              = 3
+rds_instance_class             = "db.t4g.small"
+rds_multi_az                   = false
+rds_iam_authentication         = true
+rds_deletion_protection        = true
+rds_skip_final_snapshot        = false
+rds_final_snapshot_identifier  = null # BLOCKED until approved unique recovery identity.
+manage_strict_vpc_cni          = true
+vpc_cni_addon_version          = "" # BLOCKED until exact compatible build reviewed.
+enable_isolated_inference      = false
+private_runtime_endpoints      = true
+runtime_endpoint_services      = ["sts"]
+enable_nat_gateway             = true
+single_nat_gateway             = true
+portfolio_expires_at           = "" # BLOCKED; choose a deadline within 96 hours of first billable resource, not an automatic TTL.
+eks_operator_role_arn          = ""
+eks_operator_security_group_id = ""
+# Require the independently approved existing TLS listener/certificate, state CMK,
+# registry/bootstrap path and authenticated AWS API proxy before any live acceptance.
+# internal_alb_certificate_arn = "REVIEWED_REGIONAL_ACM_CERTIFICATE_ARN"
+internal_alb_server_name = "cloudforge.nadeemsufiyan.in"
+# alb_access_log_bucket = "REVIEWED_SAME_REGION_BUCKET"

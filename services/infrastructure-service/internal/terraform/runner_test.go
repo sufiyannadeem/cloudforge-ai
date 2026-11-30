@@ -282,6 +282,7 @@ func TestApplyStillUsesCreatePlanFile(t *testing.T) {
 	}
 	resource.PlanPath, resource.PlanHash = result.PlanPath, result.PlanHash
 
+	writeSyntheticFreePlanFixture(t, resource.PlanHash, resource.Region)
 	if err := runner.Apply(t.Context(), resource); err != nil {
 		t.Fatal(err)
 	}
@@ -357,6 +358,7 @@ func TestApplyRejectsSuccessfulExitWithoutVerifiedAWSState(t *testing.T) {
 	if err := os.WriteFile(runner.TerraformBin, script, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writeSyntheticFreePlanFixture(t, resource.PlanHash, resource.Region)
 	if err := runner.Apply(t.Context(), resource); err == nil || !strings.Contains(err.Error(), "could not be verified in state") {
 		t.Fatalf("expected unverifiable-state error, got %v", err)
 	}
@@ -388,6 +390,7 @@ func TestRemoteStateFailsClosedForUnboundAndChangedPlans(t *testing.T) {
 		t.Fatal(err)
 	}
 	resource.PlanPath, resource.PlanHash = remote.PlanPath, remote.PlanHash
+	writeSyntheticFreePlanFixture(t, resource.PlanHash, resource.Region)
 	if err := runner.Apply(t.Context(), resource); err != nil {
 		t.Fatalf("bound plan did not execute: %v", err)
 	}
@@ -410,6 +413,7 @@ exit 0`, 1)
 	if err := os.WriteFile(runner.TerraformBin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	writeSyntheticFreePlanFixture(t, resource.PlanHash, resource.Region)
 	id, err := runner.ApplyWithState(t.Context(), resource)
 	if id != "verified-test-bucket" || err == nil || !strings.Contains(err.Error(), "reconciliation required") ||
 		strings.Contains(err.Error(), "private-output") {
@@ -444,6 +448,7 @@ func TestPartialApplyReturnsObservedIDWithoutClaimingSuccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	resource.PlanPath, resource.PlanHash = plan.PlanPath, plan.PlanHash
+	writeSyntheticFreePlanFixture(t, resource.PlanHash, resource.Region)
 	id, err := runner.ApplyWithState(t.Context(), resource)
 	if id != "verified-test-bucket" || !errors.Is(err, errTerraformApplyExecution) {
 		t.Fatalf("partial apply did not retain its evidence: %q, %v", id, err)

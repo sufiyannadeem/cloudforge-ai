@@ -55,9 +55,9 @@ def validate_candidate(policy,manifest):
         repository,digest=image.split('@')
         if repository!=f"ghcr.io/{policy['repository']}/{service}" or digest in stale:
             raise ValueError('Wrong repository or stale historical registry digest')
-    if set(manifest.get('provenance',{}))!=RELEASE['SERVICES']:raise ValueError('Seven scanned-image artifact bindings required')
+    if set(manifest.get('provenance',{}))!=RELEASE['SERVICES']:raise ValueError('Nine scanned-image artifact bindings required')
     for service,meta in manifest['provenance'].items():
-        if set(meta)!={'image_id','archive_sha256','sbom_sha256'}:raise ValueError('Unexpected scanned-image evidence')
+        if set(meta)!={'image_id','archive_sha256','sbom_sha256','scan_sha256','semantic_sha256'}:raise ValueError('Unexpected scanned-image evidence')
         RELEASE['provenance']({'service':service,**meta},policy['repository'],revision,policy['run_id'],policy['run_attempt'])
     return {'structural_freshness':'PASS','cryptographic_verification':'REQUIRED separately; not performed offline',
             'deployment_verdict':'NO-GO until all independent deployment gates pass'}
