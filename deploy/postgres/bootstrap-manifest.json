@@ -1,0 +1,12 @@
+{
+  "portable": [
+    "001_principals.sql",
+    "002_runtime_grants.sql",
+    "003_inference_grants.sql",
+    "004_remediation_review_grants.sql",
+    "005_advisory_feedback_grants.sql"
+  ],
+  "rds_dba_only": [
+    "006_rds_iam.sql"
+  ]
+}

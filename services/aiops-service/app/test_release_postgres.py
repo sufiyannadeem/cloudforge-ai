@@ -7,6 +7,7 @@ The public schema is deleted on cleanup. Never use a shared/production database.
 """
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -18,6 +19,7 @@ from psycopg import sql
 from fastapi import HTTPException
 
 ROOT=Path(__file__).resolve().parents[3]
+BOOTSTRAP=json.loads((ROOT/'deploy/postgres/bootstrap-manifest.json').read_text())
 ROLES=('cf_migrator','cf_project','cf_infrastructure','cf_deployment','cf_aiops',
        'cf_finops_project','cf_finops_audit','cf_drift','cf_inference')
 
@@ -64,7 +66,8 @@ def release_database():
                 for path in sorted((ROOT/'services/aiops-service/migrations').glob('*.sql')):db.execute(path.read_text())
         with connect() as db:
             # All roles already exist; bootstrap creates no roles on this test cluster.
-            for path in sorted((ROOT/'deploy/postgres').glob('*.sql')):db.execute(path.read_text())
+            # Only the reviewed portable list; RDS-only DBA operations are never run on standard PostgreSQL.
+            for name in BOOTSTRAP['portable']:db.execute((ROOT/'deploy/postgres'/name).read_text())
         yield connect
     finally:
         with connect() as db:

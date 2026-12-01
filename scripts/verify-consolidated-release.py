@@ -105,11 +105,11 @@ def postgres():
         report=Path(temp)/'postgres.xml'
         pytest_env=dict(os.environ,PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
         pytest_env.pop('PYTEST_ADDOPTS',None)
-        run([sys.executable,'-m','pytest','app/test_postgres_inference.py','app/test_release_postgres.py','-q','--junitxml='+str(report)],cwd=ROOT/'services/aiops-service',env=pytest_env,timeout=120)
+        run([sys.executable,'-m','pytest','app/test_postgres_inference.py','app/test_release_postgres.py','app/test_rds_bootstrap_postgres.py','-q','--junitxml='+str(report)],cwd=ROOT/'services/aiops-service',env=pytest_env,timeout=120)
         suites=ET.parse(report).getroot()
         cases=list(suites.iter('testsuite'))
-        if sum(int(s.get('tests','0')) for s in cases)!=8 or any(int(s.get('skipped','0')) or int(s.get('failures','0')) or int(s.get('errors','0')) for s in cases):
-            raise ValueError('All eight real database cases must pass without skips or filtering')
+        if sum(int(s.get('tests','0')) for s in cases)!=9 or any(int(s.get('skipped','0')) or int(s.get('failures','0')) or int(s.get('errors','0')) for s in cases):
+            raise ValueError('All nine real database cases must pass without skips or filtering')
     env=dict(os.environ,GOPROXY='off',GOTOOLCHAIN='local')
     output=run([os.getenv('GO','go'),'test','-tags','integration','./internal/repository','-run','TestClaimRemediationApproval','-v','-count=1','-timeout=90s'],cwd=ROOT/'services/deployment-service',env=env,timeout=100)
     if 'SKIP' in output or '--- PASS: TestClaimRemediationApproval' not in output:
