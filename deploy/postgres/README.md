@@ -95,3 +95,10 @@ expiring token into a Secret/DSN. All IAM clients regenerate tokens at physical
 connection time and require direct RDS DNS, verify-full and a reviewed CA.
 Real RDS authentication/rotation with these membership options remains unverified.
 See [security review](../../docs/BATCH_11_6_INFRASTRUCTURE_SECURITY.md).
+
+## Execution lists
+
+`bootstrap-manifest.json` is the reviewed execution list. `portable` scripts run on any
+PostgreSQL 16 (including hosted CI); `rds_dba_only` scripts (`006_rds_iam.sql`) run only
+by the RDS DBA and fail closed when the verified `rds_iam` role is absent. Never glob
+`*.sql`; every new script must be classified in the manifest.
