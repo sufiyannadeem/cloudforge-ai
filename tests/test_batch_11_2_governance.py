@@ -15,7 +15,7 @@ def test_admission_is_mandatory_in_real_postgres_gate(monkeypatch,outcome):
         calls.append((command,kwargs))
         if '-m' in command:
             report=next(str(arg).split('=',1)[1] for arg in command if str(arg).startswith('--junitxml='))
-            Path(report).write_text('<testsuites><testsuite tests="8" skipped="0" errors="0" failures="0"/></testsuites>')
+            Path(report).write_text('<testsuites><testsuite tests="9" skipped="0" errors="0" failures="0"/></testsuites>')
             return ''
         if 'TestClaimRemediationApproval' in command:return '--- PASS: TestClaimRemediationApproval (0.1s)'
         assert kwargs['cwd']==ROOT/'services/project-service'
