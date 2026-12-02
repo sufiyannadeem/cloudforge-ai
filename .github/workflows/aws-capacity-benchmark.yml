@@ -1,0 +1,158 @@
+name: AWS capacity exact-image benchmark
+# Read-only measurement of the exact signed release images. It publishes, signs,
+# deploys and provisions nothing. Deployment remains NO-GO regardless of result.
+# Triggers: manual dispatch, plus a push trigger scoped to this one pre-merge branch and
+# the Batch 15 files so hosted verification can run before the workflow exists on main.
+# Both triggers use the same pinned revision/contract; the push trigger takes no inputs.
+on:
+  push:
+    branches: [feat/batch-15-aws-capacity]
+    paths:
+      - .github/workflows/aws-capacity-benchmark.yml
+      - docs/BATCH_15_AWS_CAPACITY.md
+      - scripts/aws-capacity-benchmark.py
+      - scripts/aws-capacity-validation.py
+      - scripts/batch-12-rag-benchmark.py
+      - tests/test_aws_capacity.py
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact 40-hex Git revision of signed release run 46601095177
+        required: true
+        type: string
+      contract_sha256:
+        description: Independently approved SHA-256 of release-contract.json
+        required: true
+        type: string
+      publication_profile:
+        description: Profile used by the signed release run
+        required: true
+        type: choice
+        default: portfolio
+        options: [portfolio, enterprise]
+permissions:
+  contents: read
+  actions: read
+  packages: read
+concurrency:
+  group: aws-capacity-benchmark
+  cancel-in-progress: false
+env:
+  RELEASE_RUN_ID: '46601095177'
+  RELEASE_RUN_ATTEMPT: '3'
+  RELEASE_REVISION: ad7e76bffe25c8d4d9bb790aac997aad1415420d
+  RELEASE_CONTRACT_SHA256: 568c10ecec6021548c80d8fbf7a162d85f6aa6ded7311a99a9eefa18a53eba81
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Checkout exact release revision (verifier and fixtures)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ad7e76bffe25c8d4d9bb790aac997aad1415420d
+          path: release-src
+          persist-credentials: false
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.4
+      - name: Validate dispatch inputs and signed run metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ inputs.revision || env.RELEASE_REVISION }}
+          CONTRACT_SHA256: ${{ inputs.contract_sha256 || env.RELEASE_CONTRACT_SHA256 }}
+          PROFILE: ${{ inputs.publication_profile || 'portfolio' }}
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]] || { echo 'Exact 40-hex revision required' >&2; exit 2; }
+          [[ "$CONTRACT_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo 'Contract SHA-256 required' >&2; exit 2; }
+          [[ "$REVISION" == "$RELEASE_REVISION" ]] || { echo 'Revision is not the reviewed signed release' >&2; exit 2; }
+          [[ "$CONTRACT_SHA256" == "$RELEASE_CONTRACT_SHA256" ]] || { echo 'Contract SHA-256 is not the reviewed value' >&2; exit 2; }
+          [[ "$(git -C release-src rev-parse HEAD)" == "$REVISION" ]] || { echo 'Release fixtures are not at the signed revision' >&2; exit 2; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RELEASE_RUN_ID/attempts/$RELEASE_RUN_ATTEMPT" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$REVISION" --argjson id "$RELEASE_RUN_ID" --argjson attempt "$RELEASE_RUN_ATTEMPT" '
+            .id == $id and .run_attempt == $attempt and .status == "completed" and .conclusion == "success"
+            and .head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch"
+            and .path == ".github/workflows/release-images.yml"' "$RUNNER_TEMP/run.json" > /dev/null
+      - name: Download signed release contract
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROFILE: ${{ inputs.publication_profile || 'portfolio' }}
+        run: |
+          set -euo pipefail
+          artifact=immutable-release-images
+          if [[ "$PROFILE" == portfolio ]]; then artifact=immutable-portfolio-images; fi
+          gh run download "$RELEASE_RUN_ID" --repo "$GITHUB_REPOSITORY" -n "$artifact" -D "$RUNNER_TEMP/release"
+      - name: Verify contract signature, revision, run, attempt and image provenance
+        env:
+          REVISION: ${{ inputs.revision || env.RELEASE_REVISION }}
+          CONTRACT_SHA256: ${{ inputs.contract_sha256 || env.RELEASE_CONTRACT_SHA256 }}
+          PROFILE: ${{ inputs.publication_profile || 'portfolio' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/aws-capacity-benchmark.py verify-release \
+            --contract "$RUNNER_TEMP/release/artifacts/release-contract.json" \
+            --bundle "$RUNNER_TEMP/release/artifacts/release-contract.sigstore.json" \
+            --contract-sha256 "$CONTRACT_SHA256" --repository "${GITHUB_REPOSITORY,,}" --revision "$REVISION" \
+            --run-id "$RELEASE_RUN_ID" --run-attempt "$RELEASE_RUN_ATTEMPT" --profile "$PROFILE" \
+            --output "$RUNNER_TEMP/manifest.json"
+      - name: Pull by signed digest and verify exact image identity
+        run: python3 scripts/aws-capacity-benchmark.py verify-images --manifest "$RUNNER_TEMP/manifest.json" --output "$RUNNER_TEMP/identities.json"
+      - name: Offline sequential and concurrent RAG matrix (0.8 / 0.4 / 0.25 CPUs) on the exact signed image
+        run: |
+          set -euo pipefail
+          image=$(jq -er '.images["aiops-rag"]' "$RUNNER_TEMP/manifest.json")
+          mkdir -p evidence
+          # Non-root container user: mounts must be world-readable (dirs 755, files 644), and come from the signed revision.
+          mounts="$RUNNER_TEMP/rag-mounts"
+          install -d -m 0755 "$mounts" "$mounts/scripts" "$mounts/fixtures"
+          install -m 0644 release-src/scripts/verify-rag-release.py "$mounts/scripts/verify-rag-release.py"
+          install -m 0644 scripts/batch-12-rag-benchmark.py "$mounts/benchmark.py"
+          cp -R release-src/services/aiops-service/app/fixtures/. "$mounts/fixtures/"
+          chmod -R a+rX,go-w "$mounts"
+          for cpus in 0.8 0.4 0.25; do
+            for phase in sequential concurrent; do
+              docker run --rm --pull never --network none --read-only --user 10001:10001 \
+                --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+                --memory 1g --cpus "$cpus" \
+                -v "$mounts/scripts/verify-rag-release.py:/release/scripts/verify-rag-release.py:ro" \
+                -v "$mounts/fixtures:/release/services/aiops-service/app/fixtures:ro" \
+                -v "$mounts/benchmark.py:/benchmark.py:ro" \
+                -e RAG_MAX_RSS_MIB=1024 -e RAG_MAX_P95_MS=8000 \
+                --entrypoint python "$image" /benchmark.py "$phase" > "evidence/rag-$cpus-$phase.json"
+              jq -e --arg f "$(sha256sum release-src/services/aiops-service/app/fixtures/retrieval-quality.json | cut -d' ' -f1)" \
+                '.errors == [] and .fixture_sha256 == $f' "evidence/rag-$cpus-$phase.json" > /dev/null
+            done
+          done
+      - name: Representative frontend load on the exact signed image (internal network only)
+        run: python3 scripts/aws-capacity-benchmark.py frontend-load --manifest "$RUNNER_TEMP/manifest.json" --output evidence/frontend.json
+      - name: Assemble release-bound evidence
+        env:
+          CONTRACT_SHA256: ${{ inputs.contract_sha256 || env.RELEASE_CONTRACT_SHA256 }}
+        run: |
+          set -euo pipefail
+          python3 scripts/aws-capacity-benchmark.py evidence --manifest "$RUNNER_TEMP/manifest.json" \
+            --identities "$RUNNER_TEMP/identities.json" --rag-dir evidence --frontend evidence/frontend.json \
+            --bundle "$RUNNER_TEMP/release/artifacts/release-contract.sigstore.json" \
+            --contract-sha256 "$CONTRACT_SHA256" --output evidence/benchmark-evidence.json
+          { echo '### AWS capacity benchmark: measurement only, deployment remains NO-GO'; echo '```json'; cat evidence/benchmark-evidence.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate evidence (file hashes, provenance, RAG quality and metrics, frontend) before upload
+        run: python3 scripts/aws-capacity-validation.py --validate-evidence-only --benchmark-evidence evidence/benchmark-evidence.json
+      - name: Retain sanitized failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: aws-capacity-benchmark-diagnostics
+          path: evidence/frontend.json  # redacted log tail only; never validated evidence
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: aws-capacity-benchmark-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
