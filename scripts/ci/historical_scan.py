@@ -51,9 +51,9 @@ def export_tree(repository,revision,destination):
     return len(records)
 
 
-def run_scans(repository,revision,config,scanner,out_dir,repository_name):
+def run_scans(repository,revision,config,scanner,out_dir,repository_name=None):
     if not re.fullmatch('[a-f0-9]{40}',revision):raise ValueError('Exact source SHA required')
-    if not isinstance(repository_name,str) or not re.fullmatch('[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repository_name):raise ValueError('Enrolled GitHub repository name required')
+    if repository_name is not None and (not isinstance(repository_name,str) or not re.fullmatch('[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repository_name)):raise ValueError('Enrolled GitHub repository name required')
     if hashlib.sha256(Path(scanner).read_bytes()).hexdigest()!=SCANNER_SHA256:
         raise ValueError('Untrusted scanner binary')
     version=subprocess.check_output([scanner,'version'],text=True,timeout=10).strip()
@@ -70,8 +70,9 @@ def run_scans(repository,revision,config,scanner,out_dir,repository_name):
         subprocess.run(['git','-c','core.hooksPath=/dev/null','init','--bare','-q',str(mirror)],env=git_env(),check=True,timeout=15,capture_output=True)
         subprocess.run(['git','-C',str(mirror),'-c','core.hooksPath=/dev/null','fetch','--no-tags','--no-write-fetch-head',str(Path(repository).resolve()),revision+':refs/heads/scanned'],env=git_env(),check=True,timeout=60,capture_output=True)
         subprocess.run(['git','-C',str(mirror),'symbolic-ref','HEAD','refs/heads/scanned'],env=git_env(),check=True,timeout=10,capture_output=True)
-        # Trusted identity supplies finding links; no fetch uses this URL.
-        subprocess.run(['git','-C',str(mirror),'remote','add','origin','https://github.com/'+repository_name+'.git'],env=git_env(),check=True,timeout=10,capture_output=True)
+        if repository_name is not None:
+            # Trusted identity supplies finding links; no fetch uses this URL.
+            subprocess.run(['git','-C',str(mirror),'remote','add','origin','https://github.com/'+repository_name+'.git'],env=git_env(),check=True,timeout=10,capture_output=True)
         for name,source,flags in [('history',mirror,['--log-opts='+revision]),('current',tree,['--no-git'])]:
             report=work/(name+'.json')
             args=[scanner,'detect','--source',str(source),'--config',str(config),'--redact','--report-format','json',

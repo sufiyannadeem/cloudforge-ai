@@ -24,12 +24,21 @@ def main():
     repo=os.environ['GITHUB_REPOSITORY'];sha=os.environ['GITHUB_SHA']
     if not re.fullmatch('[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repo) or not re.fullmatch('[a-f0-9]{40}',sha):raise ValueError('Invalid source identity')
     def pages(path,key):
-        raw=subprocess.check_output(['gh','api','--paginate','--slurp',path],text=True,timeout=90)
-        if len(raw)>8*1024*1024:raise ValueError('Main evidence budget')
-        data=json.loads(raw)
-        return [row for page in data for row in page[key]]
-    runs=pages(f'repos/{repo}/actions/runs?event=push&head_sha={sha}&per_page=100','workflow_runs')
-    checks=pages(f'repos/{repo}/commits/{sha}/check-runs?per_page=100','check_runs')
+        items=[];total_bytes=0;sep='&' if '?' in path else '?'
+        for page in range(1,21):
+            raw=subprocess.check_output(['gh','api',f'{path}{sep}per_page=100&page={page}'],text=True,timeout=90)
+            total_bytes+=len(raw.encode('utf-8'))
+            if total_bytes>8*1024*1024:raise ValueError('Main evidence budget')
+            payload=json.loads(raw)
+            batch=payload.get(key)
+            if not isinstance(batch,list):raise ValueError('Unexpected GitHub API payload')
+            items.extend(batch)
+            if len(batch)<100:break
+        else:
+            raise ValueError('Main evidence pagination budget')
+        return items
+    runs=pages(f'repos/{repo}/actions/runs?event=push&head_sha={sha}','workflow_runs')
+    checks=pages(f'repos/{repo}/commits/{sha}/check-runs','check_runs')
     validate(runs,checks,sha)
     print('Exact-main CI, Security and SonarCloud passed; separate publication approval still required.')
 

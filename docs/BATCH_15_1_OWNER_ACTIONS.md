@@ -46,6 +46,11 @@ gh api --method PUT repos/sufiyannadeem/cloudforge-ai/rulesets/24049172 --input 
 
 Validate the applied ruleset immediately after `PUT` and preserve all existing checks and zero-bypass protections.
 
+### First-merge bootstrap boundary
+- Because `.github/workflows/pr-gitleaks-verifier.yml` uses `pull_request_target`, PR #73's pre-merge trusted verifier executes **`origin/main` (`ad7e76b`) base-branch tooling**, not PR #73's updated `pr-gitleaks-verifier.yml` or `evaluate-gitleaks-gate.py`.
+- Consequently, the new trusted skip-directive guard in `pr-gitleaks-verifier.yml`, `require-main-security.py`, and ruleset `24049172`'s new required contexts are **not active/enforced on PRs until PR #73 merges to `main`** and the owner applies `batch-15-1-main-checks.PROPOSED.json`.
+- Pre-merge, `ci.yml` and `security.yml` (`pull_request`) execute PR #73's updated `evaluate-gitleaks-gate.py` (with inert exact-tree/bare-mirror scanning and zero current-tree secret enforcement), and PR #73's signed closure remains compatible with `origin/main` via `history_gitleaks_records` (`history_records_digest`).
+
 ## Zero-cost GitHub Free solo custody enrollment (optional future durable activation)
 
 Durable activation (`deploy/security/historical-dispositions.enrollment.json`) remains disabled (`activation_enabled: false`) and is **not** required to merge PR #73 under the existing exact-SHA/24-hour contract. If the solo owner later chooses to enroll durable 30-day historical scan-only authority at **$0 cost** on GitHub Free without fabricating independent custody:

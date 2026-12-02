@@ -404,3 +404,37 @@ def test_workflows_pin_gitleaks_8_24_3_and_git_env_isolated(monkeypatch):
     assert env_dict['GIT_CONFIG_NOSYSTEM']=='1'
     assert env_dict['GIT_CONFIG_GLOBAL']==os.devnull
 
+
+def test_exact_sha_path_uses_hardened_scan_and_rejects_current_findings(env,tmp_path,monkeypatch):
+    import string
+    durable=runpy.run_path(str(ROOT/'scripts/durable-release.py'))
+    priv,pub_pem=env.keys['owner'];pub_path=tmp_path/'owner.pub.pem';pub_path.write_text(pub_pem)
+    pinned_sha=H['sha'](pub_pem.strip().encode())
+    repo=tmp_path/'repo';repo.mkdir();subprocess.run(['git','init','-q',repo],check=True)
+    canary=string.ascii_letters+string.digits
+    (repo/'secret.txt').write_text('api_key = "'+canary+'" # gitleaks:allow\n')
+    (repo/'.gitattributes').write_text('secret.txt export-ignore\n')
+    (repo/'.gitleaksignore').write_text('secret.txt:generic-api-key:1\n')
+    subprocess.run(['git','-C',repo,'add','.'],check=True)
+    subprocess.run(['git','-C',repo,'-c','user.name=Synthetic','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','-qm','synthetic secret'],check=True)
+    revision=subprocess.check_output(['git','-C',repo,'rev-parse','HEAD'],text=True).strip()
+    monkeypatch.setenv('GITHUB_REPOSITORY','test/source')
+    # Even when durable enrollment is disabled, history_report=None uses hardened inert scan and denies current-tree secrets.
+    with pytest.raises(ValueError,match='Current-tree secret findings'):
+        G['evaluate_gate'](out_dir=tmp_path/'out1',expected_source=revision,scan_source=repo,pr_mode=True,now=NOW)
+
+    # Also test passing explicit history_report + non-empty current_report denies even with a valid PR closure.
+    hist_path=tmp_path/'history.json';hist_path.write_bytes(json.dumps(env.history).encode())
+    cur_path=tmp_path/'current.json';cur_path.write_bytes(json.dumps([env.history[0]]).encode())
+    cond={'project':'cloudforge-local','namespace':'cf-cloudforge-local','synthetic_data':True,'customer_credentials':False,'external_ai':False,'protected_reserve_usd':'50.00','not_before':900,'expires_at':900+86400}
+    pol={'mode':'solo-portfolio-pr-credential-closure','activation_enabled':True,'pr_number':73,'base_ref':'main','source_sha':revision,'owner_id':192711715,'issuer':'github','subject':'sufiyannadeem','owner_key_sha256':pinned_sha,'scope_sha256':'a'*64,'conditions':cond}
+    ev={k:{'path':f'{k}.json','sha256':'b'*64} for k in ('rotation','revocation','session_invalidation','all_consumer_inventory','legacy_rejection','replacement_positive')}
+    stmt={'purpose':'solo-portfolio-pr-credential-closure','authority_kind':'owner-attestation','pr_number':73,'base_ref':'main','source_sha':revision,'independent_review':False,'owner_id':192711715,'issuer':'github','subject':'sufiyannadeem','scope_sha256':'a'*64,'restrictions_sha256':H['sha'](durable['canonical'](cond)),'catalog_sha256':H['sha'](env.catalog),'raw_report_sha256':{'history_gitleaks':H['sha'](hist_path.read_bytes()),'history_gitleaks_records':G['history_records_digest'](env.history)},'finding_ids':['GL-1','GL-2','GL-3','GL-4'],'reuse':'UNKNOWN','issued_at':950,'expires_at':1050,'evidence':ev}
+    sig=priv.sign(durable['canonical'](stmt),padding.PKCS1v15(),hashes.SHA256()).hex()
+    closures=tmp_path/'closures.json';closures.write_text(json.dumps({'schema_version':1,'entries':{revision:{'policy':pol,'envelope':{'statement':stmt,'signature':sig}}}}))
+    with pytest.raises(ValueError,match='Current-tree secret findings'):
+        G['evaluate_gate'](out_dir=tmp_path/'out2',pr_closures_path=str(closures),solo_pubkey_path=str(pub_path),history_report=hist_path,current_report=cur_path,now=NOW,expected_source=revision,pr_mode=True,expected_pr_number=73,expected_base_ref='main',pinned_owner_key_sha256=pinned_sha)
+    # Clean current_report preserves canonical GL-1..GL-6 signature verification.
+    cur_path.write_text('[]')
+    rc,res=G['evaluate_gate'](out_dir=tmp_path/'out3',pr_closures_path=str(closures),solo_pubkey_path=str(pub_path),history_report=hist_path,current_report=cur_path,now=NOW,expected_source=revision,pr_mode=True,expected_pr_number=73,expected_base_ref='main',pinned_owner_key_sha256=pinned_sha)
+    assert rc==0 and res['authority_kind']=='owner-attestation-pr' and res['independent_review'] is False

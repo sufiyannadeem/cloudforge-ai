@@ -277,6 +277,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
       packages: write
       id-token: write
     steps:
