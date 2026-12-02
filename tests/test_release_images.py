@@ -103,7 +103,7 @@ def test_workflow_scan_publish_approval_and_exact_image_handoff():
     assert triggers['workflow_dispatch']['inputs']['publish']['default'] is False
     assert set(data['jobs'])=={'build-scan','publish'}
     assert build.get('permissions',data['permissions'])=={'contents':'read','actions':'read'}
-    assert publish['permissions']=={'contents':'read','actions':'read','packages':'write','id-token':'write'}
+    assert publish['permissions']=={'contents':'read','actions':'read','checks':'read','packages':'write','id-token':'write'}
     installer=next(step for step in publish['steps'] if 'cosign-installer@' in step.get('uses',''))
     assert installer['uses']=='sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532'
     assert installer['with']['cosign-release']=='v3.1.4'
@@ -345,7 +345,7 @@ def test_actions_are_pinned_and_privileges_remain_limited_to_release_publish():
             assert not job.get('continue-on-error',False)
             permissions=job.get('permissions',workflow['permissions'])
             if filename=='release-images.yml' and name=='publish':
-                assert permissions=={'contents':'read','actions':'read','packages':'write','id-token':'write'}
+                assert permissions=={'contents':'read','actions':'read','checks':'read','packages':'write','id-token':'write'}
             elif filename=='release-images.yml' and name=='build-scan':
                 assert permissions=={'contents':'read','actions':'read'}
             elif filename=='release-images.yml' and name=='valkey-core':

@@ -43,6 +43,9 @@ MAIN_CLOSURE_ENV_VARS = (
     "GITLEAKS_SOLO_CLOSURE_JSON",
 )
 ALLOWED_PR_BASE_REFS = {"main", "develop"}
+DURABLE_ENROLLMENT = ROOT / "deploy/security/historical-dispositions.enrollment.json"
+HISTORICAL = runpy.run_path(str(ROOT / "scripts/ci/historical_dispositions.py"))
+HISTORICAL_SCAN = runpy.run_path(str(ROOT / "scripts/ci/historical_scan.py"))
 
 
 def find_gitleaks() -> str:
@@ -74,7 +77,9 @@ def run_gitleaks(report_path: Path, source_dir: Path | None = None) -> int:
         if proc.returncode not in (0, 1):
             raise RuntimeError(f"Gitleaks failed unexpectedly (exit {proc.returncode})")
         scanned = Path(directory) / "report.json"
-        raw = read_review_bytes(scanned) if scanned.exists() else b"[]\n"
+        if not scanned.is_file():
+            raise RuntimeError('Gitleaks did not produce a report; scan cannot be declared clean')
+        raw = read_review_bytes(scanned)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     fd = WORKSPACE["open_review_descriptor"](report_path, os.O_WRONLY | os.O_EXCL | os.O_CREAT)
     with os.fdopen(fd, "wb") as output:
@@ -287,6 +292,7 @@ def evaluate_gate(
     pr_closures_path: str | None = None,
     solo_pubkey_path: str | None = None,
     history_report: Path | None = None,
+    current_report: Path | None = None,
     now: int | None = None,
     expected_source: str | None = None,
     pr_mode: bool | None = None,
@@ -310,14 +316,74 @@ def evaluate_gate(
     reviewer = runpy.run_path(str(REVIEW_SCRIPT))
     strict_json = reviewer["strict_json"]
 
-    hist_path = history_report or (out_dir / "gitleaks-history.redacted.json")
-    if history_report is None:
-        hist_rc = run_gitleaks(hist_path, source_dir=scan_source)
-    else:
-        hist_rc = 1 if strict_json(read_review_bytes(hist_path)) else 0
+    config = HISTORICAL["strict_json"](read_review_bytes(DURABLE_ENROLLMENT))
+    enrolled = HISTORICAL["enrollment"](config, int(time.time()) if now is None else now)
+    if enrolled is not None:
+        # A selected durable authority never falls back to old short-lived inputs.
+        # Trusted PR tooling loads this file from the base, never the PR tree.
+        clock = time.time if now is None else lambda: now
+        api = HISTORICAL["GitHubAPI"](os.environ.get("GH_TOKEN"))
+        checkpoint = HISTORICAL["GitHubCheckpoint"](enrolled, api)
+        verifier = HISTORICAL["Evaluator"](enrolled, checkpoint, clock=clock)
+        session = verifier.begin()
+        source = scan_source or ROOT
+        proof_raw = os.environ.get("GITLEAKS_HISTORICAL_PROMOTION_JSON", "").strip()
+        proof = HISTORICAL["strict_json"](proof_raw.encode()) if proof_raw else None
+        HISTORICAL["verify_promotion"](enrolled, source, expected_source, proof, int(clock()))
+        repository = os.environ.get("GITHUB_REPOSITORY", "")
+        if not expected_source or history_report is not None or current_report is not None:
+            raise ValueError("Durable mode requires a real exact-source scan; report overrides denied")
+        reports = HISTORICAL_SCAN["run_scans"](source, expected_source, ROOT / ".gitleaks.toml", find_gitleaks(), checked_path(out_dir), repository)
+        history = HISTORICAL["strict_report"](read_review_bytes(reports["history"]))
+        current = HISTORICAL["strict_report"](read_review_bytes(reports["current"]))
+        decision = verifier.finish(session, catalog=read_review_bytes(catalog), scanner_config=read_review_bytes(ROOT / ".gitleaks.toml"),
+            history=history, current=current, source_sha=expected_source, repository=repository, git_source=source)
+        # Audit metadata is NOT a signed approval or a replayable scan substitute.
+        WORKSPACE["write_review_text"](Path(out_dir) / "durable-decision.json", json.dumps({**decision,
+            "purpose": "historical-scan-audit-only", "run_id": os.environ.get("GITHUB_RUN_ID"),
+            "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}, sort_keys=True) + "\n")
+        review = reviewer["evaluate"]([reports["history"]], catalog, now=now)
+        for item in review["findings"]:
+            if item["id"] in decision["closed_ids"] and item["status"] == "DENIED":
+                item["status"] = "OWNER_ATTESTED_HISTORICAL_SCAN_ONLY"
+        missing = [fid for fid in review["missing_findings"] if fid not in SNAPSHOT_ONLY_IDS]
+        passed = not missing and all(item["status"] != "DENIED" for item in review["findings"])
+        return (0 if passed else 1), {**decision, "review_complete": passed, "findings": review["findings"], "missing_findings": missing}
 
-    hist_bytes = read_review_bytes(hist_path)
-    hist_findings = strict_json(hist_bytes)
+    if history_report is None:
+        source = scan_source or ROOT
+        in_actions = os.getenv("GITHUB_ACTIONS") == "true"
+        revision = expected_source
+        if revision is None:
+            if in_actions:
+                raise ValueError("Exact checked source SHA required in GitHub Actions")
+            revision = subprocess.check_output(
+                ["git", "-C", str(source), "rev-parse", "HEAD"],
+                env=HISTORICAL["_git_env"](), text=True, timeout=15,
+            ).strip()
+        repository = os.environ.get("GITHUB_REPOSITORY", "").strip() or None
+        if in_actions and not repository:
+            raise ValueError("Enrolled GitHub repository name required")
+        reports = HISTORICAL_SCAN["run_scans"](
+            source, revision, ROOT / ".gitleaks.toml", find_gitleaks(), checked_path(out_dir), repository
+        )
+        hist_path = reports["history"]
+        hist_bytes = read_review_bytes(hist_path)
+        hist_findings = HISTORICAL["strict_report"](hist_bytes)
+        hist_rc = 1 if hist_findings else 0
+        current_findings = HISTORICAL["strict_report"](read_review_bytes(reports["current"]))
+        if current_findings:
+            raise ValueError("Current-tree secret findings detected; historical closure never exempts current files")
+    else:
+        hist_path = history_report
+        hist_bytes = read_review_bytes(hist_path)
+        hist_findings = HISTORICAL["strict_report"](hist_bytes)
+        hist_rc = 1 if hist_findings else 0
+        if current_report is not None:
+            current_findings = HISTORICAL["strict_report"](read_review_bytes(current_report))
+            if current_findings:
+                raise ValueError("Current-tree secret findings detected; historical closure never exempts current files")
+
     if hist_rc == 0 and hist_findings == []:
         return 0, {
             "raw_history_exit": hist_rc,

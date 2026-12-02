@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "activation_enabled": false,
+  "repository": {
+    "id": 1376234949,
+    "full_name": "sufiyannadeem/cloudforge-ai",
+    "owner_id": 192711715
+  },
+  "custody": null,
+  "keys": null,
+  "scope_sha256": null,
+  "evidence_sha256": null,
+  "restrictions_sha256": null,
+  "activation": null
+}

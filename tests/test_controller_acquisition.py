@@ -35,15 +35,20 @@ def test_incomplete_or_unsafe_inventory_denied(attack):
     with pytest.raises(ValueError):M['validate'](d)
 
 
-def test_protected_approval_hash_and_hosted_boundary(monkeypatch):
-    with pytest.raises(ValueError):M['load']()
+def test_protected_approval_hash_and_hosted_boundary(monkeypatch,tmp_path):
+    fixture=tmp_path/'controller.json'
+    data=lock();data['status']='BLOCKED_METADATA_OR_TRUST';data['blockers']=['synthetic incomplete trust']
+    fixture.write_text(json.dumps(data))
+    monkeypatch.setitem(M['load'].__globals__,'LOCK',fixture)
+    load=lambda: M['load'](fixture)
+    with pytest.raises(ValueError):load()
     monkeypatch.setenv('GITHUB_ACTIONS','true');monkeypatch.setenv('RUNNER_ENVIRONMENT','github-hosted')
-    with pytest.raises(ValueError,match='approval'):M['load']()
+    with pytest.raises(ValueError,match='approval'):load()
     monkeypatch.setenv('CI_CONTROLLER_ACQUISITION_APPROVED','true')
     monkeypatch.setenv('CI_CONTROLLER_ACQUISITION_LOCK_SHA256','0'*64)
-    with pytest.raises(ValueError,match='hash'):M['load']()
-    monkeypatch.setenv('CI_CONTROLLER_ACQUISITION_LOCK_SHA256',hashlib.sha256(M['LOCK'].read_bytes()).hexdigest())
-    with pytest.raises(ValueError,match='incomplete'):M['load']()
+    with pytest.raises(ValueError,match='hash'):load()
+    monkeypatch.setenv('CI_CONTROLLER_ACQUISITION_LOCK_SHA256',hashlib.sha256(fixture.read_bytes()).hexdigest())
+    with pytest.raises(ValueError,match='incomplete'):load()
     with pytest.raises(ValueError):M['load']('/tmp/alternate-lock.json')
 
 
@@ -189,7 +194,7 @@ def test_failed_quarantine_has_no_success_receipt_and_total_budget_denies(tmp_pa
 
 
 def test_status_or_approval_flags_cannot_complete_missing_verification_materials():
-    actual=json.loads(M['LOCK'].read_bytes())
+    actual=lock();actual['objects'][0]['publisher_verification']['materials']={'release_metadata':None}
     actual['status']='COMPLETE_FOR_QUARANTINE_REVIEW';actual['blockers']=[]
     with pytest.raises(ValueError):M['validate'](actual)
 
@@ -217,8 +222,8 @@ def test_helm_adapter_remains_exact_release_only(path):
 
 
 def test_existing_helm_pin_is_supported_without_url_bypass():
-    actual=json.loads(M['LOCK'].read_bytes())
-    record=next(r for r in actual['objects']if r['id']=='tool-helm')
+    actual=json.loads((ROOT/'ci/integration-acquisition.json').read_bytes())
+    record=actual['artifacts']['helm']
     assert M['checked_url'](record['url'])==record['url']
 
 

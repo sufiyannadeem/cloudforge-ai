@@ -21,7 +21,7 @@ def fixture(tmp_path,monkeypatch):
         protected_reserve_usd='50.00',not_before=900,expires_at=1100,allowed_image_digests=['sha256:'+'b'*64],teardown_scope_sha256='c'*64)
     policy=dict(id='synthetic-solo-policy',mode='solo-portfolio-credential-closure',activation_enabled=False,owner_id=1,
         issuer='synthetic-owner-idp',subject='synthetic-owner',owner_key_sha256=sha(key.read_bytes()),source_sha=intent['source'],
-        scope_sha256=intent['scope_sha256'],catalog_sha256=sha(F['CATALOG'].read_bytes()),expected_consumers=['frontend','api'],account_inventory_sha256='f'*64,conditions=conditions)
+        scope_sha256=intent['scope_sha256'],catalog_sha256=sha(enterprise.catalog.read_bytes()),expected_consumers=['frontend','api'],account_inventory_sha256='f'*64,conditions=conditions)
     kinds=M['KINDS'];paths={k:tmp_path/(k+'.json')for k in kinds}
     evidence={k:{'path':p.name,'sha256':sha(p.read_bytes())}for k,p in paths.items()}
     statement=dict(purpose='solo-portfolio-credential-closure',authority_kind='owner-attestation',independent_review=False,owner_id=1,
@@ -39,7 +39,7 @@ def fixture(tmp_path,monkeypatch):
         teardown_scope_sha256='c'*64,checked_at=1000)
     enrolled=dict(owner_id=1,issuer=policy['issuer'],subject=policy['subject'],public_key_sha256=policy['owner_key_sha256'],
         role='portfolio-owner',purpose='solo-portfolio-demo',source=intent['source'],scope_sha256=intent['scope_sha256'],restrictions_sha256=statement['restrictions_sha256'])
-    review=M['SoloCredentialClosureReview'](policy,tmp_path,key,F['CATALOG'],lambda:rev,lambda:head,lambda paths,p:proof,lambda e,p:enrolled)
+    review=M['SoloCredentialClosureReview'](policy,tmp_path,key,enterprise.catalog,lambda:rev,lambda:head,lambda paths,p:proof,lambda e,p:enrolled)
     return review,envelope,reports,enterprise.source_evidence,proof,head,rev,sign
 
 def test_owner_review_is_explicitly_not_independent_or_active(tmp_path,monkeypatch):

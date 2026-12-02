@@ -10,8 +10,6 @@ on:
     branches:
       - main
       - develop
-      - "feature/**"
-      - "feat/**"
 
   workflow_dispatch:
 
@@ -29,7 +27,6 @@ jobs:
   secret-scan:
     name: Secret Scan
     runs-on: ubuntu-latest
-    if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]'))"
 
     steps:
       - name: Checkout repository
@@ -59,9 +56,25 @@ jobs:
           python -m venv "$RUNNER_TEMP/ci-security-venv"
           "$RUNNER_TEMP/ci-security-venv/bin/python" -m pip install --only-binary=:all: --require-hashes -r tests/requirements-ci.lock -r tests/requirements-security-ci.lock
 
+      - name: Install checksum-pinned Gitleaks for disposition verification
+        run: |
+          set -euo pipefail
+          asset=gitleaks_8.24.3_linux_x64.tar.gz
+          work="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXX")"
+          curl --fail --silent --show-error --location --proto '=https' --max-time 60 \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/$asset" \
+            --output "$work/$asset"
+          printf '%s  %s\n' '9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c' "$work/$asset" | sha256sum --check
+          tar -xOzf "$work/$asset" gitleaks > "$work/gitleaks"
+          chmod 0755 "$work/gitleaks"
+          test "$("$work/gitleaks" version)" = '8.24.3'
+          printf '%s\n' "$work" >> "$GITHUB_PATH"
+
       - name: Verify exact Gitleaks findings and closure evidence (main/non-PR)
         if: github.event_name != 'pull_request'
         env:
+          GH_TOKEN: ${{ github.token }}
+          GITLEAKS_HISTORICAL_PROMOTION_JSON: ${{ vars.GITLEAKS_HISTORICAL_PROMOTION_JSON }}
           GITLEAKS_CLOSURE_JSON: ${{ secrets.GITLEAKS_CLOSURE_JSON }}
           GITLEAKS_TRUST_JSON: ${{ vars.GITLEAKS_TRUST_JSON }}
           GITLEAKS_SOLO_POLICY_JSON: ${{ vars.GITLEAKS_SOLO_POLICY_JSON }}
@@ -74,6 +87,8 @@ jobs:
       - name: Verify exact Gitleaks findings and PR closure evidence
         if: github.event_name == 'pull_request'
         env:
+          GH_TOKEN: ${{ github.token }}
+          GITLEAKS_HISTORICAL_PROMOTION_JSON: ${{ vars.GITLEAKS_HISTORICAL_PROMOTION_JSON }}
           GITLEAKS_PR_SOLO_CLOSURES_JSON: ${{ vars.GITLEAKS_PR_SOLO_CLOSURES_JSON }}
           GITLEAKS_SOLO_PUBLIC_KEY_PEM: ${{ vars.GITLEAKS_SOLO_PUBLIC_KEY_PEM }}
           GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -95,7 +110,6 @@ jobs:
   trivy-filesystem:
     name: Trivy Filesystem Security Scan
     runs-on: ubuntu-latest
-    if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]'))"
 
     steps:
       - name: Checkout repository
@@ -131,7 +145,6 @@ jobs:
   trivy-config:
     name: Trivy IaC and Configuration Scan
     runs-on: ubuntu-latest
-    if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]'))"
 
     steps:
       - name: Checkout repository
@@ -165,7 +178,6 @@ jobs:
   image-security:
     name: Build and Scan Images
     runs-on: ubuntu-latest
-    if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]'))"
 
     strategy:
       fail-fast: false
@@ -269,7 +281,6 @@ jobs:
   sbom:
     name: Generate Repository SBOM
     runs-on: ubuntu-latest
-    if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, '[ci skip]'))"
 
     steps:
       - name: Checkout repository
@@ -311,7 +322,6 @@ jobs:
       - name: Security gate evaluation
         env:
           EVENT_NAME: ${{ github.event_name }}
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
           RESULTS: ${{ toJson(needs) }}
         run: |
           set -euo pipefail
@@ -323,13 +333,7 @@ jobs:
           import json, os, sys
 
           event_name = os.environ.get('EVENT_NAME', '')
-          commit_msg = os.environ.get('COMMIT_MSG', '')
           results = json.loads(os.environ.get('RESULTS', '{}'))
-
-          is_intentional_skip = False
-          if event_name == 'push':
-              if '[skip ci]' in commit_msg or '[ci skip]' in commit_msg:
-                  is_intentional_skip = True
 
           required_jobs = [
               'secret-scan',
@@ -340,7 +344,6 @@ jobs:
           ]
 
           failed = []
-          unexpected_skipped = []
           passed = []
 
           for job in required_jobs:
@@ -348,29 +351,15 @@ jobs:
               print(f'  - {job}: {status}')
               if status == 'success':
                   passed.append(job)
-              elif status in ('failure', 'cancelled'):
-                  failed.append((job, status))
-              elif status == 'skipped':
-                  if not is_intentional_skip:
-                      unexpected_skipped.append(job)
               else:
+                  # failure, cancelled, skipped or missing: every mandatory job must succeed.
                   failed.append((job, status))
 
           if failed:
-              print('\n[ERROR] Security checks failed or were cancelled:')
+              print('\n[ERROR] Security checks did not succeed (failed, cancelled, skipped or missing):')
               for job, status in failed:
                   print(f'  ❌ {job} (status: {status})')
               sys.exit(1)
-
-          if unexpected_skipped:
-              print('\n[ERROR] Security checks were unexpectedly skipped:')
-              for job in unexpected_skipped:
-                  print(f'  ⚠️ {job}')
-              sys.exit(1)
-
-          if is_intentional_skip and len(passed) == 0:
-              print('\n[NOTICE] Security scan was intentionally skipped via commit message directive ([skip ci] / [ci skip]).')
-              sys.exit(0)
 
           if len(passed) == len(required_jobs):
               print('\n==========================================')

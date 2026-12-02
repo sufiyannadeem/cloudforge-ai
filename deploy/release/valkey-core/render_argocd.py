@@ -87,6 +87,8 @@ def deployment_manifest(upstream_dir, contract, bundle, expected_sha, revision):
     release=runpy.run_path(str(D.parents[2]/'scripts/release-images.py'))
     manifest=release['verify_contract'](contract,bundle,expected_sha,repository,revision)
     release['verify_manifest'](manifest,repository,revision,manifest['run_id'],manifest['run_attempt'])
+    if set(manifest.get('controller_images', {})) != {'argocd','valkey-core'}:
+        raise ValueError('Authenticated controller release required; application-only release cannot authorize Argo controllers')
     crds, rest, _ = render(upstream_dir)
     if crds != (OUT/'crds.yaml').read_text() or rest != (OUT/'manifests.yaml').read_text() or review(rest):
         raise ValueError('Reviewed Argo CD manifest render has drifted')

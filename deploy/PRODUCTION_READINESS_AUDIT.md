@@ -41,7 +41,7 @@ reviewed architecture. Prior tests are distinguished from fresh checks below.
 | AIOps–FinOps integration | PARTIAL | `frontend/src/app/api/incidents/[id]/cost-evidence/route.ts` joins authenticated incident IDs to backend-scoped verified resource costs; absent identifiers return unavailable. This is evidence display, not proof of incident causation or automatic AI cost correlation. |
 | Terraform Drift Detection | PARTIAL | Infrastructure `internal/terraform/drift.go:ScanDrift/classifyDrift` uses a refreshed, non-applied observation plan, separates provider_drift from desired_change, and emits sanitized risks. `internal/handler/drift.go` and repository `drift.go` persist project-scoped history. Fresh parser/runner tests pass; scheduled scans and drift-specific alert delivery are MISSING; live AWS drift acceptance is BLOCKED. Remediation requires a fresh approved plan. |
 | PostgreSQL restore / local chaos | VERIFIED for disposable fixtures | [Recovery evidence](RECOVERY_EVIDENCE.md): PostgreSQL 16.16, 23 migrations, 22-table logical/PITR fingerprints including AIOps, real kernel OOM and authenticated Alertmanager delivery; measured restore 3.680s/PITR 2.576s. Evidence is inherited unchanged from `1eda657`, not rerun. Production RTO/RPO, offsite encryption, role/grant restore, scale and cutover are not established. |
-| CI security / supply chain | PARTIAL; local blockers repaired | `.github/workflows/ci.yml`, `security.yml`, `tests/test_ci_pipeline_hardening.py`: pinned actions, SBOM and failure gates exist. Go image contexts, feat pushes, Trivy parity, unfixed vulnerability handling and Node 22 are corrected below. Hosted scans/builds, signed registry images/provenance and release promotion remain unverified; builds currently use push:false/provenance:false. |
+| CI security / supply chain | PARTIAL; local blockers repaired | `.github/workflows/ci.yml`, `security.yml`, `tests/test_ci_pipeline_hardening.py`: pinned actions, SBOM and failure gates exist. Go image contexts, push/PR trigger architecture (full CI and security run on `main`/`develop` pushes and on PRs to them; feature-branch pushes are verified only through their PR), Trivy parity, unfixed vulnerability handling and Node 22 are corrected below. Hosted scans/builds, signed registry images/provenance and release promotion remain unverified; builds currently use push:false/provenance:false. |
 | IAM, secrets and state backend | BLOCKED for production | `infrastructure/terraform/bootstrap/{iam,provisioner,secret_sync,s3}.tf` defines service-account trust, approved/tagged resource policies, scoped secret/KMS reads and versioned/encrypted private S3. Generator `backendFile` enables native lockfiles. Actual principals, trust, IAM conditions/quotas, KMS, state locking and rotation were not contacted. Read-only inventory wildcard permissions require target-policy review. |
 | GitOps reconciliation | MISSING | Existing workflows build/test/scan; `deploy/kubernetes` contains rendered workload/controller prerequisites, not an Argo CD Application/Flux reconciliation implementation. Argo Rollouts is not GitOps CD. No drift reconciliation or automatically verified release rollback pipeline is established. |
 | Central security/audit operations | PARTIAL | Account admin, infrastructure reviews, deployment attempts/promotions, AIOps events, drift and FinOps captures persist in separate tables. No consolidated tamper-resistant/offsite audit stream/search/retention enforcement was found. Existing per-capability history must not be presented as centralized audit coverage. |
@@ -86,7 +86,32 @@ reviewed architecture. Prior tests are distinguished from fresh checks below.
 - Security image builds lacked the `service_identity` named context required by
   all three Go Dockerfiles. Matrix inputs now supply the local source, rather than
   letting Docker resolve an unrelated external image.
-- Security push filters now cover `feat/**`, matching the main CI workflow.
+- Full CI and security workflows run on pushes to `main`/`develop` and on pull requests
+  targeting them (`security.yml` also keeps `workflow_dispatch`). Feature-branch pushes no
+  longer start them, so a feature commit publishes the required `All CI Checks Passed`
+  and `Security Gate` checks once, through its PR, rather than as duplicate push/PR runs.
+- The workflow-level `[skip ci]`/`[ci skip]` bypass is removed from both workflows: no job has a
+  skip condition, and the `All CI Checks Passed` and `Security Gate` aggregates fail on any
+  mandatory job that is skipped, failed, cancelled or missing. Intentional-skip success paths no
+  longer exist, on pushes, pull requests or `workflow_dispatch`.
+- **Residual risk (not resolved):** GitHub itself suppresses `push`/`pull_request` workflow runs
+  when the head commit message carries a skip directive (documented platform behaviour for
+  `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]` and a `skip-checks: true`
+  trailer; not exercised from this repository). Repository YAML cannot prevent this, because a
+  suppressed run never starts and so cannot evaluate or fail. Consequences:
+  - A pull request whose head commit carries a directive gets no required checks, so merge stays
+    blocked (fail-closed), but it will not self-heal until a new head commit is pushed.
+  - A post-merge run on `main` is silently suppressed when the merge commit message includes a
+    directive. Repository merge settings currently take the squash message from the commit
+    messages and the PR title, so a directive in either reaches the merge commit.
+  - `develop` has no ruleset, so a direct push there with a directive skips verification entirely.
+  Recommended mitigations (none applied here; ruleset and merge-setting changes need owner
+  approval): add a ruleset with required `All CI Checks Passed`/`Security Gate` checks and
+  required pull requests for `develop` as for `main`; restrict squash/merge commit messages to the
+  PR title and block directives in titles and commits (a commit-message-pattern ruleset rule where
+  the plan supports it, otherwise a PR-title lint); and add a scheduled and `workflow_dispatch`
+  full verification of `main`, which commit messages cannot suppress, so a skipped post-merge run
+  is detected within a day. Until these are enforced this risk remains open.
 - Every security Trivy invocation now uses the existing reviewed v0.76.2 binary;
   repository scans reuse only the existing exact-path KSV-0048/KSV-0056 deployment
   Role exceptions. No global suppression was added.

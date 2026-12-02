@@ -53,8 +53,8 @@ def test_ci_commit_loop_protection():
     # Checkouts must have persist-credentials: false
     assert "persist-credentials: false" in content
 
-    # Automated commit message skip condition present
-    assert "[skip ci]" in content and "[ci skip]" in content
+    # No workflow-level skip directive: mandatory jobs must run on every triggered event.
+    assert "[skip ci]" not in content and "[ci skip]" not in content and "head_commit.message" not in content
 
 
 def test_security_workflow_matrix_coverage():
@@ -144,18 +144,25 @@ def test_trivy_ignore_justification_documentation():
     assert has_justification, ".trivyignore must contain documented justifications"
 
 
-def test_gitleaks_secret_scan():
-    """Verify that Gitleaks detects zero secrets in the repository."""
-    gitleaks_toml = REPO_ROOT / ".gitleaks.toml"
-    assert gitleaks_toml.exists(), ".gitleaks.toml must exist"
+def test_gitleaks_secret_scan(tmp_path):
+    """Current tracked/unignored source must be clean; historical findings use the signed gate.
 
-    res = subprocess.run(
-        ["gitleaks", "detect", "--config=.gitleaks.toml", "--no-banner"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-    )
-    assert res.returncode == 0, f"Gitleaks detected secret leak:\n{res.stdout}\n{res.stderr}"
+    Snapshot current bytes without .git or ignored local evidence. Never assert a
+    clean history: the active historical verifier separately denies GL-1..GL-4.
+    """
+    import shutil
+    snapshot=tmp_path/'source';snapshot.mkdir()
+    names=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard'],cwd=REPO_ROOT).decode().split('\0')
+    for name in set(names)-{''}:
+        source=REPO_ROOT/name
+        if source.is_symlink():
+            continue  # scanner never follows links to private operator files
+        if source.is_file():
+            destination=snapshot/name;destination.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(source,destination)
+    result=subprocess.run(['gitleaks','detect','--no-git','--source',str(snapshot),
+        '--config',str(REPO_ROOT/'.gitleaks.toml'),'--redact','--no-banner'],capture_output=True,text=True)
+    assert result.returncode==0,'Current-source secret scan failed; rerun with --redact for details'
 
 
 def test_gitignore_protects_credentials():
@@ -186,7 +193,7 @@ def test_ci_gate_uses_always_and_evaluates_results():
     assert "python3" in step["run"] and "required_jobs" in step["run"]
     assert step["env"]["RESULTS"] == "${{ toJson(needs) }}"
     assert step["env"]["EVENT_NAME"] == "${{ github.event_name }}"
-    assert step["env"]["COMMIT_MSG"] == "${{ github.event.head_commit.message }}"
+    assert "COMMIT_MSG" not in step["env"]
     assert set(gate_job["needs"]) == {
         "security-gate-ci", "terraform-ci", "project-service-ci",
         "infrastructure-service-ci", "deployment-service-ci",
@@ -194,23 +201,14 @@ def test_ci_gate_uses_always_and_evaluates_results():
     }
 
 
-def test_ci_jobs_event_aware_guardrails():
-    """Verify that all CI jobs use event-aware skip conditions that protect PRs."""
-    ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
-    with open(ci_path, "r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-
-    # Check each job (except the gate which uses always())
+def test_ci_jobs_have_no_skip_conditions():
+    """Every mandatory CI job runs unconditionally on each triggered event; only the aggregate uses always()."""
+    data = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
     for name, job in data["jobs"].items():
         if name == "ci-gate":
-            continue
-        job_if = job.get("if", "")
-        assert "github.event_name != 'push'" in job_if or "github.event_name == 'pull_request'" in job_if, (
-            f"Job {name} must have event-aware skip condition protecting pull requests"
-        )
-        assert "[skip ci]" in job_if and "[ci skip]" in job_if, (
-            f"Job {name} must support intentional skip on push"
-        )
+            assert job["if"] == "always()"
+        else:
+            assert "if" not in job, f"Job {name} must not be conditionally skipped"
 
 
 def _run_gate_script(event_name: str, commit_msg: str, results: dict) -> subprocess.CompletedProcess:
@@ -296,65 +294,33 @@ def test_ci_gate_job_cancelled_detected():
     assert "deployment-service-ci (status: cancelled)" in res.stdout
 
 
-def test_ci_gate_unexpected_skipped_detected():
-    """Gate fails when a job is unexpectedly skipped on a standard push."""
-    required = [
-        "security-gate-ci",
-        "terraform-ci",
-        "project-service-ci",
-        "infrastructure-service-ci",
-        "deployment-service-ci",
-        "aiops-service-ci",
-        "finops-service-ci",
-        "frontend-ci",
-    ]
-    results = {job: {"result": "success"} for job in required}
-    results["security-gate-ci"]["result"] = "skipped"
-
-    # Standard push with no [skip ci]
-    res = _run_gate_script("push", "feat: add feature", results)
-    assert res.returncode != 0, "Gate must fail when job is unexpectedly skipped"
-    assert "unexpectedly skipped" in res.stdout
-    assert "security-gate-ci" in res.stdout
+CI_REQUIRED = [
+    "security-gate-ci", "terraform-ci", "project-service-ci", "infrastructure-service-ci",
+    "deployment-service-ci", "aiops-service-ci", "finops-service-ci", "frontend-ci",
+]
 
 
-def test_ci_gate_intentional_skip_handled_cleanly():
-    """Gate exits cleanly without false success message when intentional skip is signaled on push."""
-    required = [
-        "security-gate-ci",
-        "terraform-ci",
-        "project-service-ci",
-        "infrastructure-service-ci",
-        "deployment-service-ci",
-        "aiops-service-ci",
-        "finops-service-ci",
-        "frontend-ci",
-    ]
-    results = {job: {"result": "skipped"} for job in required}
-
-    res = _run_gate_script("push", "docs: update notes [skip ci]", results)
-    assert res.returncode == 0, "Gate should exit 0 on intentional skip"
-    assert "intentionally skipped" in res.stdout
+@pytest.mark.parametrize("event", ["push", "pull_request", "workflow_dispatch"])
+@pytest.mark.parametrize("message", ["feat: add feature", "docs: notes [skip ci]", "docs: notes [ci skip]"])
+@pytest.mark.parametrize("status", ["skipped", "failure", "cancelled", "missing"])
+@pytest.mark.parametrize("job", CI_REQUIRED)
+def test_ci_gate_rejects_any_non_success_mandatory_job(event, message, status, job):
+    results = {name: {"result": "success"} for name in CI_REQUIRED}
+    if status == "missing":
+        del results[job]
+    else:
+        results[job]["result"] = status
+    res = _run_gate_script(event, message, results)
+    assert res.returncode != 0
+    assert f"{job} (status: {status})" in res.stdout
     assert "All CloudForge AI CI checks passed!" not in res.stdout
 
 
-@pytest.mark.parametrize("event,message,status,omit", [
-    ("pull_request", "PR [skip ci]", "skipped", False),
-    ("pull_request", "PR [ci skip]", "skipped", False),
-    ("push", "Commit [skip ci]", "failure", False),
-    ("pull_request", "Missing job result", "success", True),
-])
-def test_ci_gate_skip_markers_cannot_hide_required_checks(event, message, status, omit):
-    workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/ci.yml").read_text())
-    results = {job: {"result": "success"} for job in workflow["jobs"]["ci-gate"]["needs"]}
-    if omit:
-        del results["security-gate-ci"]
-    else:
-        results["security-gate-ci"]["result"] = status
-    response = _run_gate_script(event, message, results)
-    assert response.returncode != 0
-    assert "security-gate-ci" in response.stdout
-    assert "All CloudForge AI CI checks passed!" not in response.stdout
+@pytest.mark.parametrize("message", ["feat: ok", "docs: [skip ci]", "docs: [ci skip]"])
+def test_ci_gate_all_skipped_is_never_success(message):
+    res = _run_gate_script("push", message, {name: {"result": "skipped"} for name in CI_REQUIRED})
+    assert res.returncode != 0
+    assert "intentionally" not in res.stdout and "All CloudForge AI CI checks passed!" not in res.stdout
 
 
 def test_security_image_builds_wire_local_shared_identity_context():
@@ -376,7 +342,7 @@ def test_security_image_builds_wire_local_shared_identity_context():
 def test_security_trigger_scans_and_frontend_toolchain_match_release_policy():
     # BaseLoader retains the YAML 1.2 `on` key as a string (GitHub syntax).
     security = yaml.load((REPO_ROOT / '.github/workflows/security.yml').read_text(), Loader=yaml.BaseLoader)
-    assert 'feat/**' in security['on']['push']['branches']
+    assert security['on']['push']['branches'] == ['main', 'develop']  # feature pushes are verified through the PR
     for filename in ['ci.yml', 'security.yml']:
         workflow = yaml.safe_load((REPO_ROOT / '.github/workflows' / filename).read_text())
         for job in workflow['jobs'].values():
@@ -414,3 +380,89 @@ def test_frontend_ci_cannot_run_dependency_install_hooks_or_fetch_npx_tools():
     assert next(s for s in steps if s.get('name')=='Install dependencies')['run']=='npm ci --ignore-scripts'
     assert next(s for s in steps if s.get('name')=='Run TypeScript typecheck')['run']=='./node_modules/.bin/tsc --noEmit'
     assert 'RUN npm ci --ignore-scripts' in (REPO_ROOT/'frontend/Dockerfile').read_text()
+
+
+PROTECTED_BRANCHES = ['main', 'develop']
+
+
+def _triggers(filename):
+    # BaseLoader keeps the GitHub `on` key as a string and everything else as text.
+    return yaml.load((REPO_ROOT / '.github/workflows' / filename).read_text(), Loader=yaml.BaseLoader)['on']
+
+
+@pytest.mark.parametrize('filename', ['ci.yml', 'security.yml'])
+def test_full_push_workflows_do_not_duplicate_required_checks_on_feature_branches(filename):
+    """A feature push plus its PR would publish the same required check names twice; a failing
+    non-PR (push-mode) Gitleaks result could then block an otherwise green PR."""
+    triggers = _triggers(filename)
+    assert triggers['push'] == {'branches': PROTECTED_BRANCHES}  # no tags, paths or feature/feat patterns
+    assert triggers['pull_request'] == {'branches': PROTECTED_BRANCHES}
+    assert 'pull_request_target' not in triggers
+    assert ('workflow_dispatch' in triggers) == (filename == 'security.yml')
+    text = (REPO_ROOT / '.github/workflows' / filename).read_text()
+    assert 'feature/**' not in text and 'feat/**' not in text
+
+
+def test_required_aggregate_names_and_always_guards_survive_trigger_change():
+    ci = yaml.safe_load((REPO_ROOT / '.github/workflows/ci.yml').read_text())
+    security = yaml.safe_load((REPO_ROOT / '.github/workflows/security.yml').read_text())
+    assert ci['jobs']['ci-gate']['name'] == 'All CI Checks Passed' and ci['jobs']['ci-gate']['if'] == 'always()'
+    assert security['jobs']['security-summary']['name'] == 'Security Gate'
+    assert security['jobs']['security-summary']['if'] == 'always()'
+    for workflow in (ci, security):
+        assert workflow['permissions'] == {'contents': 'read'}
+
+
+def test_exact_sha_gitleaks_authorization_wiring_is_unchanged():
+    for filename in ('ci.yml', 'security.yml'):
+        text = (REPO_ROOT / '.github/workflows' / filename).read_text()
+        assert 'scripts/ci/evaluate-gitleaks-gate.py' in text
+        assert 'GITLEAKS_PR_SOLO_CLOSURES_JSON' in text and 'GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}' in text
+        assert "if: github.event_name == 'pull_request'" in text and "if: github.event_name != 'pull_request'" in text
+
+SECURITY_REQUIRED = ["secret-scan", "trivy-filesystem", "trivy-config", "image-security", "sbom"]
+
+
+def _run_security_summary(event, message, results):
+    workflow = yaml.safe_load((REPO_ROOT / '.github/workflows/security.yml').read_text())
+    gate = workflow['jobs']['security-summary']
+    assert gate['if'] == 'always()' and set(gate['needs']) == set(SECURITY_REQUIRED)
+    step = next(step for step in gate['steps'] if 'run' in step)
+    assert "COMMIT_MSG" not in step['env']
+    return subprocess.run(['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step['run']],
+                          env=dict(os.environ, EVENT_NAME=event, COMMIT_MSG=message, RESULTS=json.dumps(results)),
+                          capture_output=True, text=True, timeout=10)
+
+
+@pytest.mark.parametrize('event', ['push', 'pull_request', 'workflow_dispatch'])
+@pytest.mark.parametrize('message', ['feat: add feature', 'docs: [skip ci]', 'docs: [ci skip]'])
+@pytest.mark.parametrize('status', ['skipped', 'failure', 'cancelled', 'missing'])
+@pytest.mark.parametrize('job', SECURITY_REQUIRED)
+def test_security_gate_rejects_any_non_success_mandatory_job(event, message, status, job):
+    results = {name: {'result': 'success'} for name in SECURITY_REQUIRED}
+    if status == 'missing':
+        del results[job]
+    else:
+        results[job]['result'] = status
+    res = _run_security_summary(event, message, results)
+    assert res.returncode != 0 and f'{job} (status: {status})' in res.stdout
+    assert 'ALL PASSED' not in res.stdout
+
+
+@pytest.mark.parametrize('message', ['feat: ok', 'docs: [skip ci]'])
+def test_security_gate_all_skipped_is_never_success(message):
+    res = _run_security_summary('push', message, {name: {'result': 'skipped'} for name in SECURITY_REQUIRED})
+    assert res.returncode != 0 and 'intentionally' not in res.stdout and 'ALL PASSED' not in res.stdout
+    assert _run_security_summary('push', 'ok', {name: {'result': 'success'} for name in SECURITY_REQUIRED}).returncode == 0
+
+
+@pytest.mark.parametrize('filename', ['ci.yml', 'security.yml'])
+def test_workflows_contain_no_skip_directive_bypass(filename):
+    text = (REPO_ROOT / '.github/workflows' / filename).read_text()
+    workflow = yaml.safe_load(text)
+    for marker in ('[skip ci]', '[ci skip]', 'head_commit.message', 'is_intentional_skip', 'COMMIT_MSG'):
+        assert marker not in text, marker
+    for name, job in workflow['jobs'].items():
+        assert job.get('if') in (None, 'always()'), name  # only the aggregate gates may use if: always()
+        if job.get('if') == 'always()':
+            assert name in ('ci-gate', 'security-summary')

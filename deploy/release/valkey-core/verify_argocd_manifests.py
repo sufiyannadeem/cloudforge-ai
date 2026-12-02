@@ -6,6 +6,7 @@ workloads: same containers/commands, upstream args subset of rendered (rendered 
 images equal upstream except the Valkey image; only reviewed deltas (Dex removed, Redis replaced by Valkey) are allowed.
 Usage: verify_argocd_manifests.py UPSTREAM_INSTALL AUTH_JSON RENDERED_MANIFESTS RENDERED_CRDS OUT.json"""
 import hashlib,json,sys,yaml
+import subprocess
 from pathlib import Path
 
 import sys as _boundary_sys
@@ -28,6 +29,21 @@ def authenticate(upstream,auth):
     except OSError:return 'upstream authentication evidence missing'
     if a.get('certificate_identity')!=IDENT or a.get('oidc_issuer')!=ISSUER or a.get('image_index')!=INDEX:return 'authentication evidence identity mismatch'
     if hashlib.sha1(b'blob %d\0'%len(b)+b, usedforsecurity=False).hexdigest()!=a.get('blob_id') or hashlib.sha256(b).hexdigest()!=a.get('install_yaml_sha256'):return 'install.yaml does not match authenticated blob'
+    # An auth.json containing plausible identity/hash fields is not a signature.
+    # Re-run the existing publisher chain; keep its identity and digest pins.
+    import contextlib,io,tempfile
+    from authenticate_upstream import main as verify_publisher
+    try:
+        with tempfile.TemporaryDirectory(prefix='cloudforge-argocd-auth-') as td:
+            fresh=Path(td)/'publisher'
+            with contextlib.redirect_stdout(io.StringIO()): verify_publisher(fresh)
+            verified=json.loads((fresh/'auth.json').read_text())
+            if ((fresh/'install.yaml').read_bytes()!=b or
+                any(a.get(k)!=verified.get(k) for k in ('image_index','certificate_identity',
+                    'oidc_issuer','source_commit','blob_id','install_yaml_sha256'))):
+                return 'upstream bytes differ from freshly authenticated publisher chain'
+    except (OSError,ValueError,KeyError,RuntimeError,SystemExit,subprocess.SubprocessError):
+        return 'upstream publisher signature/source verification failed'
     return None
 def idx(docs):return {(d['kind'],d['metadata']['name']):d for d in docs if d}
 def norm_rules(d):return sorted(json.dumps(r,sort_keys=True) for r in (d.get('rules') or []))

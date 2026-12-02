@@ -83,27 +83,30 @@ def test_writable_executable_denied(tmp_path):
         )
 
 
-def test_valid_absolute_arguments(tmp_path):
-    executable = tmp_path / "fakecli"
-    executable.write_text("#!/bin/sh\nexit 0\n")
-    executable.chmod(0o755)
+def test_valid_absolute_arguments():
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='.pki-unit-',dir=ROOT) as directory:
+        tmp_path=Path(directory)
+        executable = tmp_path / "fakecli"
+        executable.write_text("#!/bin/sh\nexit 0\n")
+        executable.chmod(0o755)
 
-    paths = []
-    for name in ("ca.crt", "tls.crt", "tls.key"):
-        p = tmp_path / name
-        p.write_text("synthetic fixture")
-        p.chmod(0o600)
-        paths.append(p)
+        paths = []
+        for name in ("ca.crt", "tls.crt", "tls.key"):
+            p = tmp_path / name
+            p.write_text("synthetic fixture")
+            p.chmod(0o600)
+            paths.append(p)
 
-    result = cli_base(options(), *paths, test_cli=str(executable))
+        result = cli_base(options(), *paths, test_cli=str(executable))
 
-    assert result == [
-        str(executable), "--tls",
-        "--cacert", str(paths[0]),
-        "--cert", str(paths[1]),
-        "--key", str(paths[2]),
-        "-h", "argocd-redis", "-p", "6380"
-    ]
+        assert result == [
+            str(executable), "--tls",
+            "--cacert", str(paths[0]),
+            "--cert", str(paths[1]),
+            "--key", str(paths[2]),
+            "-h", "argocd-redis", "-p", "6380"
+        ]
 
 
 def test_symlinked_cli_denied(tmp_path):

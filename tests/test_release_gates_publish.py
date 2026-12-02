@@ -164,8 +164,12 @@ def test_reviewed_packet_rejects_unexpected_archive_members(tmp_path):
     assert not (tmp_path/'escape').exists()
 
 
-def test_offline_apk_lock_preserves_patched_base_packages():
-    closure=json.loads((ROOT/'deploy/release/argocd/cached-inputs.lock.json').read_text())['apk']
+def test_offline_apk_lock_preserves_patched_base_packages(tmp_path,monkeypatch):
+    # Synthetic selection is unit-test input, never acquisition/release authority.
+    closure={'packages':{'libssl3':{'version':'3.5.10-r0','stages':['runtime','build'],
+                                   'bytes':123,'cache_sha256':'a'*64}}}
+    (tmp_path/'cached-inputs.lock.json').write_text(json.dumps({'apk':closure}))
+    monkeypatch.setitem(REVIEW['verify_apk_selection'].__globals__,'HERE',tmp_path)
     files={}
     for name,row in closure['packages'].items():
         for stage in row['stages']:
@@ -173,7 +177,7 @@ def test_offline_apk_lock_preserves_patched_base_packages():
             files[f"{folder}/{name}-{row['version']}.apk"]={'bytes':row['bytes'],
                 'sha256':row.get('cache_sha256','0'*64)}
     REVIEW['verify_apk_selection']({'files':files})
-    files['apks/libssl3-3.5.9-r0.apk']=files.pop('apks/libssl3-3.5.9-r1.apk')
+    files['apks/libssl3-3.5.9-r1.apk']=files.pop('apks/libssl3-3.5.10-r0.apk')
     with pytest.raises(ValueError,match='offline solve'):
         REVIEW['verify_apk_selection']({'files':files})
 

@@ -403,3 +403,12 @@ def test_trusted_pr_verifier_history_configuration():
     assert "core.fsmonitor=false" in fetch
     assert config["permissions"] == {"contents": "read"}
     assert "secrets." not in workflow.read_text()
+
+
+def test_missing_scanner_report_is_not_a_clean_scan(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setitem(GATE['run_gitleaks'].__globals__,'find_gitleaks',lambda:'synthetic-scanner')
+    monkeypatch.setattr(subprocess,'run',lambda *a,**k:SimpleNamespace(returncode=0))
+    with pytest.raises(RuntimeError,match='did not produce'):
+        GATE['run_gitleaks'](tmp_path/'report.json')
+    assert not (tmp_path/'report.json').exists()
