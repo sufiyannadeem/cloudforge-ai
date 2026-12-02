@@ -43,6 +43,9 @@ MAIN_CLOSURE_ENV_VARS = (
     "GITLEAKS_SOLO_CLOSURE_JSON",
 )
 ALLOWED_PR_BASE_REFS = {"main", "develop"}
+DURABLE_ENROLLMENT = ROOT / "deploy/security/historical-dispositions.enrollment.json"
+HISTORICAL = runpy.run_path(str(ROOT / "scripts/ci/historical_dispositions.py"))
+HISTORICAL_SCAN = runpy.run_path(str(ROOT / "scripts/ci/historical_scan.py"))
 
 
 def find_gitleaks() -> str:
@@ -311,6 +314,40 @@ def evaluate_gate(
 
     reviewer = runpy.run_path(str(REVIEW_SCRIPT))
     strict_json = reviewer["strict_json"]
+
+    config = HISTORICAL["strict_json"](read_review_bytes(DURABLE_ENROLLMENT))
+    enrolled = HISTORICAL["enrollment"](config, int(time.time()) if now is None else now)
+    if enrolled is not None:
+        # A selected durable authority never falls back to old short-lived inputs.
+        # Trusted PR tooling loads this file from the base, never the PR tree.
+        clock = time.time if now is None else lambda: now
+        api = HISTORICAL["GitHubAPI"](os.environ.get("GH_TOKEN"))
+        checkpoint = HISTORICAL["GitHubCheckpoint"](enrolled, api)
+        verifier = HISTORICAL["Evaluator"](enrolled, checkpoint, clock=clock)
+        session = verifier.begin()
+        source = scan_source or ROOT
+        proof_raw = os.environ.get("GITLEAKS_HISTORICAL_PROMOTION_JSON", "").strip()
+        proof = HISTORICAL["strict_json"](proof_raw.encode()) if proof_raw else None
+        HISTORICAL["verify_promotion"](enrolled, source, expected_source, proof, int(clock()))
+        repository = os.environ.get("GITHUB_REPOSITORY", "")
+        if not expected_source or history_report is not None:
+            raise ValueError("Durable mode requires a real exact-source scan; report overrides denied")
+        reports = HISTORICAL_SCAN["run_scans"](source, expected_source, ROOT / ".gitleaks.toml", find_gitleaks(), checked_path(out_dir), repository)
+        history = HISTORICAL["strict_report"](read_review_bytes(reports["history"]))
+        current = HISTORICAL["strict_report"](read_review_bytes(reports["current"]))
+        decision = verifier.finish(session, catalog=read_review_bytes(catalog), scanner_config=read_review_bytes(ROOT / ".gitleaks.toml"),
+            history=history, current=current, source_sha=expected_source, repository=repository, git_source=source)
+        # Audit metadata is NOT a signed approval or a replayable scan substitute.
+        WORKSPACE["write_review_text"](Path(out_dir) / "durable-decision.json", json.dumps({**decision,
+            "purpose": "historical-scan-audit-only", "run_id": os.environ.get("GITHUB_RUN_ID"),
+            "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}, sort_keys=True) + "\n")
+        review = reviewer["evaluate"]([reports["history"]], catalog, now=now)
+        for item in review["findings"]:
+            if item["id"] in decision["closed_ids"] and item["status"] == "DENIED":
+                item["status"] = "OWNER_ATTESTED_HISTORICAL_SCAN_ONLY"
+        missing = [fid for fid in review["missing_findings"] if fid not in SNAPSHOT_ONLY_IDS]
+        passed = not missing and all(item["status"] != "DENIED" for item in review["findings"])
+        return (0 if passed else 1), {**decision, "review_complete": passed, "findings": review["findings"], "missing_findings": missing}
 
     hist_path = history_report or (out_dir / "gitleaks-history.redacted.json")
     if history_report is None:

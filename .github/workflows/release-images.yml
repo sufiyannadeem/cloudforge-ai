@@ -310,6 +310,10 @@ jobs:
           PYPOLICY
           gh run download "$GITHUB_RUN_ID" --pattern 'image-*' --dir artifacts
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Require successful exact-main security verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/require-main-security.py
       - name: Publish without rebuilding, sign and verify actual registry digests
         env:
           RELEASE_PUBLISH_APPROVED: 'true'

@@ -54,9 +54,25 @@ jobs:
           python -m venv "$RUNNER_TEMP/ci-security-venv"
           "$RUNNER_TEMP/ci-security-venv/bin/python" -m pip install --only-binary=:all: --require-hashes -r tests/requirements-ci.lock -r tests/requirements-security-ci.lock
 
+      - name: Install checksum-pinned Gitleaks for disposition verification
+        run: |
+          set -euo pipefail
+          asset=gitleaks_8.24.3_linux_x64.tar.gz
+          work="$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXX")"
+          curl --fail --silent --show-error --location --proto '=https' --max-time 60 \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/$asset" \
+            --output "$work/$asset"
+          printf '%s  %s\n' '9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c' "$work/$asset" | sha256sum --check
+          tar -xOzf "$work/$asset" gitleaks > "$work/gitleaks"
+          chmod 0755 "$work/gitleaks"
+          test "$("$work/gitleaks" version)" = '8.24.3'
+          printf '%s\n' "$work" >> "$GITHUB_PATH"
+
       - name: Verify exact Gitleaks findings and closure evidence (main/non-PR)
         if: github.event_name != 'pull_request'
         env:
+          GH_TOKEN: ${{ github.token }}
+          GITLEAKS_HISTORICAL_PROMOTION_JSON: ${{ vars.GITLEAKS_HISTORICAL_PROMOTION_JSON }}
           GITLEAKS_CLOSURE_JSON: ${{ secrets.GITLEAKS_CLOSURE_JSON }}
           GITLEAKS_TRUST_JSON: ${{ vars.GITLEAKS_TRUST_JSON }}
           GITLEAKS_SOLO_POLICY_JSON: ${{ vars.GITLEAKS_SOLO_POLICY_JSON }}
@@ -69,6 +85,8 @@ jobs:
       - name: Verify exact Gitleaks findings and PR closure evidence
         if: github.event_name == 'pull_request'
         env:
+          GH_TOKEN: ${{ github.token }}
+          GITLEAKS_HISTORICAL_PROMOTION_JSON: ${{ vars.GITLEAKS_HISTORICAL_PROMOTION_JSON }}
           GITLEAKS_PR_SOLO_CLOSURES_JSON: ${{ vars.GITLEAKS_PR_SOLO_CLOSURES_JSON }}
           GITLEAKS_SOLO_PUBLIC_KEY_PEM: ${{ vars.GITLEAKS_SOLO_PUBLIC_KEY_PEM }}
           GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -99,6 +117,8 @@ jobs:
           "$RUNNER_TEMP/ci-security-venv/bin/python" -m pytest \
             tests/test_ci_gitleaks_gate.py \
             tests/test_ci_lifecycle.py \
+            tests/test_historical_dispositions.py \
+            tests/test_main_security.py \
             tests/test_batch_11_1_security.py \
             tests/test_controller_trust.py \
             tests/test_controller_acquisition.py \

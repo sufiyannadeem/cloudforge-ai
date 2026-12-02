@@ -30,17 +30,29 @@ Do not rerun old unchanged failures. New source push creates new PR checks. Exis
 
 ## Trust/settings approval
 
-Review BATCH_15_1_HISTORICAL_DISPOSITIONS_PROPOSAL.md. The durable model is deliberately inactive. Any settings change needs an exact fresh ruleset/settings diff for owner review; read/modify/write must preserve all existing restrictions and no bypass. Validate trusted PR check association before adding required contexts. Enforce native skip prevention and SonarCloud/trusted verification without removing mandatory CI or Security. Two exact inactive payloads are prepared under deploy/github: batch-15-1-main-checks.PROPOSED.json preserves every current main rule and adds the observed trusted verifier (Actions app 15368) and SonarCloud (app 12526); batch-15-1-native-skip.PROPOSED.json proposes a separate all-branch, no-bypass native-directive rejection rule. Both checks were observed on c14b4a2; SonarCloud passed. These JSON files do not change settings by existing in Git.
+Review `BATCH_15_1_HISTORICAL_DISPOSITIONS_PROPOSAL.md`. The durable evaluator (`scripts/ci/historical_dispositions.py`), inert scanner (`scripts/ci/historical_scan.py`), exact-main pre-publish check (`scripts/ci/require-main-security.py`), and disabled enrollment (`deploy/security/historical-dispositions.enrollment.json`, `activation_enabled: false`) are implemented, while production activation remains **disabled** until genuine custody enrollment and owner signature. Any settings change needs an exact fresh ruleset/settings diff for owner review; read/modify/write must preserve all existing restrictions and no bypass.
 
-After explicit settings approval, re-fetch main ruleset 24049172 and confirm no concurrent changes against the saved audit. Reconcile any difference before applying; the API has no atomic version guard. Then the owner may run:
+`deploy/github/batch-15-1-native-skip.UNSUPPORTED.json` records that GitHub's `commit_message_pattern` ruleset requires an Enterprise organization and is **not supported** on this public user-owned GitHub Free repository (`owner.type=User`, `plan=null`). Do **not** `POST` that payload. Under GitHub Free, enforce:
+1. `deploy/github/batch-15-1-main-checks.PROPOSED.json` on ruleset `24049172` (preserves all existing main rules and adds `Verify PR Gitleaks Closure from Base Branch` via Actions app `15368` and `SonarCloud Code Analysis` via app `12526`, strict updates, zero bypass).
+2. Trusted `pull_request_target` base-only bare-mirror metadata guard in `.github/workflows/pr-gitleaks-verifier.yml`.
+3. Pre-publication exact-main verification in `.github/workflows/release-images.yml` (`scripts/ci/require-main-security.py`) checking exact-SHA `ci.yml`, `security.yml`, and SonarCloud completion before GHCR publication/signing.
+
+After explicit settings approval, re-fetch main ruleset `24049172` and confirm no concurrent changes against the saved audit. Reconcile any difference before applying; the API has no atomic version guard. Then the owner may run:
 
 ```bash
 cd /home/nadeem-sufiyan/Projects/cloudforge-reconciliation
 gh api --method PUT repos/sufiyannadeem/cloudforge-ai/rulesets/24049172 --input deploy/github/batch-15-1-main-checks.PROPOSED.json
-gh api --method POST repos/sufiyannadeem/cloudforge-ai/rulesets --input deploy/github/batch-15-1-native-skip.PROPOSED.json
 ```
 
-Do not repeat POST blindly; inspect existing rulesets first. Validate rule support and a negative skip-directive PR/update before claiming enforcement. All-branch scope intentionally includes main, feature, dependabot and temporary branches; owner must approve that scope. Existing two aggregate requirements and no-bypass restrictions are preserved.
+Validate the applied ruleset immediately after `PUT` and preserve all existing checks and zero-bypass protections.
+
+## Zero-cost GitHub Free solo custody enrollment (optional future durable activation)
+
+Durable activation (`deploy/security/historical-dispositions.enrollment.json`) remains disabled (`activation_enabled: false`) and is **not** required to merge PR #73 under the existing exact-SHA/24-hour contract. If the solo owner later chooses to enroll durable 30-day historical scan-only authority at **$0 cost** on GitHub Free without fabricating independent custody:
+1. Create or use a separately administered public GitHub custody repository (`private: false`, `owner_id != 192711715`) so branch rulesets are available free on GitHub Free.
+2. Configure an active, zero-bypass branch ruleset (`target=branch`, `enforcement=active`, `bypass_actors=[]`) on the custody branch requiring `deletion`, `non_fast_forward`, and `required_linear_history`.
+3. Provision three distinct RSA keys (`owner` pinned to `OWNER_ROOT`, `custody`, and offline `recovery`), write genesis `checkpoint.json` (signed `revocation` + `policy`), and record `bootstrap_commit`, `bootstrap_digest`, `ruleset_ids`, bound `scope_sha256` / `evidence_sha256` / `restrictions_sha256`, and the owner-signed `activation` envelope (`purpose=historical-scanner-activation`, `release_authorization=false`).
+4. Future changes to any of the 16 `PROTECTED_PATHS` require a recovery-key-signed `promotion` proof in `vars.GITLEAKS_HISTORICAL_PROMOTION_JSON`. Even when enrolled, `independent_review` stays `false`, `reuse` stays `UNKNOWN`, and release/AWS authorization remains separate.
 
 ## Protected merge and post-merge release evidence
 
@@ -66,6 +78,6 @@ Preparation is not semantic verification. Candidate approval, verification and G
 
 ## Final integrated review ordering
 
-The private final package supersedes the earlier generic sequence: verify package hashes/final SHA; approve enumerated scope; owner-sign and validate the current-contract short-lived closure; publish it preserving every entry; apply only approved fresh settings payloads; push without force; observe exact-head PR checks; run approved hosted verification subject to unchanged environment restrictions. Protected merge and subsequent main-SHA authorization remain explicit gates. The 6eb7a87 renewal cannot authorize any later source commit.
+The private final package supersedes the earlier generic sequence: verify package hashes/final SHA; approve enumerated scope; owner-sign and validate the current-contract short-lived closure; publish it preserving every entry; apply only approved fresh settings payloads (`batch-15-1-main-checks.PROPOSED.json`); push without force; observe exact-head PR checks; run approved hosted verification subject to unchanged environment restrictions. Protected merge and subsequent main-SHA authorization remain explicit gates. Prior-commit renewals cannot authorize any later source commit.
 
-Durable design approval is not activation. The production evaluator and external monotonic revocation custody are not enrolled. Rollback revokes new historical authority and returns to strict exact-SHA checks, preserves mandatory/no-bypass controls and uses protected revert commits, never rewritten history or broad suppressions.
+Durable activation remains disabled until genuine custody enrollment and explicit owner approval. Rollback revokes new historical authority and returns to strict exact-SHA checks, preserves mandatory/no-bypass controls and uses protected revert commits, never rewritten history or broad suppressions.
