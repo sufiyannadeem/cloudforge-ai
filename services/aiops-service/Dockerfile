@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates libstdc++ krb5-libs=1.22.3-r0 \
+RUN apk add --no-cache ca-certificates libstdc++ krb5-libs=1.22.3-r0 "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" \
     && addgroup -S appgroup \
     && adduser -S -D -H -G appgroup -h /app appuser
 
