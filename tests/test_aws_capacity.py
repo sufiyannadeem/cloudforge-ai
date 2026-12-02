@@ -2,6 +2,7 @@
 import copy
 import importlib.util
 import json
+import os
 import hashlib
 import runpy
 import tempfile
@@ -484,15 +485,32 @@ def fast_sleep(monkeypatch):
 
 
 class FrontendDocker:
-    def __init__(self):
+    NET = 'cloudforge-capacity-frontend'
+
+    def __init__(self, **overrides):
         self.calls = []
+        self.overrides = overrides
+
+    def container_info(self):
+        info = dict(Id='cid', NetworkSettings=dict(Networks={self.NET: dict(IPAddress='172.30.0.2')}, Ports={}),
+                    HostConfig=dict(PortBindings={}))
+        info.update(self.overrides.get('container', {}))
+        return info
+
+    def network_info(self):
+        info = dict(Name=self.NET, Internal=True, IPAM=dict(Config=[dict(Subnet='172.30.0.0/16')]),
+                    Containers={'cid': dict(IPv4Address='172.30.0.2/16')})
+        info.update(self.overrides.get('network', {}))
+        return info
 
     def __call__(self, *args):
         self.calls.append(args)
         if args[0] == 'run':
             return 'cid'
         if args[0] == 'inspect':
-            return '172.30.0.2'
+            return json.dumps(self.container_info())
+        if args[:2] == ('network', 'inspect'):
+            return json.dumps(self.network_info())
         if args[0] == 'stats':
             return json.dumps(dict(CPUPerc='12.5%', MemUsage='100MiB / 512MiB'))
         return ''
@@ -871,3 +889,204 @@ def test_tenant_even_split_is_marked_unverified_and_never_a_pass(report, rendere
 def test_platform_capabilities_are_the_original_four_and_rag_is_supporting(report):
     assert len(report['platform_capabilities']) == 4 and 'aiops-rag' not in report['platform_capabilities']
     assert report['supporting_functionality']['aiops-rag']['workloads'] == ['aiops-service']
+
+
+# --- benchmark path confinement and internal transport ---------------------------------------------------------
+
+@pytest.fixture
+def staging(monkeypatch):
+    base = Path(tempfile.mkdtemp(prefix='bench-ws-'))
+    base.chmod(0o700)
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    monkeypatch.setenv('RUNNER_TEMP', str(base))
+    return base
+
+
+def test_benchmark_valid_paths_round_trip(staging):
+    out = staging / 'manifest.json'
+    bench.write_json(str(out), {'a': 1})
+    assert bench.read_json(str(out)) == {'a': 1}
+    assert bench.sha256_file(str(out)) == hashlib.sha256(out.read_bytes()).hexdigest()
+
+
+def test_benchmark_rag_matrix_reads_confined_directory(staging):
+    for cpus in bench.RAG_CPUS:
+        for phase in bench.RAG_PHASES:
+            (staging / f'rag-{cpus}-{phase}.json').write_text('{}')
+    matrix, files = bench.load_rag_matrix(str(staging))
+    assert set(matrix) == set(bench.RAG_CPUS) and len(files) == 6
+
+
+@pytest.mark.parametrize('bad', ['../etc/passwd', 'a/../../b', '/etc/passwd', '/proc/self/environ', '-x'])
+def test_benchmark_rejects_traversal_and_unauthorized_paths(staging, bad):
+    with pytest.raises(ValueError):
+        bench.read_json(bad)
+    with pytest.raises(ValueError):
+        bench.write_json(bad, {})
+
+
+def test_benchmark_rejects_symlink_escape_read_and_write(staging):
+    outside = Path(tempfile.mkdtemp(prefix='bench-outside-'))
+    secret = outside / 'secret.json'
+    secret.write_text('{"k": 1}')
+    (staging / 'link.json').symlink_to(secret)
+    (staging / 'linkdir').symlink_to(outside)
+    for target in (staging / 'link.json', staging / 'linkdir' / 'secret.json'):
+        with pytest.raises((ValueError, OSError)):
+            bench.read_json(str(target))
+        with pytest.raises((ValueError, OSError)):
+            bench.write_json(str(target), {'x': 1})
+    assert secret.read_text() == '{"k": 1}'
+
+
+def test_benchmark_rejects_symlinked_rag_file_and_cli_output(staging):
+    outside = Path(tempfile.mkdtemp(prefix='bench-outside-'))
+    (outside / 'o.json').write_text('{}')
+    (staging / 'rag-0.8-sequential.json').symlink_to(outside / 'o.json')
+    with pytest.raises((ValueError, OSError)):
+        bench.load_rag_matrix(str(staging))
+    (staging / 'm.json').write_text('{}')
+    (staging / 'out.json').symlink_to(outside / 'o.json')
+    assert bench.main(['verify-images', '--manifest', str(staging / 'm.json'), '--output', str(staging / 'out.json')]) == 2
+    assert (outside / 'o.json').read_text() == '{}'
+
+
+@pytest.mark.parametrize('address,ok', [('172.18.0.2', True), ('10.0.0.5', True), ('127.0.0.1', False), ('8.8.8.8', False),
+                                        ('169.254.169.254', False), ('0.0.0.0', False), ('evil.example', False), ('172.18.0.2/x', False)])
+def test_frontend_probe_only_targets_internal_addresses(address, ok):
+    assert bench.internal_address(address) is ok
+
+
+def test_unauthorized_output_rejected_before_any_docker_call(staging, monkeypatch):
+    manifest = staging / 'm.json'
+    bench.write_json(str(manifest), image_manifest())
+    calls = []
+    monkeypatch.setattr(bench, 'docker', lambda *a: calls.append(a) or '')
+    monkeypatch.setattr(bench, 'verify_images', lambda m: calls.append('verify') or {})
+    monkeypatch.setattr(bench, 'frontend_load', lambda image: calls.append('load') or dict(status='MEASURED'))
+    ok = bench.main(['verify-images', '--manifest', str(manifest), '--output', str(staging / 'ids.json')])
+    assert ok == 0 and calls == ['verify'] and (staging / 'ids.json').exists()  # valid input and mocked success pass
+    calls.clear()
+    other = Path(tempfile.mkdtemp(prefix='bench-other-'))
+    other.chmod(0o755)  # not an owner-only staging tree
+    for command in ('verify-images', 'frontend-load'):
+        for bad in ('/etc/cloudforge-x.json', str(other / 'out.json'), str(staging / 'missing-dir' / 'o.json'), '../x.json'):
+            assert bench.main([command, '--manifest', str(manifest), '--output', bad]) == 2
+    assert calls == [] and not (other / 'out.json').exists()
+
+
+def test_verify_release_rejects_unauthorized_contract_or_bundle_before_verifier(staging, monkeypatch):
+    good = staging / 'c.json'
+    good.write_text('{}')
+    called = []
+    monkeypatch.setattr(bench, 'verify_release', lambda *a, **k: called.append(a) or {'images': {}})
+    args = lambda c, b: ['verify-release', '--contract', c, '--bundle', b, '--contract-sha256', SHA, '--repository', 'o/r',
+                         '--revision', REV, '--run-id', '1', '--run-attempt', '1', '--output', str(staging / 'o.json')]
+    assert bench.main(args(str(good), str(good))) == 0 and called[0][:2] == (str(good), str(good))
+    called.clear()
+    secret_dir = Path.home() / '.cloudforge-rotation'
+    for bad in ('/etc/hostname', str(secret_dir / 'c.json'), '../c.json', str(staging / 'missing.json')):
+        assert bench.main(args(bad, str(good))) == 2
+        assert bench.main(args(str(good), bad)) == 2
+    assert called == []
+
+
+def test_sensitive_directories_are_not_benchmark_roots(staging, monkeypatch):
+    for name in ('.cloudforge-rotation', '.ssh', '.aws'):
+        hidden = staging / name
+        hidden.mkdir()
+        (hidden / 'f.json').write_text('{}')
+        with pytest.raises(ValueError):
+            bench.read_json(str(hidden / 'f.json'))
+        with pytest.raises(ValueError):
+            bench.write_json(str(hidden / 'o.json'), {})
+    monkeypatch.setenv('HOME', str(staging))
+    with pytest.raises(ValueError):
+        bench.read_json(str(Path.home() / '.cloudforge-rotation' / 'x.json'))
+    assert Path.home() / '.cloudforge-rotation' not in bench.benchmark_roots()
+
+
+def test_hardlinked_input_and_output_rejected(staging):
+    src = staging / 'a.json'
+    src.write_text('{}')
+    link = staging / 'b.json'
+    os.link(src, link)
+    with pytest.raises(ValueError):
+        bench.read_json(str(src))
+    with pytest.raises(ValueError):
+        bench.write_json(str(link), {'x': 1})
+    assert src.read_text() == '{}'
+
+
+class FakeConnection:
+    seen = []
+
+    def __init__(self, host, port, timeout=None):
+        self.seen.append(('init', host, port))
+        self.status = FakeConnection.status
+
+    def request(self, method, path, headers=None):
+        self.seen.append((method, path))
+
+    def getresponse(self):
+        return type('R', (), {'status': self.status})()
+
+    def close(self):
+        pass
+
+
+def run_default_probe(monkeypatch, status, docker=None):
+    FakeConnection.seen, FakeConnection.status = [], status
+    fast_sleep(monkeypatch)
+    monkeypatch.setattr(bench.http.client, 'HTTPConnection', FakeConnection)
+    for name in ('HTTP_PROXY', 'http_proxy', 'ALL_PROXY'):
+        monkeypatch.setenv(name, 'http://evil.invalid:8080')
+    docker = docker or FrontendDocker()
+    return bench.frontend_load('ghcr.io/o/r/frontend@sha256:' + 'e' * 64, requests=4, run=docker), docker
+
+
+def test_default_probe_goes_direct_to_container_ignoring_proxy_env(monkeypatch):
+    result, _ = run_default_probe(monkeypatch, 200)
+    assert result['status'] == 'MEASURED'
+    assert {c for c in FakeConnection.seen if c[0] == 'init'} == {('init', '172.30.0.2', 3000)}
+    assert {c for c in FakeConnection.seen if c[0] != 'init'} == {('GET', '/login')}
+
+
+@pytest.mark.parametrize('status', [301, 302, 307, 308])
+def test_redirects_are_not_followed_and_count_as_failure(monkeypatch, status):
+    result, _ = run_default_probe(monkeypatch, status)
+    assert result['status'] == 'BLOCKED' and len(FakeConnection.seen) <= 2 * 60 + 2  # never followed to a Location
+
+
+def test_probe_refuses_other_target_or_path(monkeypatch):
+    seen = []
+    def probe_spy(url, timeout):
+        seen.append(url)
+        return 200
+    fast_sleep(monkeypatch)
+    result, _ = run_frontend(probe_spy)
+    assert set(seen) == {'http://172.30.0.2:3000/login'}
+    with pytest.raises(ValueError):
+        bench.frontend_load('img@sha256:' + 'e' * 64, path='/admin', run=FrontendDocker(), probe=probe_spy)
+    with pytest.raises(ValueError):
+        bench.frontend_load('img@sha256:' + 'e' * 64, network='bridge --privileged', run=FrontendDocker(), probe=probe_spy)
+
+
+@pytest.mark.parametrize('overrides', [
+    dict(container=dict(NetworkSettings=dict(Networks={'cloudforge-capacity-frontend': dict(IPAddress='172.30.0.2'),
+                                                       'bridge': dict(IPAddress='172.17.0.2')}, Ports={}))),
+    dict(container=dict(NetworkSettings=dict(Networks={'other': dict(IPAddress='172.30.0.2')}, Ports={}))),
+    dict(container=dict(NetworkSettings=dict(Networks={'cloudforge-capacity-frontend': dict(IPAddress='172.30.0.2')},
+                                             Ports={'3000/tcp': [dict(HostPort='3000')]}))),
+    dict(container=dict(HostConfig=dict(PortBindings={'3000/tcp': [dict(HostPort='3000')]}))),
+    dict(network=dict(Internal=False)),
+    dict(network=dict(Containers={'cid': dict(IPv4Address='172.30.0.2/16'), 'rogue': dict(IPv4Address='172.30.0.3/16')})),
+    dict(network=dict(Containers={'rogue': dict(IPv4Address='172.30.0.2/16')})),
+    dict(network=dict(Name='other')),
+    dict(network=dict(IPAM=dict(Config=[dict(Subnet='10.9.0.0/16')]))),
+    dict(container=dict(NetworkSettings=dict(Networks={'cloudforge-capacity-frontend': dict(IPAddress='8.8.8.8')}, Ports={}))),
+])
+def test_network_membership_and_isolation_are_verified_before_probing(overrides):
+    docker = FrontendDocker(**overrides)
+    result = bench.frontend_load('img@sha256:' + 'e' * 64, run=docker, probe=lambda *a: pytest.fail('probed'))
+    assert result['status'] == 'BLOCKED' and ('network', 'rm', docker.NET) in docker.calls

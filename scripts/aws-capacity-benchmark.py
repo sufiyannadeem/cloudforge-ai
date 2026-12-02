@@ -9,10 +9,13 @@ pushes, signs, provisions or deploys, and its output is measurement only, never 
 """
 import argparse
 import hashlib
+import http.client
+import ipaddress
 import json
 import os
 import re
 import secrets
+import stat
 import runpy
 import statistics
 import subprocess
@@ -20,12 +23,12 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from secure_paths import confined_path, relative_parts  # noqa: E402
 EXPECTED_RUN_ID = '46601095177'
 EXPECTED_RUN_ATTEMPT = '3'
 EXPECTED_REVISION = 'ad7e76bffe25c8d4d9bb790aac997aad1415420d'
@@ -41,6 +44,9 @@ FRONTEND_FLAGS = ['--read-only', '--user', '1001:1001', '--cap-drop', 'ALL', '--
 
 SERVICE_URL_NAMES = ('PROJECT_SERVICE_URL', 'INFRASTRUCTURE_SERVICE_URL', 'DEPLOYMENT_SERVICE_URL', 'AIOPS_SERVICE_URL',
                      'FINOPS_SERVICE_URL', 'PROMETHEUS_URL', 'GRAFANA_URL')
+SENSITIVE_DIRS = frozenset({'.cloudforge-rotation', '.ssh', '.aws', '.gnupg', '.git', '.kube', '.docker', '.config'})
+FRONTEND_PORT = 3000
+FRONTEND_PATH = '/login'
 SYNTHETIC_ORIGIN = 'https://benchmark.invalid'
 FRONTEND_SCOPE = 'unauthenticated /login only; frontend container only; backends, authenticated routes and TLS relay not exercised'
 
@@ -134,6 +140,8 @@ def frontend_load(image, *, requests=300, workers=4, path='/login', run=docker, 
                   network='cloudforge-capacity-frontend'):
     """Drive a bounded load against the unmodified frontend on an internal-only Docker network
     (no published port, no external route) and sample cgroup usage. Only 2xx counts as success."""
+    if path != FRONTEND_PATH or not re.fullmatch(r'[a-z0-9][a-z0-9_.-]{0,62}', network):
+        raise ValueError(f'Only GET {FRONTEND_PATH} on a plain Docker network name is permitted')
     run('network', 'create', '--internal', network)
     container = None
     env = synthetic_frontend_env()
@@ -141,6 +149,7 @@ def frontend_load(image, *, requests=300, workers=4, path='/login', run=docker, 
     env_file.write(''.join(f'{k}={v}\n' for k, v in env.items()))
     env_file.close()
     samples, stop = [], threading.Event()
+    expected = {}
     diagnostics = {}
 
     def diagnose():
@@ -160,21 +169,30 @@ def frontend_load(image, *, requests=300, workers=4, path='/login', run=docker, 
             time.sleep(0.5)
 
     def status_of(url, timeout):
-        try:
-            with urllib.request.urlopen(url, timeout=timeout) as response:
-                return response.status
-        except urllib.error.HTTPError as error:
-            return error.code
-        except OSError:
+        """One GET to the verified container only. http.client neither follows redirects (a 3xx is returned and counts
+        as a failure) nor consults proxy environment variables; any other target or path is refused."""
+        if url != expected['url']:
             return 0
+        connection = http.client.HTTPConnection(expected['address'], FRONTEND_PORT, timeout=timeout)
+        try:
+            connection.request('GET', FRONTEND_PATH, headers={'Accept': 'text/html'})
+            return connection.getresponse().status
+        except (OSError, http.client.HTTPException):
+            return 0
+        finally:
+            connection.close()
 
     probe = probe or status_of
     try:
         container = run('run', '-d', '--pull', 'never', '--network', network, '--env-file', env_file.name, *FRONTEND_FLAGS, image)
-        address = run('inspect', '--format', '{{(index .NetworkSettings.Networks "%s").IPAddress}}' % network, container)
-        if not re.fullmatch(r'[0-9]{1,3}(\.[0-9]{1,3}){3}', address):
-            return dict(workload='frontend', status='BLOCKED', reason='No internal container address', scope=FRONTEND_SCOPE, **diagnose())
-        url = f'http://{address}:3000{path}'
+        address, reason = verified_container_address(run, container, network)
+        if address is None:
+            return dict(workload='frontend', status='BLOCKED', reason=reason, scope=FRONTEND_SCOPE, **diagnose())
+        # Reviewed cleartext hop: the unmodified frontend image serves plain HTTP on :3000 and the only peer is this
+        # harness over a `docker network create --internal` bridge (no published port, no external route, nothing
+        # secret on the wire). `address` is validated above as a private, non-loopback IPv4 from `docker inspect`.
+        url = f'http://{address}:{FRONTEND_PORT}{path}'
+        expected.update(url=url, address=address)
         for _ in range(60):
             if 200 <= probe(url, 2) < 300:  # readiness is a 2xx, never merely "something answered"
                 break
@@ -227,6 +245,128 @@ def frontend_load(image, *, requests=300, workers=4, path='/login', run=docker, 
                     pass
 
 
+def internal_address(address):
+    """True only for a private, non-loopback, non-link-local IPv4 literal (a Docker internal-network address)."""
+    try:
+        ip = ipaddress.IPv4Address(address)
+    except ValueError:
+        return False
+    return ip.is_private and not (ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast)
+
+
+def benchmark_roots():
+    """Benchmark-specific trusted roots: this checkout and, on a hosted runner, RUNNER_TEMP. A private (owner-only)
+    first-level directory under the system temp dir is also accepted as staging. The credential-rotation and evidence
+    stores that other operator tools trust are deliberately not roots here."""
+    roots = [ROOT]
+    if os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('RUNNER_TEMP'):
+        roots.append(Path(os.environ['RUNNER_TEMP']).absolute())
+    return roots
+
+
+def staging_root(absolute):
+    temp = Path(tempfile.gettempdir()).resolve()
+    if absolute.is_relative_to(temp) and len(absolute.relative_to(temp).parts) >= 2:
+        staging = temp / absolute.relative_to(temp).parts[0]
+        try:
+            info = staging.lstat()
+        except FileNotFoundError:
+            return None
+        if stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o077:
+            return staging
+    return None
+
+
+def benchmark_path(value, *, must_exist):
+    """Lexically and component-wise validated path inside a benchmark root: no traversal, links or sensitive directories."""
+    raw = os.fspath(value)
+    if not isinstance(raw, str) or not raw or raw.startswith('-'):
+        raise ValueError('Explicit benchmark path required')
+    relative_parts(raw[1:] if raw.startswith('/') else raw)
+    absolute = Path(os.path.abspath(raw))
+    if SENSITIVE_DIRS & set(absolute.parts):
+        raise ValueError('Sensitive directory denied')
+    for root in (*benchmark_roots(), staging_root(absolute)):
+        if root is None or root == Path('/') or not root.is_absolute() or absolute == root or not absolute.is_relative_to(root):
+            continue
+        relative = absolute.relative_to(root).as_posix()
+        if SENSITIVE_DIRS & set(relative.split('/')):
+            raise ValueError('Sensitive directory denied')
+        return confined_path(root, relative, must_exist=must_exist)
+    raise ValueError('Path outside approved benchmark workspace')
+
+
+def checked_input(path):
+    result = benchmark_path(path, must_exist=True)
+    info = result.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError('Single-link regular file required')
+    return result
+
+
+def checked_output(path):
+    """Validate an output destination (callers do this before any Docker or other side effect)."""
+    result = benchmark_path(path, must_exist=False)
+    if not result.parent.is_dir():
+        raise ValueError('Output directory must exist')
+    if result.exists() or result.is_symlink():
+        info = result.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError('Single-link regular output file required')
+    return result
+
+
+def read_bytes(path):
+    """Validate, then open without following links and re-check the descriptor (no check/use gap)."""
+    fd = os.open(checked_input(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, 'O_CLOEXEC', 0))
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError('Single-link regular file required')
+        return stream.read()
+
+
+def write_bytes(path, data):
+    target = checked_output(path)
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, 'O_CLOEXEC', 0), 0o600)
+    with os.fdopen(fd, 'wb') as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise ValueError('Unsafe benchmark output')
+        stream.truncate(0)
+        stream.write(data)
+
+
+def read_json(path):
+    return json.loads(read_bytes(path))
+
+
+def write_json(path, value, **kwargs):
+    write_bytes(path, json.dumps(value, **kwargs).encode())
+
+
+def verified_container_address(run, container, network):
+    """Inspect the container and network: the container must be attached to exactly the internal network, publish no
+    port, and be the network's only member. Returns (private IPv4, None) or (None, reason)."""
+    try:
+        info = json.loads(run('inspect', '--format', '{{json .}}', container))
+        net = json.loads(run('network', 'inspect', '--format', '{{json .}}', network))
+        attached = info['NetworkSettings']['Networks']
+        address = attached[network]['IPAddress']
+        subnets = [ipaddress.ip_network(c['Subnet']) for c in net['IPAM']['Config']]
+        members = {k: v.get('IPv4Address', '').split('/')[0] for k, v in (net.get('Containers') or {}).items()}
+        published = any(info['NetworkSettings'].get('Ports', {}).values()) or any(info['HostConfig'].get('PortBindings', {}).values())
+        if set(attached) != {network} or net['Name'] != network or net.get('Internal') is not True or published:
+            return None, 'Container is not isolated on the internal benchmark network'
+        if set(members) != {info['Id']} or members[info['Id']] != address:
+            return None, 'Unexpected benchmark network membership'
+        if not internal_address(address) or not any(ipaddress.ip_address(address) in subnet for subnet in subnets):
+            return None, 'No internal container address'
+    except (RuntimeError, ValueError, KeyError, TypeError, AttributeError):
+        return None, 'No internal container address'
+    return address, None
+
+
 def not_measured_services(manifest):
     """Services needing PostgreSQL or external dependencies are listed, never silently passed."""
     measured = {'aiops-rag', 'frontend'}
@@ -234,17 +374,17 @@ def not_measured_services(manifest):
 
 
 def sha256_file(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    return hashlib.sha256(read_bytes(path)).hexdigest()
 
 
 def load_rag_matrix(directory):
     """Read rag-<cpus>-<phase>.json for the whole CPU matrix; a missing run is an error, not a skip."""
-    directory = Path(directory)
+    directory = os.fspath(directory).rstrip('/') or '/'
     matrix, artifacts = {}, {}
     for cpus in RAG_CPUS:
         for phase in RAG_PHASES:
-            file = directory / f'rag-{cpus}-{phase}.json'
-            matrix.setdefault(cpus, {})[phase] = json.loads(file.read_text())
+            file = f'{directory}/rag-{cpus}-{phase}.json'
+            matrix.setdefault(cpus, {})[phase] = read_json(file)
             artifacts[f'rag-{cpus}-{phase}'] = file
     return matrix, artifacts
 
@@ -287,27 +427,30 @@ def main(argv=None):
         evidence.add_argument('--' + name, required=True)
     args = parser.parse_args(argv)
     try:
+        output = checked_output(args.output)  # destination validated before Docker, cosign or any other side effect
         if args.command == 'verify-release':
-            manifest = verify_release(args.contract, args.bundle, args.contract_sha256, args.repository, args.revision,
+            # Authenticated downstream (hash + cosign) only from paths already confined to benchmark roots.
+            contract, bundle = checked_input(args.contract), checked_input(args.bundle)
+            manifest = verify_release(str(contract), str(bundle), args.contract_sha256, args.repository, args.revision,
                                       args.run_id, args.run_attempt, args.profile)
-            Path(args.output).write_text(json.dumps(manifest))
+            write_json(args.output, manifest)
         elif args.command == 'verify-images':
-            manifest = json.loads(Path(args.manifest).read_text())
-            Path(args.output).write_text(json.dumps(verify_images(manifest)))
+            manifest = read_json(args.manifest)
+            write_json(args.output, verify_images(manifest))
         elif args.command == 'frontend-load':
-            manifest = json.loads(Path(args.manifest).read_text())
+            manifest = read_json(args.manifest)
             measured = frontend_load(manifest['images']['frontend'])
-            Path(args.output).write_text(json.dumps(measured))
+            write_json(args.output, measured)
             if measured['status'] != 'MEASURED':
                 raise RuntimeError(f"frontend load {measured['status']}: {measured.get('reason')}")
         else:
-            load_json = lambda p: json.loads(Path(p).read_text())  # noqa: E731
+            load_json = read_json
             check_invocation(EXPECTED_RUN_ID, EXPECTED_RUN_ATTEMPT, load_json(args.manifest)['revision'], args.contract_sha256)
             rag, rag_files = load_rag_matrix(args.rag_dir)
             result = assemble_evidence(load_json(args.manifest), args.contract_sha256, load_json(args.identities), rag,
                                        load_json(args.frontend), bundle_sha256=sha256_file(args.bundle),
-                                       artifacts=dict(rag_files, frontend=Path(args.frontend)))
-            Path(args.output).write_text(json.dumps(result, indent=2))
+                                       artifacts=dict(rag_files, frontend=args.frontend))
+            write_json(args.output, result, indent=2)
     except (OSError, KeyError, ValueError, RuntimeError, subprocess.SubprocessError, json.JSONDecodeError) as error:
         print(f'NO-GO: {error}', file=sys.stderr)
         return 2
