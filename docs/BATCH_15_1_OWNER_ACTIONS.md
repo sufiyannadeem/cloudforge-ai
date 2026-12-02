@@ -63,3 +63,9 @@ gh workflow run semantic-release-verification.yml --repo sufiyannadeem/cloudforg
 ```
 
 Preparation is not semantic verification. Candidate approval, verification and GHCR publication are further explicit gates; use current workflow input schemas after real evidence exists. No guessed IDs, fake passing receipts or blanket dispatch sequence. The historical controller handoff requires separately authenticated controller artifacts; an application-only contract cannot authorize Argo controllers. AWS remains NO-GO until actual runtime/controller trust and quota/capacity/saved-plan/cost gates pass. No AWS commands are authorized here.
+
+## Final integrated review ordering
+
+The private final package supersedes the earlier generic sequence: verify package hashes/final SHA; approve enumerated scope; owner-sign and validate the current-contract short-lived closure; publish it preserving every entry; apply only approved fresh settings payloads; push without force; observe exact-head PR checks; run approved hosted verification subject to unchanged environment restrictions. Protected merge and subsequent main-SHA authorization remain explicit gates. The 6eb7a87 renewal cannot authorize any later source commit.
+
+Durable design approval is not activation. The production evaluator and external monotonic revocation custody are not enrolled. Rollback revokes new historical authority and returns to strict exact-SHA checks, preserves mandatory/no-bypass controls and uses protected revert commits, never rewritten history or broad suppressions.

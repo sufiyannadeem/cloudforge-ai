@@ -99,6 +99,7 @@ jobs:
           "$RUNNER_TEMP/ci-security-venv/bin/python" -m pytest \
             tests/test_ci_gitleaks_gate.py \
             tests/test_ci_lifecycle.py \
+            tests/test_batch_11_1_security.py \
             tests/test_controller_trust.py \
             tests/test_controller_acquisition.py \
             tests/test_isolated_validation.py \

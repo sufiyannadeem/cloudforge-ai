@@ -82,3 +82,16 @@ Base: PR #73, c14b4a210efb346c5c25da0edc454dfd92f93c1e. No publication or AWS au
 - `tests/test_solo_credential_closure_review.py`
 - `tests/test_strict_credential_closure.py`
 - `tests/test_unchanged_input_guard.py`
+
+## Final integrated review continuation (from 6eb7a87)
+- All original 25 paths reviewed; original full diff exported privately. Added 24 actual skip-step adversarial cases. Initial harness lacked Python on PATH; corrected it to the test interpreter and required the precise denial message. All 24 then passed.
+- Both previously skipped checks passed: native monitoring/schema with checksum-verified public tools/schema; offline bootstrap/dev Terraform validation with pinned Terraform 1.17.2 and a cached provider checked against existing readonly locks. No backend, plan, apply or AWS credentials used.
+- Manifest accounts for 474 files: 227 integrated paths remain present; 131 stale conflicts, 93 generated records, 2 sensitive probes and 36 ignored exclusions are not restored. The public-safe metric exception canary is restored and included in mandatory CI. Seven remaining public-safe entries are historical docs/checklists with stale instructions; four SANITIZE, three REGENERATE and six PRIVATE_ONLY entries keep explicit dispositions in the private review package. No missing newer application implementation was identified in the stale-source set.
+- Durable-model review covers replay, tampering, revocation delay/rollback, expiry, compromise and current-tree new-secret rejection. Production activation remains blocked on reviewed implementation and authenticated external custody. Current trust contract is unchanged.
+- Final private package contains full exports, policy changes, ordered owner commands, security implications and fail-closed rollback. No signing, remote settings, publication or AWS operations performed.
+
+### Final continuation verification
+- Consolidated integrated repository suite: **1705 passed, 10 subtests passed, zero skips** (124.87 s). Both former native/provider blockers are resolved for local validation; this does not attest a production AWS plan or runtime.
+- Actionlint and current-source Gitleaks passed. Source history still requires the exact six canonical historical dispositions; no new findings were introduced.
+- Live verification environment permits only main and requires owner review with admin bypass disabled. Preserve it: pre-merge automatic PR checks, then separately approved protected merge/fresh main authorization before consolidated hosted dispatch. No feature-branch environment expansion proposed.
+- Final owner package covers exact-SHA signing/publication, source push, observed-context settings, hosted sequencing and fail-closed rollback. Durable activation is explicitly non-executable until the reviewed evaluator and authenticated monotonic checkpoint/revocation delivery exist.
