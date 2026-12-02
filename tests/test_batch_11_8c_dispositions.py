@@ -17,6 +17,10 @@ A=B['A'];RAW=B['RAW'];CATALOG=ROOT/'deploy/readiness/phase3a/finding-disposition
 
 
 def fixture(tmp_path,monkeypatch):
+    factory=runpy.run_path(str(ROOT/'tests/synthetic_dispositions.py'))['fixture']
+    catalog,working=factory(ROOT,tmp_path)
+    monkeypatch.setitem(fixture.__globals__,'CATALOG',catalog)
+    monkeypatch.setitem(fixture.__globals__,'WORKING_REPORT',working)
     monkeypatch.setattr(M['time'],'time',lambda:1000)
     verifier,intent,envelope=B['raw_fixture'](tmp_path)
     def key(name):
@@ -39,7 +43,7 @@ def fixture(tmp_path,monkeypatch):
     closure={'enrollment':enrollment,'enrollment_signature':authority_sign(enrollment),'receipt':receipt,'signature':sign(receipt)}
     paths={}
     for name,source in [('history_gitleaks','history-gitleaks.redacted.json'),('working_gitleaks','working-gitleaks.redacted.json')]:
-        path=tmp_path/envelope['index']['reports'][name]['path'];path.write_bytes((ROOT/'deploy/readiness/phase3a'/source).read_bytes());paths[name]=path
+        path=tmp_path/envelope['index']['reports'][name]['path'];path.write_bytes((WORKING_REPORT if name=='working_gitleaks' else ROOT/'deploy/readiness/phase3a'/source).read_bytes());paths[name]=path
         envelope['index']['reports'][name].update(sha256=digest(path.read_bytes()),exit_code=1)
     p=dict(id='synthetic-disposition-policy',purpose='historical-credential-dispositions',reviewer_id=2,requester_id=1,
         **{k:intent[k] for k in ['source','repository','workflow','run_id','run_attempt','scope_sha256']},catalog_sha256=trust['catalog_sha256'],

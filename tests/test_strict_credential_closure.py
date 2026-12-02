@@ -124,3 +124,12 @@ def test_duplicate_json_fields_and_changed_nonsecret_evidence_deny(tmp_path):
     policy=tmp_path/'policy.json';policy.write_text(json.dumps(catalog))
     result=REVIEW['evaluate'](REPORTS,policy)
     assert next(x for x in result['findings'] if x['id']=='PF-1')['status']=='DENIED'
+
+
+@pytest.fixture(autouse=True)
+def synthetic_working_inputs(tmp_path,monkeypatch):
+    global CATALOG
+    factory=runpy.run_path(str(ROOT/'tests/synthetic_dispositions.py'))['fixture']
+    catalog,working=factory(ROOT,tmp_path)
+    monkeypatch.setitem(globals(),'CATALOG',catalog)
+    monkeypatch.setitem(globals(),'REPORTS',[REPORTS[0],working])

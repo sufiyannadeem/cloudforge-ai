@@ -98,6 +98,15 @@ jobs:
           set -euo pipefail
           "$RUNNER_TEMP/ci-security-venv/bin/python" -m pytest \
             tests/test_ci_gitleaks_gate.py \
+            tests/test_ci_lifecycle.py \
+            tests/test_controller_trust.py \
+            tests/test_controller_acquisition.py \
+            tests/test_isolated_validation.py \
+            tests/test_unchanged_input_guard.py \
+            tests/test_release_gates_publish.py \
+            tests/test_strict_credential_closure.py \
+            tests/test_batch_11_8c_dispositions.py \
+            tests/test_solo_credential_closure_review.py \
             tests/test_release_images.py \
             tests/test_release_packaging.py \
             tests/test_preview_safety.py \

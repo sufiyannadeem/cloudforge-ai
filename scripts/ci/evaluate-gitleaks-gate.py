@@ -74,7 +74,9 @@ def run_gitleaks(report_path: Path, source_dir: Path | None = None) -> int:
         if proc.returncode not in (0, 1):
             raise RuntimeError(f"Gitleaks failed unexpectedly (exit {proc.returncode})")
         scanned = Path(directory) / "report.json"
-        raw = read_review_bytes(scanned) if scanned.exists() else b"[]\n"
+        if not scanned.is_file():
+            raise RuntimeError('Gitleaks did not produce a report; scan cannot be declared clean')
+        raw = read_review_bytes(scanned)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     fd = WORKSPACE["open_review_descriptor"](report_path, os.O_WRONLY | os.O_EXCL | os.O_CREAT)
     with os.fdopen(fd, "wb") as output:

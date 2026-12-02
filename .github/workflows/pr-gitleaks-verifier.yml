@@ -9,6 +9,7 @@ on:
       - opened
       - synchronize
       - reopened
+      - edited
 
 permissions:
   contents: read
@@ -74,6 +75,16 @@ jobs:
             echo "Fetched PR SHA ($fetched_sha) does not match event head SHA ($GITHUB_PR_HEAD_SHA)" >&2
             exit 1
           fi
+
+      - name: Reject native skip directives using trusted base tooling
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          git --git-dir="$RUNNER_TEMP/pr-mirror.git" log -1 --format=%B refs/heads/pr-head > "$RUNNER_TEMP/pr-message.txt"
+          printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" >> "$RUNNER_TEMP/pr-message.txt"
+          python scripts/ci/check-ci-skip-directives.py < "$RUNNER_TEMP/pr-message.txt"
 
       - name: Run trusted base verifier against bare PR history (zero closure secrets)
         env:
