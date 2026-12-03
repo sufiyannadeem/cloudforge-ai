@@ -113,6 +113,14 @@ def test_candidate_inner_bindings_and_corruption(tmp_path):
         repository='sufiyannadeem/cloudforge-ai',acquisition_lock_sha256=digest(ROOT/'ci/integration-acquisition.json'),
         corpus_source_sha256=lock['semantic']['preparation']['corpus_source_sha256'])))
     assert pack['validate'](tmp_path,lock,'a'*40)==config
+    # A previously approved configuration cannot authorize the replacement base.
+    stale=dict(config, AIOPS_GLIBC_BASE=(
+        'mcr.microsoft.com/azurelinux/distroless/python@sha256:'
+        '6a7114c0debbe0b58718c7040f7cc2b02245c7a526f7f581d8b3292941a57d4f'))
+    (tmp_path/'configuration.json').write_text(json.dumps(stale))
+    with pytest.raises(ValueError,match='Pretrained glibc profile'):
+        pack['validate'](tmp_path,lock,'a'*40)
+    (tmp_path/'configuration.json').write_text(json.dumps(config))
     with pytest.raises(ValueError):pack['validate'](tmp_path,lock,'b'*40)
     (tmp_path/'model/model.onnx').write_bytes(b'corrupt')
     with pytest.raises(ValueError,match='Model source'):pack['validate'](tmp_path,lock,'a'*40)
@@ -131,7 +139,11 @@ def test_failed_raw_scan_is_retained_without_weakening_the_gate():
 
 def test_rag_distroless_base_and_reused_lock_checks(tmp_path):
     lock=json.loads((ROOT/'ci/integration-acquisition.json').read_bytes())
-    assert lock['semantic']['glibc_base'].startswith('mcr.microsoft.com/azurelinux/distroless/python@sha256:')
+    # Official 20261128 linux/amd64 manifest: both OpenSSL RPMs are 3.3.7-9.azl3.
+    # Reverting to the previous base reintroduces CVE-2026-107493.
+    assert lock['semantic']['glibc_base'] == (
+        'mcr.microsoft.com/azurelinux/distroless/python@sha256:'
+        '5e67aa0fbda77597bb8c7f13ca909d8b998c7d92886ad5eef91ee0b5ddad2fc9')
     rag=(ROOT/'services/aiops-service/Dockerfile.rag').read_text()
     assert 'mcr.microsoft.com/azurelinux/base/python:3.12@sha256:' in rag
     assert 'ARG AIOPS_GLIBC_BASE\nFROM ${AIOPS_GLIBC_BASE}' in rag
