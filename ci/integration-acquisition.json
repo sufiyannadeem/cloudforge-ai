@@ -119,7 +119,7 @@
   },
   "semantic": {
     "delivery": "approval-gated-same-sha-actions-candidate",
-    "glibc_base": "mcr.microsoft.com/azurelinux/distroless/python@sha256:6a7114c0debbe0b58718c7040f7cc2b02245c7a526f7f581d8b3292941a57d4f",
+    "glibc_base": "mcr.microsoft.com/azurelinux/distroless/python@sha256:5e67aa0fbda77597bb8c7f13ca909d8b998c7d92886ad5eef91ee0b5ddad2fc9",
     "preparation": {
       "model_id": "sentence-transformers/all-MiniLM-L6-v2",
       "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
