@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "authorization_required": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "defects_in_prior_result_to_correct": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "gates": {
+      "additionalProperties": false,
+      "properties": {
+        "four_modules_preserved": {
+          "type": "boolean"
+        },
+        "network_downloads_now": {
+          "type": "boolean"
+        },
+        "security_gates": {
+          "type": "string"
+        },
+        "solo_policy_active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "four_modules_preserved",
+        "network_downloads_now",
+        "security_gates",
+        "solo_policy_active"
+      ],
+      "type": "object"
+    },
+    "input_result_sha256": {
+      "type": "string"
+    },
+    "missing_inputs": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "phases_single_launcher_sequence": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "budget_s": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "budget_s",
+          "id",
+          "method",
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "reconciliation": {
+      "additionalProperties": false,
+      "properties": {
+        "deleted_evidence": {
+          "type": "string"
+        },
+        "publisher_trust": {
+          "type": "string"
+        },
+        "runtime": {
+          "type": "string"
+        },
+        "seccomp": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "deleted_evidence",
+        "publisher_trust",
+        "runtime",
+        "seccomp"
+      ],
+      "type": "object"
+    },
+    "resource_budget": {
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "type": "integer"
+        },
+        "memory_bytes": {
+          "type": "integer"
+        },
+        "new_evidence_dir": {
+          "type": "string"
+        },
+        "pids": {
+          "type": "integer"
+        },
+        "slack_seconds": {
+          "type": "number"
+        },
+        "tmpfs_bytes": {
+          "type": "integer"
+        },
+        "wall_seconds_phases": {
+          "type": "integer"
+        },
+        "wall_seconds_remaining": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cpu",
+        "memory_bytes",
+        "new_evidence_dir",
+        "pids",
+        "slack_seconds",
+        "tmpfs_bytes",
+        "wall_seconds_phases",
+        "wall_seconds_remaining"
+      ],
+      "type": "object"
+    },
+    "reuse": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "authorization_required",
+    "defects_in_prior_result_to_correct",
+    "gates",
+    "input_result_sha256",
+    "missing_inputs",
+    "phases_single_launcher_sequence",
+    "reconciliation",
+    "resource_budget",
+    "reuse",
+    "schema_version",
+    "status"
+  ],
+  "title": "Historical batch-11-9-closure-plan.PROPOSED.json structural review schema",
+  "type": "object"
+}

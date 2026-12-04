@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "acceptance_criteria": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "authorization_limits": {
+      "additionalProperties": false,
+      "properties": {
+        "execution": {
+          "additionalProperties": false,
+          "properties": {
+            "budget_seconds": {
+              "type": "number"
+            },
+            "cpu": {
+              "type": "integer"
+            },
+            "launcher": {
+              "type": "string"
+            },
+            "memory_bytes": {
+              "type": "integer"
+            },
+            "network": {
+              "type": "string"
+            },
+            "no_extension": {
+              "type": "boolean"
+            },
+            "phase_order": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "pids": {
+              "type": "integer"
+            },
+            "workspace_bytes": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "budget_seconds",
+            "cpu",
+            "launcher",
+            "memory_bytes",
+            "network",
+            "no_extension",
+            "phase_order",
+            "pids",
+            "workspace_bytes"
+          ],
+          "type": "object"
+        },
+        "network": {
+          "additionalProperties": false,
+          "properties": {
+            "allowlist": {
+              "type": "string"
+            },
+            "cumulative_remaining_before": {
+              "type": "string"
+            },
+            "max_bytes": {
+              "type": "integer"
+            },
+            "max_requests": {
+              "type": "integer"
+            },
+            "max_seconds": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "allowlist",
+            "cumulative_remaining_before",
+            "max_bytes",
+            "max_requests",
+            "max_seconds"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "execution",
+        "network"
+      ],
+      "type": "object"
+    },
+    "comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "A_keep_8.6.8_stack": {
+          "additionalProperties": false,
+          "properties": {
+            "auth": {
+              "type": "string"
+            },
+            "compat": {
+              "type": "string"
+            },
+            "cve": {
+              "type": "string"
+            },
+            "versions": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "auth",
+            "compat",
+            "cve",
+            "versions"
+          ],
+          "type": "object"
+        },
+        "B_migrate_8.12_stack": {
+          "additionalProperties": false,
+          "properties": {
+            "auth": {
+              "type": "string"
+            },
+            "compat": {
+              "type": "string"
+            },
+            "cve": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string"
+            },
+            "versions": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "auth",
+            "compat",
+            "cve",
+            "verdict",
+            "versions"
+          ],
+          "type": "object"
+        },
+        "C_official_distribution": {
+          "additionalProperties": false,
+          "properties": {
+            "debian_distro_source": {
+              "type": "string"
+            },
+            "docker_official_redis_alpine": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "debian_distro_source",
+            "docker_official_redis_alpine",
+            "verdict"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "A_keep_8.6.8_stack",
+        "B_migrate_8.12_stack",
+        "C_official_distribution"
+      ],
+      "type": "object"
+    },
+    "exact_closure": {
+      "additionalProperties": false,
+      "properties": {
+        "classification_rule": {
+          "type": "string"
+        },
+        "pins": {
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string"
+            },
+            "nested": {
+              "type": "string"
+            },
+            "redis_core": {
+              "type": "string"
+            },
+            "redisbloom": {
+              "type": "string"
+            },
+            "redisearch": {
+              "type": "string"
+            },
+            "redisjson": {
+              "type": "string"
+            },
+            "redistimeseries": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "image",
+            "nested",
+            "redis_core",
+            "redisbloom",
+            "redisearch",
+            "redisjson",
+            "redistimeseries"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "classification_rule",
+        "pins"
+      ],
+      "type": "object"
+    },
+    "infeasible_requirements": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "missing_evidence": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "string"
+              },
+              "urls": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "item",
+              "note",
+              "requests",
+              "urls"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "integer"
+              },
+              "urls": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "item",
+              "requests",
+              "urls"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "integer"
+              },
+              "urls": {
+                "items": {},
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "item",
+              "requests",
+              "urls"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "item": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "string"
+              },
+              "urls": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "item",
+              "requests",
+              "urls"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "not_done": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "owner_decisions_required": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "review_basis": {
+      "type": "string"
+    },
+    "reviewed_result_sha256": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "selected_path": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "acceptance_criteria",
+    "authorization_limits",
+    "comparison",
+    "exact_closure",
+    "infeasible_requirements",
+    "missing_evidence",
+    "not_done",
+    "owner_decisions_required",
+    "review_basis",
+    "reviewed_result_sha256",
+    "schema_version",
+    "selected_path",
+    "status"
+  ],
+  "title": "Historical batch-11-9-definitive-closure-plan.PROPOSED.json structural review schema",
+  "type": "object"
+}

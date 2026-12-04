@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "compliance_inventory_sha256": {
+      "type": "string"
+    },
+    "download_attempts": {
+      "type": "integer"
+    },
+    "next_module_vendor_step": {
+      "additionalProperties": false,
+      "properties": {
+        "download_authorized": {
+          "type": "boolean"
+        },
+        "max_future_batch_bytes": {
+          "type": "integer"
+        },
+        "max_future_batch_objects": {
+          "type": "integer"
+        },
+        "max_future_object_bytes": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "required": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "download_authorized",
+        "max_future_batch_bytes",
+        "max_future_batch_objects",
+        "max_future_object_bytes",
+        "reason",
+        "required"
+      ],
+      "type": "object"
+    },
+    "object_byte_cap": {
+      "type": "integer"
+    },
+    "objects": {
+      "type": "integer"
+    },
+    "prerequisite": {
+      "type": "string"
+    },
+    "prohibited": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "retries": {
+      "type": "integer"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "source": {
+      "additionalProperties": false,
+      "properties": {
+        "archive_bytes": {
+          "type": "null"
+        },
+        "archive_sha256": {
+          "type": "string"
+        },
+        "archive_url": {
+          "type": "string"
+        },
+        "checksum_binding": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "commit_signature_verified": {
+          "type": "boolean"
+        },
+        "publisher_authentication_complete": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "archive_bytes",
+        "archive_sha256",
+        "archive_url",
+        "checksum_binding",
+        "commit",
+        "commit_signature_verified",
+        "publisher_authentication_complete",
+        "version"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "type": "string"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "properties": {
+        "existing_private_parent": {
+          "type": "string"
+        },
+        "new_child": {
+          "type": "string"
+        },
+        "requirements": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "existing_private_parent",
+        "new_child",
+        "requirements"
+      ],
+      "type": "object"
+    },
+    "substitutions": {
+      "type": "boolean"
+    },
+    "total_byte_cap": {
+      "type": "integer"
+    },
+    "transport": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ambient_credentials_proxy_config": {
+          "type": "boolean"
+        },
+        "initial_url": {
+          "type": "string"
+        },
+        "max_redirects": {
+          "type": "integer"
+        },
+        "protocol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "allowed_hosts",
+        "ambient_credentials_proxy_config",
+        "initial_url",
+        "max_redirects",
+        "protocol"
+      ],
+      "type": "object"
+    },
+    "validation": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "wall_seconds": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "compliance_inventory_sha256",
+    "download_attempts",
+    "next_module_vendor_step",
+    "object_byte_cap",
+    "objects",
+    "prerequisite",
+    "prohibited",
+    "purpose",
+    "retries",
+    "schema_version",
+    "source",
+    "status",
+    "storage",
+    "substitutions",
+    "total_byte_cap",
+    "transport",
+    "validation",
+    "wall_seconds"
+  ],
+  "title": "Historical batch-11-9-redis-source-acquisition.PROPOSED.json structural review schema",
+  "type": "object"
+}

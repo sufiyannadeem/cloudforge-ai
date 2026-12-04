@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "acquisition_used_cumulative": {
+      "additionalProperties": false,
+      "properties": {
+        "bytes": {
+          "type": "string"
+        },
+        "requests": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "requests",
+        "seconds"
+      ],
+      "type": "object"
+    },
+    "authentication_outcomes": {
+      "additionalProperties": false,
+      "properties": {
+        "alpine_oci": {
+          "type": "string"
+        },
+        "claim_reconciliation": {
+          "type": "string"
+        },
+        "debian_signed_comparison": {
+          "type": "string"
+        },
+        "individual": {
+          "additionalProperties": false,
+          "properties": {
+            "LibMR c6a5ed62": {
+              "type": "string"
+            },
+            "RediSearch 03edbf8a": {
+              "type": "string"
+            },
+            "RedisBloom fa800047": {
+              "type": "string"
+            },
+            "RedisModulesSDK 3b2f6840": {
+              "type": "string"
+            },
+            "RedisModulesSDK 58ae8fc1": {
+              "type": "string"
+            },
+            "RedisTimeSeries 8fbddf0b": {
+              "type": "string"
+            },
+            "fast_double_parser 47d76a06": {
+              "type": "string"
+            },
+            "readies f31347bf": {
+              "type": "string"
+            },
+            "t-digest-c 5b89d70a": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "LibMR c6a5ed62",
+            "RediSearch 03edbf8a",
+            "RedisBloom fa800047",
+            "RedisModulesSDK 3b2f6840",
+            "RedisModulesSDK 58ae8fc1",
+            "RedisTimeSeries 8fbddf0b",
+            "fast_double_parser 47d76a06",
+            "readies f31347bf",
+            "t-digest-c 5b89d70a"
+          ],
+          "type": "object"
+        },
+        "publisher_attribution": {
+          "type": "string"
+        },
+        "unauthenticated": {
+          "type": "string"
+        },
+        "web_flow_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "alpine_oci",
+        "claim_reconciliation",
+        "debian_signed_comparison",
+        "individual",
+        "publisher_attribution",
+        "unauthenticated",
+        "web_flow_key"
+      ],
+      "type": "object"
+    },
+    "blockers": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "erratum": {
+      "additionalProperties": false,
+      "properties": {
+        "redisearch_03edbf8a": {
+          "type": "string"
+        },
+        "redisearch_pin": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "redisearch_03edbf8a",
+        "redisearch_pin"
+      ],
+      "type": "object"
+    },
+    "execution": {
+      "additionalProperties": false,
+      "properties": {
+        "blocked": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "budget_remaining_seconds": {
+          "type": "number"
+        },
+        "launcher": {
+          "type": "string"
+        },
+        "no_extension": {
+          "type": "boolean"
+        },
+        "phase_1_libevent_regress": {
+          "additionalProperties": false,
+          "properties": {
+            "eligible_now": {
+              "type": "boolean"
+            },
+            "scope": {
+              "type": "string"
+            },
+            "seconds": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "eligible_now",
+            "scope",
+            "seconds"
+          ],
+          "type": "object"
+        },
+        "phase_2_redisbloom": {
+          "additionalProperties": false,
+          "properties": {
+            "gate": {
+              "type": "string"
+            },
+            "seconds": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "gate",
+            "seconds"
+          ],
+          "type": "object"
+        },
+        "slack_seconds": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "blocked",
+        "budget_remaining_seconds",
+        "launcher",
+        "no_extension",
+        "phase_1_libevent_regress",
+        "phase_2_redisbloom",
+        "slack_seconds"
+      ],
+      "type": "object"
+    },
+    "preserved": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "provenance_evidence_index_sha256": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "acquisition_used_cumulative",
+    "authentication_outcomes",
+    "blockers",
+    "erratum",
+    "execution",
+    "preserved",
+    "provenance_evidence_index_sha256",
+    "schema_version",
+    "status"
+  ],
+  "title": "Historical batch-11-9-closure-plan-executable.PROPOSED.json structural review schema",
+  "type": "object"
+}

@@ -129,6 +129,22 @@ def verify_probe(out: str):
     if set(nets) - {'lo'}: raise RuntimeError(f'network interfaces present: {nets}')
 
 
+SESSION_IDLE_PAYLOAD = ('/bin/sh', '-c', 'trap "exit 0" TERM INT; while :; do sleep 60 & wait $!; done')
+
+
+def expected_session_cmd(name, inputs, work_size='4g', cpus='2', memory='4g', pids='128'):
+    """The ONLY permitted detached session container argv shape."""
+    base = expected_cmd(name, inputs, work_size=work_size, cpus=cpus, memory=memory, pids=pids, payload=SESSION_IDLE_PAYLOAD)
+    return base[:2] + ['-d'] + base[2:]
+
+
+def validate_session_cmd(cmd, name, inputs):
+    if cmd != expected_session_cmd(name, inputs):
+        raise ValueError('session argv differs from exact allowlist')
+    if not Path(inputs).is_dir():
+        raise FileNotFoundError(inputs)
+
+
 def _exec(cmd, name, timeout, sh):
     try:
         r = sh(cmd, capture_output=True, text=True, timeout=timeout)
@@ -139,8 +155,18 @@ def _exec(cmd, name, timeout, sh):
         return 124, ''
 
 
+def _exec_capture(cmd, name, timeout, sh):
+    try:
+        r = sh(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout, getattr(r, 'stderr', '') or ''
+    except subprocess.TimeoutExpired:
+        sh(['docker', 'kill', name], capture_output=True)
+        sh(['docker', 'rm', '-f', name], capture_output=True)  # container only, never evidence
+        return 124, '', 'timeout expired'
+
+
 def run(phase, inputs, payload, budget, ledger=LEDGER, sh=subprocess.run):
-    """Sole execution path: preflight -> reserve -> probe -> payload; ledger closed in finally."""
+    """Sole single-shot execution path: preflight -> reserve -> probe -> payload; ledger closed in finally."""
     preflight(sh)
     rid = reserve(ledger, phase, budget)
     t0 = time.monotonic()
@@ -156,6 +182,45 @@ def run(phase, inputs, payload, budget, ledger=LEDGER, sh=subprocess.run):
         validate_cmd(cmd, name, inputs, payload)
         return _exec(cmd, name, max(1.0, budget - (time.monotonic() - t0)), sh)
     finally:
+        _append(ledger, {'ev': 'end', 'id': rid, 'elapsed': round(time.monotonic() - t0, 3)})
+
+
+def run_session(phase, inputs, callback, budget, ledger=LEDGER, sh=subprocess.run):
+    """Host-orchestrated confined session: preserves /work tmpfs across docker exec steps while keeping trusted state on host."""
+    preflight(sh)
+    rid = reserve(ledger, phase, budget)
+    t0 = time.monotonic()
+    name = f'cf119-sess-{rid[:12]}'
+    start_cmd = expected_session_cmd(name, inputs)
+    validate_session_cmd(start_cmd, name, inputs)
+    started = False
+    try:
+        rc, _ = _exec(start_cmd, name, 30, sh)
+        if rc != 0:
+            raise RuntimeError('session container start failed')
+        started = True
+        rc_p, out_p = _exec(['docker', 'exec', name, *PROBE], name, 30, sh)
+        if rc_p != 0:
+            raise RuntimeError('probe failed')
+        verify_probe(out_p)
+        rc_t, _ = _exec(['docker', 'exec', name, '/bin/mkdir', '-p', '/work/tmp'], name, 10, sh)
+        if rc_t != 0:
+            raise RuntimeError('workspace tmp init failed')
+
+        def exec_step(argv, step_budget):
+            rem = budget - (time.monotonic() - t0)
+            if rem <= 0:
+                sh(['docker', 'kill', name], capture_output=True)
+                sh(['docker', 'rm', '-f', name], capture_output=True)
+                return 124, '', 'session budget expired'
+            timeout = max(0.1, min(float(step_budget), rem))
+            return _exec_capture(['docker', 'exec', name, *argv], name, timeout, sh)
+
+        return callback(exec_step)
+    finally:
+        if started:
+            sh(['docker', 'kill', name], capture_output=True)
+            sh(['docker', 'rm', '-f', name], capture_output=True)
         _append(ledger, {'ev': 'end', 'id': rid, 'elapsed': round(time.monotonic() - t0, 3)})
 
 

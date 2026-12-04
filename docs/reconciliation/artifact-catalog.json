@@ -1,0 +1,1283 @@
+[
+  {
+    "historical_path": "deploy/readiness/ACCOUNT_VERIFICATION_COMMANDS.REVIEW-ONLY.md",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-10-implementation-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-10-valkey-final-trivy-all-severity.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8b-evidence.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8c-evidence.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/Redis-LICENSE.txt",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/Sigstore-LICENSE",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/alpine-community.APKINDEX.tar.gz",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/alpine-main.APKINDEX.tar.gz",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/chart-key.asc",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/metadata-verification.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/sigstore-root.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/sigstore-snapshot.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/sigstore-targets.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/sigstore-timestamp.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/sigstore-trusted-root.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-additional-dependency-ref-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-agpl-source-manifest.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-agpl-source-manifest.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-apk-bootstrap.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-apk01-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-apk02-completed-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-apk02-continuation.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-apk02-continuation.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-apk02-final-exact-manifest.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-apk02-owner-acceptance.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-boost-checksum-sidecar-attempt.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-closure-continuation.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-continuation.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-closure-plan-executable.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-plan-executable.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-closure-plan-final.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-plan-final.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-closure-plan.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-plan.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-cmake-discoveries.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-acquisition.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-consolidated-acquisition.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-closure-final.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-closure.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-final-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-module-vendor-manifest.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-consolidated-module-vendor-manifest.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-next-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-next.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-consolidated-next.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-consolidated-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-core-redis-acquisition-02-locks.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-core-redis-acquisition-04-locks-v2.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-core-redis-acquisition-receipt.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-core-redis-closure-plan.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-core-redis-closure-plan.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-definitive-closure-plan.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-definitive-closure-plan.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-dependency-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-extra-tag-selection.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-final-source-publisher-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-final-source-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-final-validation-plan.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-final-validation-plan.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-github-readonly.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-implementation-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-isolated-validation-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-isolated-validation.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-isolated-validation.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-m1-m4-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-module-publisher-commit-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-module-tree-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-nested-tree-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-nested-tree-selection.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-offline-continuation.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-offline-remediation-manifest.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-offline-remediation-preparation.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-offline-remediation-preparation.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-offline-remediation-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-provenance-acquisition-plan.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-provenance-acquisition-plan.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-provenance-trust-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-python-closure-acquisition.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-python-closure-acquisition.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-python-selection.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-python-selection.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-reacquisition.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-reacquisition.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-recovery-search.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-redis-publisher-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-redis-source-acquisition.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-redis-source-acquisition.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-redis-source-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-redisjson-release-tag.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-remediation-replacements.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-remediation-replacements.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-replacement-acquisition-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-resumption-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-root-publisher-chain-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-runtime-ledger.jsonl",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-runtime-ledger.jsonl.lock",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-sdk-canonical-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-source-remediation-review.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-source-remediation-review.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-source-use-closure.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-staging-plans/apk-01-noarch.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-staging-plans--apk-01-noarch.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-staging-plans/apk-01.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-staging-plans/apk-02.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-transitive-dependency-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-transitive-tree-metadata.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-transitive-tree-selection.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-valkey-acquisition-05-plan-and-locks.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-9-valkey-closure-plan.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--batch-11-9-valkey-closure-plan.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/consolidation-inputs.REVIEW-ONLY.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--consolidation-inputs.REVIEW-ONLY.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/controller-acquisition.REVIEW-ONLY.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--controller-acquisition.REVIEW-ONLY.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/controller-metadata-evidence.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/deployment-readiness-checklist.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/free-plan-eligibility-matrix.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/governance.REVIEW-ONLY.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/official-ec2-price-evidence.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/phase3a/phase3a-auth-check.py",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/phase3a/phase3a-frontend-check.mjs",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/phase3a/working-gitleaks.redacted.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/redis-agpl-compliance.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": "deploy/readiness/schemas/deploy--readiness--redis-agpl-compliance.PROPOSED.json.schema.json",
+    "generator": "scripts/ci/reconciliation-evidence.py",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/redis-security-reconciliation.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/solo-credential-closure.PROPOSED.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/supplemental-acquisition-inventory.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/batch-12.1/immutable-portfolio-images.zip",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/batch-12.2/focused-pr.patch",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/batch-37.2.2-registry.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/batch-37.2.3-preflight.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/batch-37.2.4-capacity-ordering.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/batch-37.2.4-final-inputs.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/batch-37.2.4-verdict.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/release-44886817455-images.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/README.md",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/aws-ebs-csi-driver-configuration.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/aws-ebs-csi-driver-schema.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/aws-efs-csi-driver-configuration.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/aws-efs-csi-driver-schema.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/aws-load-balancer-controller-1.14.1.tgz",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/coredns-configuration.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/coredns-schema.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-AmazonEBSCSIDriverPolicy.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-AmazonEC2ContainerRegistryReadOnly.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-AmazonEFSCSIDriverPolicy.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-AmazonEKSClusterPolicy.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-AmazonEKSVPCResourceController.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-AmazonEKSWorkerNodePolicy.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-AmazonEKS_CNI_Policy.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-lbc-target-group.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/iam-load_balancer_controller.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/kube-proxy-configuration.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/kube-proxy-schema.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/lbc-crds.yaml",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/lbc-values.yml",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/metrics-server-configuration.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/metrics-server-schema.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/rds-ca-configmap.yml",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/rds-eu-west-1-bundle.pem",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/vpc-cni-configuration.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/artifacts/vpc-cni-schema.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/current-release-images.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/deployment-bindings.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/installation-inventory.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/monitoring-budget.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/offline-closure.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/operator-iam-cidr.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/rds-ca-inspection.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/scheduling-profile.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/scheduling-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.5/target-bindings.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/README.md",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/aws-efs-csi-driver-configuration.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/capacity-comparison.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/deployment-bindings.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/ec2-catalog.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/free-plan.tfvars.example",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/offline-closure.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.6/scheduling-profile.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.7/README.md",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.7/free-plan.tfvars.example",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.7/monitoring-bindings.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.7/safety-result.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.7/validation.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.8/README.md",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.8/database-evidence.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.8/immutable-images.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.8/release-inputs.template.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.8/required-bindings.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.8/source-inventory.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.8/validation.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/README.md",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/build-results.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/frontend-build-tail.txt",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/frontend-runtime.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/image-config-results.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/migration-artifacts.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/packaged-artifacts.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/security-results.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/preflight-37.2.9/validation.json",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/batch-11-8d-inputs/alpine-signing-key.pem",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/phase3a/phase3a-auth-frontend.log",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/readiness/phase3a/phase3a-auth-go.log",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "infrastructure/terraform/bootstrap/bootstrap.tfplan",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "infrastructure/terraform/bootstrap/tfplan-bootstrap",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  },
+  {
+    "historical_path": "deploy/evidence/trusted-pr-gitleaks-installer.patch",
+    "disposition": "private_instance_retained_not_release_evidence",
+    "reproducible_contract": null,
+    "generator": "Use current source renderers/acquisition tools and independently reviewed inputs; do not replay this receipt",
+    "current_approval": false
+  }
+]

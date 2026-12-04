@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "status": "UNBOUND_REVIEW_TEMPLATE_NOT_AN_APPROVED_PATCH",
+  "source_recipe_sha256": "a1f3c23c7a91a579a1c67e65b31b0ea4cc2705802747644af33aa2debb36f3d3",
+  "operation": "patch-draft",
+  "upstream_fix_reference": "5a0e2cb5e3958dd90bb8569a2766622cb74d90c1",
+  "files": [],
+  "operations": [
+    {
+      "path": "absl/container/internal/raw_hash_set.h",
+      "sha256": null,
+      "replacements": [
+        {
+          "before": "inline size_t NormalizeCapacity(size_t n) {\n  return n ? ~size_t{} >> LeadingZeros(n) : 1;\n}\n",
+          "after": "inline size_t NormalizeCapacity(size_t n) {\n  return n ? ~size_t{} >> LeadingZeros(n) : 1;\n}\n\n// CloudForge review-only backport of upstream 5a0e2cb5 (CVE-2025-0838).\n// Bound every allocation before capacity arithmetic can overflow.\ntemplate <size_t kSlotSize>\nsize_t MaxValidCapacity() {\n  return NormalizeCapacity((std::numeric_limits<size_t>::max)() / 4 /\n                           kSlotSize);\n}\n\n[[noreturn]] void HashTableSizeOverflow();\n",
+          "count": 1
+        },
+        {
+          "before": "    if (bucket_count) {\n      capacity_ = NormalizeCapacity(bucket_count);",
+          "after": "    if (bucket_count) {\n      if (ABSL_PREDICT_FALSE(bucket_count >\n                             MaxValidCapacity<sizeof(slot_type)>())) {\n        HashTableSizeOverflow();\n      }\n      capacity_ = NormalizeCapacity(bucket_count);",
+          "count": 1
+        },
+        {
+          "before": "size_t max_size() const { return (std::numeric_limits<size_t>::max)(); }",
+          "after": "size_t max_size() const {\n    return CapacityToGrowth(MaxValidCapacity<sizeof(slot_type)>());\n  }",
+          "count": 1
+        },
+        {
+          "before": "  void rehash(size_t n) {\n",
+          "after": "  void rehash(size_t n) {\n    if (ABSL_PREDICT_FALSE(n > MaxValidCapacity<sizeof(slot_type)>())) {\n      HashTableSizeOverflow();\n    }\n",
+          "count": 1
+        },
+        {
+          "before": "  void reserve(size_t n) { rehash(GrowthToLowerboundCapacity(n)); }",
+          "after": "  void reserve(size_t n) {\n    if (ABSL_PREDICT_FALSE(n > max_size())) {\n      HashTableSizeOverflow();\n    }\n    rehash(GrowthToLowerboundCapacity(n));\n  }",
+          "count": 1
+        },
+        {
+          "before": "  void resize(size_t new_capacity) {",
+          "after": "  void resize(size_t new_capacity) {\n    if (ABSL_PREDICT_FALSE(new_capacity >\n                           MaxValidCapacity<sizeof(slot_type)>())) {\n      HashTableSizeOverflow();\n    }",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "path": "absl/container/internal/raw_hash_set.cc",
+      "sha256": null,
+      "replacements": [
+        {
+          "before": "#include \"absl/base/config.h\"",
+          "after": "#include \"absl/base/config.h\"\n#include \"absl/base/internal/raw_logging.h\"",
+          "count": 1
+        },
+        {
+          "before": "}  // namespace container_internal",
+          "after": "void HashTableSizeOverflow() {\n  ABSL_RAW_LOG(FATAL, \"Hash table size overflow\");\n}\n\n}  // namespace container_internal",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    "Supply the authenticated exact source preimage SHA256 for each file; null hashes are rejected.",
+    "Do not apply to newer Abseil without source/provenance review.",
+    "Actual compiler, boundary/death tests, sanitizers, linked S2 tests and full scanner gates remain mandatory."
+  ]
+}

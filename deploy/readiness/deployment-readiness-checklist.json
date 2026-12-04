@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "status": "REQUIRES_INDEPENDENT_REVIEW_NOT_AUTHORIZATION",
+  "source_baseline": "03806b97f8a76bd4fb96678257fd5fb22226cab0",
+  "release_run": null,
+  "checks": [
+    {
+      "id": "current-source-and-pr-security",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "owner-and-independent-approval-scope",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "free-plan-budget-and-account-entitlement",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "private-eks-rds-iam-and-network",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "reviewed-existing-acm-and-alb-access-logging",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "https-mtls-and-project-isolation",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "all-nine-images-scans-sbom-signatures-provenance",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "same-source-semantic-verification",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "controller-acquisition-publisher-and-license-closure",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "capacity-and-failure-recovery",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "backup-restore-and-rollback",
+      "status": "UNVERIFIED",
+      "evidence": null
+    },
+    {
+      "id": "post-deployment-acceptance-and-bounded-teardown",
+      "status": "UNVERIFIED",
+      "evidence": null
+    }
+  ],
+  "policy": "Every item requires actual independently reviewed evidence; no previous receipt or this checklist grants approval."
+}

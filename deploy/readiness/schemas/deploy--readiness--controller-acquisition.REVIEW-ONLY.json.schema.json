@@ -1,0 +1,705 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "activation_enabled": {
+      "type": "boolean"
+    },
+    "basis": {
+      "type": "string"
+    },
+    "cache_observation": {
+      "additionalProperties": false,
+      "properties": {
+        "argo_chart_present": {
+          "type": "boolean"
+        },
+        "cached_public_metadata": {
+          "type": "string"
+        },
+        "helm_repository": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "rollouts_chart_present": {
+          "type": "boolean"
+        },
+        "schema_location_env_set": {
+          "type": "boolean"
+        },
+        "tools_missing_on_path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tools_on_path": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "argo_chart_present",
+        "cached_public_metadata",
+        "helm_repository",
+        "note",
+        "rollouts_chart_present",
+        "schema_location_env_set",
+        "tools_missing_on_path",
+        "tools_on_path"
+      ],
+      "type": "object"
+    },
+    "download_authorized": {
+      "type": "boolean"
+    },
+    "existing_lock": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "items": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "integer"
+              },
+              "existing_inventory_record": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "existing_inventory_record",
+              "id",
+              "license",
+              "sha256",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "integer"
+              },
+              "existing_inventory_record": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "existing_inventory_record",
+              "id",
+              "license",
+              "sha256",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "candidate_registry_reference": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "source_commit": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "null"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "candidate_registry_reference",
+              "id",
+              "license",
+              "sha256",
+              "source_commit",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "delivery": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "required_runtime": {
+                "type": "boolean"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "source_commit": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "url_status": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "delivery",
+              "id",
+              "license",
+              "required_runtime",
+              "sha256",
+              "source_commit",
+              "status",
+              "url",
+              "url_status",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "delivery_choice": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "source_commit": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "url_status": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "delivery_choice",
+              "id",
+              "license",
+              "sha256",
+              "source_commit",
+              "status",
+              "url",
+              "url_status",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "existing_fingerprint_records": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "null"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "existing_fingerprint_records",
+              "id",
+              "license",
+              "sha256",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "existing_inventory_record": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "existing_inventory_record",
+              "id",
+              "license",
+              "sha256",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "existing_inventory_record": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "existing_inventory_record",
+              "id",
+              "license",
+              "sha256",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "null"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "id",
+              "license",
+              "sha256",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "approved_for_download": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approved_for_download",
+              "bytes",
+              "id",
+              "license",
+              "sha256",
+              "status",
+              "url",
+              "verification",
+              "version"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "no_redundant_acquisition": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "supplemental_basis": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "unknown_policy": {
+      "type": "string"
+    },
+    "versions": {
+      "additionalProperties": false,
+      "properties": {
+        "argocd": {
+          "type": "string"
+        },
+        "argocd_chart": {
+          "type": "string"
+        },
+        "kubernetes": {
+          "type": "string"
+        },
+        "rollouts": {
+          "type": "string"
+        },
+        "rollouts_commit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "argocd",
+        "argocd_chart",
+        "kubernetes",
+        "rollouts",
+        "rollouts_commit"
+      ],
+      "type": "object"
+    },
+    "workflow_compatibility": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_variables": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "blocked_extensions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "no_dispatch": {
+          "type": "boolean"
+        },
+        "unchanged_reuse": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "workflow": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_variables",
+        "blocked_extensions",
+        "environment",
+        "no_dispatch",
+        "unchanged_reuse",
+        "workflow"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "activation_enabled",
+    "basis",
+    "cache_observation",
+    "download_authorized",
+    "existing_lock",
+    "items",
+    "no_redundant_acquisition",
+    "platform",
+    "schema_version",
+    "status",
+    "supplemental_basis",
+    "unknown_policy",
+    "versions",
+    "workflow_compatibility"
+  ],
+  "title": "Historical controller-acquisition.REVIEW-ONLY.json structural review schema",
+  "type": "object"
+}
