@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "alpine_source_recipe_records": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "aports_commit": {
+            "type": "string"
+          },
+          "aports_url": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "source_archive_pins": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "aports_commit",
+          "aports_url",
+          "coverage",
+          "origin",
+          "source_archive_pins"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "base_evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "bundle_layout": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "type": "object"
+    },
+    "execution_allowed": {
+      "type": "boolean"
+    },
+    "license_proposed": {
+      "type": "string"
+    },
+    "modules": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "license_notice_sha256": {
+            "type": "string"
+          },
+          "license_option": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "source_archive_bytes": {
+            "type": "null"
+          },
+          "source_archive_sha256": {
+            "type": "null"
+          },
+          "tag_signature_verified_by_github": {
+            "type": "boolean"
+          },
+          "transitive_vendor_closure_complete": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "commit",
+          "license_notice_sha256",
+          "license_option",
+          "name",
+          "repository",
+          "source_archive_bytes",
+          "source_archive_sha256",
+          "tag_signature_verified_by_github",
+          "transitive_vendor_closure_complete",
+          "version"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "notices_available": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "trusted_for_execution": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bytes",
+          "origin",
+          "path",
+          "sha256",
+          "trusted_for_execution"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "owner_confirmed": {
+      "type": "boolean"
+    },
+    "owner_selected_source_location": {
+      "type": "string"
+    },
+    "publication_allowed": {
+      "type": "boolean"
+    },
+    "redis_source": {
+      "additionalProperties": false,
+      "properties": {
+        "archive_bytes": {
+          "type": "null"
+        },
+        "archive_sha256": {
+          "type": "string"
+        },
+        "archive_url": {
+          "type": "string"
+        },
+        "checksum_binding": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "commit_signature_verified": {
+          "type": "boolean"
+        },
+        "publisher_authentication_complete": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "archive_bytes",
+        "archive_sha256",
+        "archive_url",
+        "checksum_binding",
+        "commit",
+        "commit_signature_verified",
+        "publisher_authentication_complete",
+        "version"
+      ],
+      "type": "object"
+    },
+    "requires": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "source_bundle_sha256": {
+      "type": "null"
+    },
+    "source_offer_template": {
+      "type": "string"
+    },
+    "source_offer_verified": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "alpine_source_recipe_records",
+    "base_evidence",
+    "bundle_layout",
+    "execution_allowed",
+    "license_proposed",
+    "modules",
+    "notices_available",
+    "owner_confirmed",
+    "owner_selected_source_location",
+    "publication_allowed",
+    "redis_source",
+    "requires",
+    "schema_version",
+    "source_bundle_sha256",
+    "source_offer_template",
+    "source_offer_verified",
+    "status"
+  ],
+  "title": "Historical redis-agpl-compliance.PROPOSED.json structural review schema",
+  "type": "object"
+}

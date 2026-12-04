@@ -1,0 +1,597 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "active_dependency_edges": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "requirement": {
+            "type": "string"
+          },
+          "selected_version": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "requirement",
+          "selected_version",
+          "to"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "blockers": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "complete_module_build_test_closure": {
+      "type": "boolean"
+    },
+    "declared_runtime_metadata_closure_complete_for_selected_roots": {
+      "type": "boolean"
+    },
+    "exact_bytes": {
+      "type": "integer"
+    },
+    "object_count": {
+      "type": "integer"
+    },
+    "objects": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher_attestation_checked": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bytes",
+          "filename",
+          "name",
+          "publisher_attestation_checked",
+          "role",
+          "sha256",
+          "url",
+          "version"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "packages": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "active_dependencies": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "inactive_marker_or_extra_dependencies": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_acceptance": {
+                "type": "string"
+              },
+              "license_classifiers": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_expression_from_pypi": {
+                "type": "null"
+              },
+              "license_text_from_pypi": {
+                "type": "null"
+              },
+              "metadata_sha256": {
+                "type": "string"
+              },
+              "metadata_url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requires_python": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active_dependencies",
+              "inactive_marker_or_extra_dependencies",
+              "license_acceptance",
+              "license_classifiers",
+              "license_expression_from_pypi",
+              "license_text_from_pypi",
+              "metadata_sha256",
+              "metadata_url",
+              "name",
+              "requires_python",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "active_dependencies": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "inactive_marker_or_extra_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "license_acceptance": {
+                "type": "string"
+              },
+              "license_classifiers": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_expression_from_pypi": {
+                "type": "null"
+              },
+              "license_text_from_pypi": {
+                "type": "string"
+              },
+              "metadata_sha256": {
+                "type": "string"
+              },
+              "metadata_url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requires_python": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active_dependencies",
+              "inactive_marker_or_extra_dependencies",
+              "license_acceptance",
+              "license_classifiers",
+              "license_expression_from_pypi",
+              "license_text_from_pypi",
+              "metadata_sha256",
+              "metadata_url",
+              "name",
+              "requires_python",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "active_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "inactive_marker_or_extra_dependencies": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_acceptance": {
+                "type": "string"
+              },
+              "license_classifiers": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_expression_from_pypi": {
+                "type": "null"
+              },
+              "license_text_from_pypi": {
+                "type": "string"
+              },
+              "metadata_sha256": {
+                "type": "string"
+              },
+              "metadata_url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requires_python": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active_dependencies",
+              "inactive_marker_or_extra_dependencies",
+              "license_acceptance",
+              "license_classifiers",
+              "license_expression_from_pypi",
+              "license_text_from_pypi",
+              "metadata_sha256",
+              "metadata_url",
+              "name",
+              "requires_python",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "active_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "inactive_marker_or_extra_dependencies": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_acceptance": {
+                "type": "string"
+              },
+              "license_classifiers": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_expression_from_pypi": {
+                "type": "string"
+              },
+              "license_text_from_pypi": {
+                "type": "null"
+              },
+              "metadata_sha256": {
+                "type": "string"
+              },
+              "metadata_url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requires_python": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active_dependencies",
+              "inactive_marker_or_extra_dependencies",
+              "license_acceptance",
+              "license_classifiers",
+              "license_expression_from_pypi",
+              "license_text_from_pypi",
+              "metadata_sha256",
+              "metadata_url",
+              "name",
+              "requires_python",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "active_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "inactive_marker_or_extra_dependencies": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_acceptance": {
+                "type": "string"
+              },
+              "license_classifiers": {
+                "items": {},
+                "type": "array"
+              },
+              "license_expression_from_pypi": {
+                "type": "string"
+              },
+              "license_text_from_pypi": {
+                "type": "null"
+              },
+              "metadata_sha256": {
+                "type": "string"
+              },
+              "metadata_url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requires_python": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active_dependencies",
+              "inactive_marker_or_extra_dependencies",
+              "license_acceptance",
+              "license_classifiers",
+              "license_expression_from_pypi",
+              "license_text_from_pypi",
+              "metadata_sha256",
+              "metadata_url",
+              "name",
+              "requires_python",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "active_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "inactive_marker_or_extra_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "license_acceptance": {
+                "type": "string"
+              },
+              "license_classifiers": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "license_expression_from_pypi": {
+                "type": "null"
+              },
+              "license_text_from_pypi": {
+                "type": "string"
+              },
+              "metadata_sha256": {
+                "type": "string"
+              },
+              "metadata_url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requires_python": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active_dependencies",
+              "inactive_marker_or_extra_dependencies",
+              "license_acceptance",
+              "license_classifiers",
+              "license_expression_from_pypi",
+              "license_text_from_pypi",
+              "metadata_sha256",
+              "metadata_url",
+              "name",
+              "requires_python",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "active_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "inactive_marker_or_extra_dependencies": {
+                "items": {},
+                "type": "array"
+              },
+              "license_acceptance": {
+                "type": "string"
+              },
+              "license_classifiers": {
+                "items": {},
+                "type": "array"
+              },
+              "license_expression_from_pypi": {
+                "type": "string"
+              },
+              "license_text_from_pypi": {
+                "type": "null"
+              },
+              "metadata_sha256": {
+                "type": "string"
+              },
+              "metadata_url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "requires_python": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "active_dependencies",
+              "inactive_marker_or_extra_dependencies",
+              "license_acceptance",
+              "license_classifiers",
+              "license_expression_from_pypi",
+              "license_text_from_pypi",
+              "metadata_sha256",
+              "metadata_url",
+              "name",
+              "requires_python",
+              "version"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "roots": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "selection_basis": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "target": {
+      "additionalProperties": false,
+      "properties": {
+        "extra": {
+          "type": "string"
+        },
+        "implementation_name": {
+          "type": "string"
+        },
+        "implementation_version": {
+          "type": "string"
+        },
+        "os_name": {
+          "type": "string"
+        },
+        "platform_machine": {
+          "type": "string"
+        },
+        "platform_python_implementation": {
+          "type": "string"
+        },
+        "platform_release": {
+          "type": "string"
+        },
+        "platform_system": {
+          "type": "string"
+        },
+        "platform_version": {
+          "type": "string"
+        },
+        "python_full_version": {
+          "type": "string"
+        },
+        "python_version": {
+          "type": "string"
+        },
+        "sys_platform": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extra",
+        "implementation_name",
+        "implementation_version",
+        "os_name",
+        "platform_machine",
+        "platform_python_implementation",
+        "platform_release",
+        "platform_system",
+        "platform_version",
+        "python_full_version",
+        "python_version",
+        "sys_platform"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "active_dependency_edges",
+    "blockers",
+    "complete_module_build_test_closure",
+    "declared_runtime_metadata_closure_complete_for_selected_roots",
+    "exact_bytes",
+    "object_count",
+    "objects",
+    "packages",
+    "roots",
+    "schema_version",
+    "selection_basis",
+    "status",
+    "target"
+  ],
+  "title": "Historical batch-11-9-python-selection.PROPOSED.json structural review schema",
+  "type": "object"
+}

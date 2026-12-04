@@ -1,0 +1,368 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "byte_cap": {
+      "type": "integer"
+    },
+    "draft_patch_sha256": {
+      "additionalProperties": false,
+      "properties": {
+        "abseil-CVE-2025-0838.legacy-adapted.PROPOSED.patch": {
+          "type": "string"
+        },
+        "abseil-CVE-2025-0838.upstream-backport.patch": {
+          "type": "string"
+        },
+        "libmr-libevent-gitlink.PROPOSED.patch": {
+          "type": "string"
+        },
+        "redis-rust-toolchain.PROPOSED.patch": {
+          "type": "string"
+        },
+        "redisearch-Cargo.lock.PROPOSED.patch": {
+          "type": "string"
+        },
+        "redisjson-Cargo.lock.PROPOSED.patch": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "abseil-CVE-2025-0838.legacy-adapted.PROPOSED.patch",
+        "abseil-CVE-2025-0838.upstream-backport.patch",
+        "libmr-libevent-gitlink.PROPOSED.patch",
+        "redis-rust-toolchain.PROPOSED.patch",
+        "redisearch-Cargo.lock.PROPOSED.patch",
+        "redisjson-Cargo.lock.PROPOSED.patch"
+      ],
+      "type": "object"
+    },
+    "genuine_vulnerability_gate": {
+      "type": "string"
+    },
+    "max_objects": {
+      "type": "integer"
+    },
+    "objects": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "commit": {
+                "type": "string"
+              },
+              "hash_authority": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "tag_signature_status": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "commit",
+              "hash_authority",
+              "kind",
+              "name",
+              "sha256",
+              "tag_signature_status",
+              "url",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "exceeds_old_300_MiB_cap": {
+                "type": "boolean"
+              },
+              "hash_authority": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "per_object_cap_explicit_bytes": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "exceeds_old_300_MiB_cap",
+              "hash_authority",
+              "kind",
+              "name",
+              "per_object_cap_explicit_bytes",
+              "sha256",
+              "target",
+              "url",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "hash_authority": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "rust_version": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "hash_authority",
+              "kind",
+              "license",
+              "name",
+              "rust_version",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "null"
+              },
+              "hash_authority": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "rust_version": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "hash_authority",
+              "kind",
+              "license",
+              "name",
+              "rust_version",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "operations": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "per_object_limits": {
+      "additionalProperties": false,
+      "properties": {
+        "explicitly_replaces_old_300_MiB_cap_for_this_rust_object_only": {
+          "type": "boolean"
+        },
+        "libevent_exact_bytes": {
+          "type": "integer"
+        },
+        "other_crate_cap": {
+          "type": "integer"
+        },
+        "rust_exact_bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "explicitly_replaces_old_300_MiB_cap_for_this_rust_object_only",
+        "libevent_exact_bytes",
+        "other_crate_cap",
+        "rust_exact_bytes"
+      ],
+      "type": "object"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "remediation_manifest_sha256": {
+      "type": "string"
+    },
+    "retries": {
+      "type": "integer"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "source_execution_allowed": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "properties": {
+        "existing_private_parent": {
+          "type": "string"
+        },
+        "new_child": {
+          "type": "string"
+        },
+        "requirements": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "existing_private_parent",
+        "new_child",
+        "requirements"
+      ],
+      "type": "object"
+    },
+    "substitutions": {
+      "type": "boolean"
+    },
+    "transport": {
+      "additionalProperties": false,
+      "properties": {
+        "HTTPS_system_CA": {
+          "type": "boolean"
+        },
+        "allowed_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ambient_credentials_proxy_config": {
+          "type": "boolean"
+        },
+        "max_redirects": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "HTTPS_system_CA",
+        "allowed_hosts",
+        "ambient_credentials_proxy_config",
+        "max_redirects"
+      ],
+      "type": "object"
+    },
+    "unchanged_inputs_reacquired": {
+      "type": "boolean"
+    },
+    "unknown_sizes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "wall_seconds": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "byte_cap",
+    "draft_patch_sha256",
+    "genuine_vulnerability_gate",
+    "max_objects",
+    "objects",
+    "operations",
+    "per_object_limits",
+    "purpose",
+    "remediation_manifest_sha256",
+    "retries",
+    "schema_version",
+    "source_execution_allowed",
+    "status",
+    "storage",
+    "substitutions",
+    "transport",
+    "unchanged_inputs_reacquired",
+    "unknown_sizes",
+    "wall_seconds"
+  ],
+  "title": "Historical batch-11-9-remediation-replacements.PROPOSED.json structural review schema",
+  "type": "object"
+}

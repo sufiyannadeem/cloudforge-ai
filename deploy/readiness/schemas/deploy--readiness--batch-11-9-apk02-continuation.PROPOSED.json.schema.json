@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "APK02_original_plan_sha256": {
+      "type": "string"
+    },
+    "approved_native_correction_requested": {
+      "additionalProperties": false,
+      "properties": {
+        "datahash": {
+          "type": "string"
+        },
+        "index_checksum": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "native_architecture": {
+          "type": "string"
+        },
+        "native_signature_verified": {
+          "type": "boolean"
+        },
+        "repository_architecture": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "datahash",
+        "index_checksum",
+        "name",
+        "native_architecture",
+        "native_signature_verified",
+        "repository_architecture",
+        "sha256",
+        "version"
+      ],
+      "type": "object"
+    },
+    "cached_packages": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "correction_scope": {
+      "type": "string"
+    },
+    "instructions": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "new_child": {
+      "type": "string"
+    },
+    "parent_authorized_plan_sha256": {
+      "type": "string"
+    },
+    "persistent_parent": {
+      "type": "string"
+    },
+    "prior_integrity_sha256": {
+      "type": "string"
+    },
+    "prior_outcome_sha256": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "remaining_bytes": {
+      "type": "integer"
+    },
+    "remaining_objects": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "wall_seconds": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "APK02_original_plan_sha256",
+    "approved_native_correction_requested",
+    "cached_packages",
+    "correction_scope",
+    "instructions",
+    "new_child",
+    "parent_authorized_plan_sha256",
+    "persistent_parent",
+    "prior_integrity_sha256",
+    "prior_outcome_sha256",
+    "purpose",
+    "remaining_bytes",
+    "remaining_objects",
+    "status",
+    "wall_seconds"
+  ],
+  "title": "Historical batch-11-9-apk02-continuation.PROPOSED.json structural review schema",
+  "type": "object"
+}

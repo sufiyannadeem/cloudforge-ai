@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "byte_cap": {
+      "type": "integer"
+    },
+    "closure_manifest_path": {
+      "type": "string"
+    },
+    "closure_manifest_sha256": {
+      "type": "string"
+    },
+    "exact_bytes": {
+      "type": "integer"
+    },
+    "max_objects": {
+      "type": "integer"
+    },
+    "metadata_validation": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "objects": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher_attestation_checked": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bytes",
+          "filename",
+          "name",
+          "publisher_attestation_checked",
+          "role",
+          "sha256",
+          "url",
+          "version"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "per_object_byte_cap": {
+      "type": "integer"
+    },
+    "prohibited": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "python_selection_sha256": {
+      "type": "string"
+    },
+    "retries": {
+      "type": "integer"
+    },
+    "review_is_not_automatic_publisher_signature_acceptance": {
+      "type": "boolean"
+    },
+    "review_provisional_git_archive_pins": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_bytes": {
+            "type": "integer"
+          },
+          "archive_sha256": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "metadata_git_blobs_verified": {
+            "type": "integer"
+          },
+          "notice_files": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "bytes": {
+                  "type": "integer"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "bytes",
+                "path",
+                "sha256"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "source_use_approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archive_bytes",
+          "archive_sha256",
+          "commit",
+          "metadata_git_blobs_verified",
+          "notice_files",
+          "repository",
+          "source_use_approved"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "properties": {
+        "existing_private_parent": {
+          "type": "string"
+        },
+        "new_child": {
+          "type": "string"
+        },
+        "requirement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "existing_private_parent",
+        "new_child",
+        "requirement"
+      ],
+      "type": "object"
+    },
+    "substitutions": {
+      "type": "boolean"
+    },
+    "transport": {
+      "additionalProperties": false,
+      "properties": {
+        "HTTPS_system_CA": {
+          "type": "boolean"
+        },
+        "allowed_payload_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ambient_credentials_proxy_config": {
+          "type": "boolean"
+        },
+        "redirects": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "HTTPS_system_CA",
+        "allowed_payload_hosts",
+        "ambient_credentials_proxy_config",
+        "redirects"
+      ],
+      "type": "object"
+    },
+    "wall_seconds": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "byte_cap",
+    "closure_manifest_path",
+    "closure_manifest_sha256",
+    "exact_bytes",
+    "max_objects",
+    "metadata_validation",
+    "objects",
+    "per_object_byte_cap",
+    "prohibited",
+    "purpose",
+    "python_selection_sha256",
+    "retries",
+    "review_is_not_automatic_publisher_signature_acceptance",
+    "review_provisional_git_archive_pins",
+    "schema_version",
+    "status",
+    "storage",
+    "substitutions",
+    "transport",
+    "wall_seconds"
+  ],
+  "title": "Historical batch-11-9-python-closure-acquisition.PROPOSED.json structural review schema",
+  "type": "object"
+}

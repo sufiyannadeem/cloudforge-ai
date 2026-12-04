@@ -1,0 +1,1299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "alpine_source_recipe_records": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "aports_commit": {
+            "type": "string"
+          },
+          "aports_url": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "source_archive_pins": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "aports_commit",
+          "aports_url",
+          "coverage",
+          "origin",
+          "source_archive_pins"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "blockers": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "cargo_lock_graphs": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "exact_lock_graph": {
+            "additionalProperties": false,
+            "properties": {
+              "package": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "checksum": {
+                          "type": "string"
+                        },
+                        "dependencies": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "checksum",
+                        "dependencies",
+                        "name",
+                        "source",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "checksum": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "checksum",
+                        "name",
+                        "source",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "dependencies": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "dependencies",
+                        "name",
+                        "source",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "dependencies": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "dependencies",
+                        "name",
+                        "version"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "package",
+              "version"
+            ],
+            "type": "object"
+          },
+          "metadata_sha256": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "exact_lock_graph",
+          "metadata_sha256",
+          "owner",
+          "path"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "closure_complete": {
+      "type": "boolean"
+    },
+    "counts": {
+      "additionalProperties": false,
+      "properties": {
+        "cargo_registry_archives": {
+          "type": "integer"
+        },
+        "metadata_files_hash_verified": {
+          "type": "integer"
+        },
+        "module_archives": {
+          "type": "integer"
+        },
+        "python_payloads_proposed": {
+          "type": "integer"
+        },
+        "rust_archives": {
+          "type": "integer"
+        },
+        "total_proposed_objects": {
+          "type": "integer"
+        },
+        "transitive_git_archives": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cargo_registry_archives",
+        "metadata_files_hash_verified",
+        "module_archives",
+        "python_payloads_proposed",
+        "rust_archives",
+        "total_proposed_objects",
+        "transitive_git_archives"
+      ],
+      "type": "object"
+    },
+    "exact_metadata_files": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "git_blob_sha1": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "git_blob_sha1",
+          "owner",
+          "path",
+          "sha256",
+          "size",
+          "url"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "license_obligations": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "metadata_evidence_sha256": {
+      "additionalProperties": false,
+      "properties": {
+        "batch-11-9-dependency-metadata.json": {
+          "type": "string"
+        },
+        "batch-11-9-module-tree-metadata.json": {
+          "type": "string"
+        },
+        "batch-11-9-nested-tree-metadata.json": {
+          "type": "string"
+        },
+        "batch-11-9-redis-publisher-metadata.json": {
+          "type": "string"
+        },
+        "batch-11-9-transitive-dependency-metadata.json": {
+          "type": "string"
+        },
+        "batch-11-9-transitive-tree-metadata.json": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "batch-11-9-dependency-metadata.json",
+        "batch-11-9-module-tree-metadata.json",
+        "batch-11-9-nested-tree-metadata.json",
+        "batch-11-9-redis-publisher-metadata.json",
+        "batch-11-9-transitive-dependency-metadata.json",
+        "batch-11-9-transitive-tree-metadata.json"
+      ],
+      "type": "object"
+    },
+    "modules": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "type": "null"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "hash_mode": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publisher_signature_verified": {
+            "type": "boolean"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "null"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bytes",
+          "commit",
+          "hash_mode",
+          "kind",
+          "license",
+          "name",
+          "publisher_signature_verified",
+          "repository",
+          "sha256",
+          "url",
+          "version"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "payload_acquisition_performed": {
+      "type": "boolean"
+    },
+    "python_build_roots": {
+      "additionalProperties": false,
+      "properties": {
+        "hashes": {
+          "type": "null"
+        },
+        "licenses": {
+          "type": "null"
+        },
+        "packages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "type": "string"
+        },
+        "versions": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "hashes",
+        "licenses",
+        "packages",
+        "status",
+        "versions"
+      ],
+      "type": "object"
+    },
+    "python_locked_graph_for_tests": {
+      "additionalProperties": false,
+      "properties": {
+        "manifest": {
+          "additionalProperties": false,
+          "properties": {
+            "members": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "members"
+          ],
+          "type": "object"
+        },
+        "package": {
+          "items": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "dependencies": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "marker": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "marker",
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "sdist": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "hash": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "integer"
+                      },
+                      "upload-time": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "hash",
+                      "size",
+                      "upload-time",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "registry": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "registry"
+                    ],
+                    "type": "object"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "wheels": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hash": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "upload-time": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hash",
+                        "size",
+                        "upload-time",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "dependencies",
+                  "name",
+                  "sdist",
+                  "source",
+                  "version",
+                  "wheels"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "dependencies": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "metadata": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "requires-dist": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "specifier": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "specifier"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "requires-dist"
+                    ],
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "virtual": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "virtual"
+                    ],
+                    "type": "object"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dependencies",
+                  "metadata",
+                  "name",
+                  "source",
+                  "version"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "dependencies": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "metadata": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "requires-dist": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "requires-dist"
+                    ],
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "virtual": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "virtual"
+                    ],
+                    "type": "object"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dependencies",
+                  "metadata",
+                  "name",
+                  "source",
+                  "version"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "dependencies": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "sdist": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "hash": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "integer"
+                      },
+                      "upload-time": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "hash",
+                      "size",
+                      "upload-time",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "registry": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "registry"
+                    ],
+                    "type": "object"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "wheels": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hash": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "upload-time": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hash",
+                        "size",
+                        "upload-time",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "dependencies",
+                  "name",
+                  "sdist",
+                  "source",
+                  "version",
+                  "wheels"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "dependencies": {
+                    "items": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "marker": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "marker",
+                            "name"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "sdist": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "hash": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "integer"
+                      },
+                      "upload-time": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "hash",
+                      "size",
+                      "upload-time",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "registry": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "registry"
+                    ],
+                    "type": "object"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "wheels": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hash": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "upload-time": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hash",
+                        "size",
+                        "upload-time",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "dependencies",
+                  "name",
+                  "sdist",
+                  "source",
+                  "version",
+                  "wheels"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "sdist": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "hash": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "integer"
+                      },
+                      "upload-time": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "hash",
+                      "size",
+                      "upload-time",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "source": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "registry": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "registry"
+                    ],
+                    "type": "object"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "wheels": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hash": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "integer"
+                        },
+                        "upload-time": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hash",
+                        "size",
+                        "upload-time",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "name",
+                  "sdist",
+                  "source",
+                  "version",
+                  "wheels"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "requires-python": {
+          "type": "string"
+        },
+        "resolution-markers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "manifest",
+        "package",
+        "requires-python",
+        "resolution-markers",
+        "revision",
+        "version"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "source_objects": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "authentication": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "null"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "authentication",
+              "bytes",
+              "kind",
+              "license",
+              "name",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "null"
+              },
+              "commit": {
+                "type": "string"
+              },
+              "hash_mode": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "publisher_signature_verified": {
+                "type": "boolean"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "commit",
+              "hash_mode",
+              "kind",
+              "license",
+              "name",
+              "publisher_signature_verified",
+              "repository",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "null"
+              },
+              "commit": {
+                "type": "string"
+              },
+              "hash_mode": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "parent_binding": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "parent": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "repository": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "commit",
+                  "parent",
+                  "path",
+                  "repository"
+                ],
+                "type": "object"
+              },
+              "publisher_signature_verified": {
+                "type": "boolean"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "commit",
+              "hash_mode",
+              "kind",
+              "license",
+              "parent_binding",
+              "publisher_signature_verified",
+              "repository",
+              "sha256",
+              "url"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "null"
+              },
+              "commit": {
+                "type": "string"
+              },
+              "hash_mode": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "parent_binding": {
+                "additionalProperties": false,
+                "properties": {
+                  "commit": {
+                    "type": "string"
+                  },
+                  "parent_commit": {
+                    "type": "string"
+                  },
+                  "parent_repository": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "repository": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "commit",
+                  "parent_commit",
+                  "parent_repository",
+                  "path",
+                  "repository",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "publisher_signature_verified": {
+                "type": "boolean"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "null"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "commit",
+              "hash_mode",
+              "kind",
+              "license",
+              "parent_binding",
+              "publisher_signature_verified",
+              "repository",
+              "sha256",
+              "url"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "bytes": {
+                "type": "null"
+              },
+              "execution_allowed": {
+                "type": "boolean"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "publisher_verification_complete": {
+                "type": "boolean"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bytes",
+              "execution_allowed",
+              "kind",
+              "publisher_verification_complete",
+              "sha256",
+              "target",
+              "url",
+              "version"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "alpine_source_recipe_records",
+    "blockers",
+    "cargo_lock_graphs",
+    "closure_complete",
+    "counts",
+    "exact_metadata_files",
+    "license_obligations",
+    "metadata_evidence_sha256",
+    "modules",
+    "payload_acquisition_performed",
+    "python_build_roots",
+    "python_locked_graph_for_tests",
+    "schema_version",
+    "source_objects",
+    "status"
+  ],
+  "title": "Historical batch-11-9-consolidated-module-vendor-manifest.PROPOSED.json structural review schema",
+  "type": "object"
+}

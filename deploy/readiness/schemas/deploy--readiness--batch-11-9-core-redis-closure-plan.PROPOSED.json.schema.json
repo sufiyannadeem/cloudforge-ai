@@ -1,0 +1,433 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "acceptance_tests": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "acquisition_limits": {
+      "additionalProperties": false,
+      "properties": {
+        "bytes": {
+          "type": "string"
+        },
+        "cumulative_note": {
+          "type": "string"
+        },
+        "requests": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "integer"
+        },
+        "tls": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "cumulative_note",
+        "requests",
+        "seconds",
+        "tls"
+      ],
+      "type": "object"
+    },
+    "agpl_corresponding_source": {
+      "additionalProperties": false,
+      "properties": {
+        "bundle": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "carry_over": {
+          "type": "string"
+        },
+        "licence_selection": {
+          "type": "string"
+        },
+        "offer": {
+          "type": "string"
+        },
+        "urls": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "bundle",
+        "carry_over",
+        "licence_selection",
+        "offer",
+        "urls"
+      ],
+      "type": "object"
+    },
+    "apk_closure": {
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "items": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "bytes": {
+                    "type": "integer"
+                  },
+                  "pkg": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "repo": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "pkg",
+                  "reason",
+                  "repo",
+                  "url"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "bytes": {
+                    "type": "integer"
+                  },
+                  "pkg": {
+                    "type": "string"
+                  },
+                  "repo": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "bytes",
+                  "pkg",
+                  "repo",
+                  "url"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "base": {
+          "type": "string"
+        },
+        "excluded": {
+          "type": "string"
+        },
+        "index_urls": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        },
+        "total_download_bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "add",
+        "base",
+        "excluded",
+        "index_urls",
+        "note",
+        "total_download_bytes"
+      ],
+      "type": "object"
+    },
+    "approved_in_principle": {
+      "type": "string"
+    },
+    "argo_compat_required": {
+      "additionalProperties": false,
+      "properties": {
+        "acquisition": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "checks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "acquisition",
+        "checks",
+        "status"
+      ],
+      "type": "object"
+    },
+    "blockers": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "index_hashes_sha256": {
+          "additionalProperties": false,
+          "properties": {
+            "alpine-community.APKINDEX.tar.gz": {
+              "type": "string"
+            },
+            "alpine-main.APKINDEX.tar.gz": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "alpine-community.APKINDEX.tar.gz",
+            "alpine-main.APKINDEX.tar.gz"
+          ],
+          "type": "object"
+        },
+        "package": {
+          "type": "string"
+        },
+        "unverified": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "index_hashes_sha256",
+        "package",
+        "unverified"
+      ],
+      "type": "object"
+    },
+    "cve_status": {
+      "additionalProperties": false,
+      "properties": {
+        "known": {
+          "type": "string"
+        },
+        "required": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "known",
+        "required"
+      ],
+      "type": "object"
+    },
+    "execution_limits": {
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "type": "integer"
+        },
+        "launcher": {
+          "type": "string"
+        },
+        "memory_bytes": {
+          "type": "integer"
+        },
+        "network": {
+          "type": "string"
+        },
+        "no_extension": {
+          "type": "boolean"
+        },
+        "phases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pids": {
+          "type": "integer"
+        },
+        "used": {
+          "type": "integer"
+        },
+        "validation_budget_seconds": {
+          "type": "number"
+        },
+        "workspace_bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu",
+        "launcher",
+        "memory_bytes",
+        "network",
+        "no_extension",
+        "phases",
+        "pids",
+        "used",
+        "validation_budget_seconds",
+        "workspace_bytes"
+      ],
+      "type": "object"
+    },
+    "implementation_files_touched_later": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "not_done": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "obsolete_gates_and_replacements": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "obsolete": {
+                "type": "string"
+              },
+              "replacement": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "obsolete",
+              "replacement"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "preserved": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "preserved"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "provenance_statement": {
+      "additionalProperties": false,
+      "properties": {
+        "distribution_provenance": {
+          "type": "string"
+        },
+        "trust_gap": {
+          "type": "string"
+        },
+        "upstream_provenance": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "distribution_provenance",
+        "trust_gap",
+        "upstream_provenance"
+      ],
+      "type": "object"
+    },
+    "reproducible_image_recipe": {
+      "additionalProperties": false,
+      "properties": {
+        "files_to_create": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reproducibility": {
+          "type": "string"
+        },
+        "sbom_scans": {
+          "type": "string"
+        },
+        "signing": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "files_to_create",
+        "reproducibility",
+        "sbom_scans",
+        "signing",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "supersedes_for_redis_scope": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "acceptance_tests",
+    "acquisition_limits",
+    "agpl_corresponding_source",
+    "apk_closure",
+    "approved_in_principle",
+    "argo_compat_required",
+    "blockers",
+    "candidate",
+    "cve_status",
+    "execution_limits",
+    "implementation_files_touched_later",
+    "not_done",
+    "obsolete_gates_and_replacements",
+    "provenance_statement",
+    "reproducible_image_recipe",
+    "schema_version",
+    "status",
+    "supersedes_for_redis_scope"
+  ],
+  "title": "Historical batch-11-9-core-redis-closure-plan.PROPOSED.json structural review schema",
+  "type": "object"
+}

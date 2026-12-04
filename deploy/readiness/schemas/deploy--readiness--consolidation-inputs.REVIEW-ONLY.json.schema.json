@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "approval": {
+      "additionalProperties": false,
+      "properties": {
+        "enrollment_authority": {
+          "type": "null"
+        },
+        "hosted_gate_attestations": {
+          "type": "null"
+        },
+        "independent_reviewers": {
+          "items": {},
+          "type": "array"
+        }
+      },
+      "required": [
+        "enrollment_authority",
+        "hosted_gate_attestations",
+        "independent_reviewers"
+      ],
+      "type": "object"
+    },
+    "argo": {
+      "additionalProperties": false,
+      "properties": {
+        "acquisition_inventory": {
+          "type": "string"
+        },
+        "activation_enabled": {
+          "type": "boolean"
+        },
+        "chart_render_and_protocol_receipt": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "acquisition_inventory",
+        "activation_enabled",
+        "chart_render_and_protocol_receipt"
+      ],
+      "type": "object"
+    },
+    "execution_enabled": {
+      "type": "boolean"
+    },
+    "feature_scope_frozen": {
+      "type": "boolean"
+    },
+    "free_plan_preflight": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "type": "null"
+        },
+        "authority_configmap": {
+          "type": "null"
+        },
+        "authority_key_sha256": {
+          "type": "null"
+        },
+        "receipt_secret": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "account_id",
+        "authority_configmap",
+        "authority_key_sha256",
+        "receipt_secret"
+      ],
+      "type": "object"
+    },
+    "oci": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_retention_receipt": {
+          "type": "null"
+        },
+        "clean_host_restore_receipt": {
+          "type": "null"
+        },
+        "protected_publisher_identity": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "approved_retention_receipt",
+        "clean_host_restore_receipt",
+        "protected_publisher_identity"
+      ],
+      "type": "object"
+    },
+    "proxy": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "type": "null"
+        },
+        "node_firewall_receipt": {
+          "type": "null"
+        },
+        "principal_acl_evidence": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "endpoint",
+        "node_firewall_receipt",
+        "principal_acl_evidence"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "type": "string"
+    },
+    "witness": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "type": "null"
+        },
+        "independent_owner": {
+          "type": "null"
+        },
+        "zero_user_cash_funding_receipt": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "endpoint",
+        "independent_owner",
+        "zero_user_cash_funding_receipt"
+      ],
+      "type": "object"
+    },
+    "workload_tls": {
+      "additionalProperties": false,
+      "properties": {
+        "certificate_secrets": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "image": {
+          "type": "null"
+        },
+        "monitoring": {
+          "additionalProperties": false,
+          "properties": {
+            "bearer_token_secret": {
+              "type": "null"
+            },
+            "certificate_secret": {
+              "type": "null"
+            },
+            "client_identity": {
+              "type": "string"
+            },
+            "deployment_name": {
+              "type": "null"
+            },
+            "namespace": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "bearer_token_secret",
+            "certificate_secret",
+            "client_identity",
+            "deployment_name",
+            "namespace"
+          ],
+          "type": "object"
+        },
+        "namespace": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "certificate_secrets",
+        "image",
+        "monitoring",
+        "namespace"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "approval",
+    "argo",
+    "execution_enabled",
+    "feature_scope_frozen",
+    "free_plan_preflight",
+    "oci",
+    "proxy",
+    "status",
+    "witness",
+    "workload_tls"
+  ],
+  "title": "Historical consolidation-inputs.REVIEW-ONLY.json structural review schema",
+  "type": "object"
+}

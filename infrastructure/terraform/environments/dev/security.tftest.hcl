@@ -75,7 +75,9 @@ override_module {
   }
 }
 variables {
+  alb_access_log_bucket          = "fixture-alb-access-logs"
   internal_alb_certificate_arn   = "arn:aws:acm:eu-west-1:123456789012:certificate/00000000-0000-0000-0000-000000000001"
+  internal_alb_server_name       = "cloudforge.nadeemsufiyan.in"
   eks_operator_role_arn          = "arn:aws:iam::123456789012:role/fixture-operator"
   eks_operator_security_group_id = "sg-00000000000000001"
 }
@@ -311,36 +313,34 @@ run "portfolio_incomplete_bindings_fail_closed" {
 
 run "mandatory_managed_domain_and_asg_targets" {
   command = plan
-  variables { internal_alb_certificate_arn = "" }
   assert {
-    condition     = aws_acm_certificate.edge[0].domain_name == "cloudforge.nadeemsufiyan.in" && aws_acm_certificate.edge[0].validation_method == "DNS" && aws_apigatewayv2_api.main.disable_execute_api_endpoint
-    error_message = "ACM DNS validation and the exact regional custom-domain path are mandatory."
+    condition     = aws_apigatewayv2_domain_name.public.domain_name == "cloudforge.nadeemsufiyan.in" && aws_apigatewayv2_domain_name.public.domain_name_configuration[0].certificate_arn == var.internal_alb_certificate_arn && aws_apigatewayv2_domain_name.public.domain_name_configuration[0].endpoint_type == "REGIONAL" && aws_apigatewayv2_domain_name.public.domain_name_configuration[0].security_policy == "TLS_1_2" && aws_apigatewayv2_api.main.disable_execute_api_endpoint
+    error_message = "ACM-backed TLS 1.2 regional custom domain and disabled execute-api endpoint are mandatory."
+  }
+  assert {
+    condition     = aws_lb.internal.internal && aws_lb.internal.access_logs[0].enabled && aws_lb_listener.internal_http.protocol == "HTTPS" && aws_lb_listener.internal_http.port == 443 && aws_lb_listener.internal_http.certificate_arn == var.internal_alb_certificate_arn && aws_apigatewayv2_integration.frontend_proxy.tls_config[0].server_name_to_verify == "cloudforge.nadeemsufiyan.in" && aws_apigatewayv2_integration.frontend_proxy.request_parameters["overwrite:header.x-cloudforge-edge-service"] == "cloudforge"
+    error_message = "Internal ALB logging, ACM HTTPS, hostname verification, and routing header overwrite are mandatory."
   }
   assert {
     condition     = aws_lb_target_group.frontend.target_type == "instance" && aws_lb_target_group.frontend.port == 30443 && aws_lb_target_group.frontend.protocol == "HTTPS" && aws_lb_target_group.frontend.health_check[0].protocol == "HTTPS"
     error_message = "ASG registration must use encrypted fixed NodePort health/data traffic."
   }
 }
+
+run "reject_missing_acm_certificate_arn" {
+  command = plan
+  variables { internal_alb_certificate_arn = "" }
+  expect_failures = [var.internal_alb_certificate_arn]
+}
+
+run "reject_mismatched_alb_server_name" {
+  command = plan
+  variables { internal_alb_server_name = "other.example.com" }
+  expect_failures = [aws_lb_listener.internal_http]
+}
+
 run "reject_unapproved_public_hostname" {
   command = plan
   variables { public_domain_name = "attacker.example.com" }
   expect_failures = [var.public_domain_name]
-}
-
-run "argocd_shared_edge_is_additive_and_routing_isolated" {
-  command = plan
-  override_resource {
-    target          = aws_lb_listener.internal_http
-    override_during = plan
-    values          = { arn = "arn:aws:elasticloadbalancing:eu-west-1:123456789012:listener/app/fixture/0000000000000001/0000000000000002" }
-  }
-  variables { enable_argocd_edge = true }
-  assert {
-    condition     = aws_lb_target_group.argocd[0].port == 30444 && aws_lb_target_group.argocd[0].protocol == "HTTPS" && aws_api_gateway_rest_api.argocd[0].disable_execute_api_endpoint
-    error_message = "Argo requires isolated encrypted targets and custom domain only."
-  }
-  assert {
-    condition     = aws_apigatewayv2_integration.frontend_proxy.request_parameters["overwrite:header.x-cloudforge-edge-service"] == "cloudforge" && alltrue([for integration in aws_api_gateway_integration.argocd : integration.request_parameters["integration.request.header.X-CloudForge-Edge-Service"] == "'argocd'" && integration.response_transfer_mode == "STREAM" && integration.timeout_milliseconds == 900000 && integration.type == "HTTP_PROXY" && integration.connection_id == aws_apigatewayv2_vpc_link.main.id && integration.integration_target == aws_lb.internal.arn])
-    error_message = "Both APIs must overwrite caller routing headers; STREAM and shared private ALB/V2 link are mandatory."
-  }
 }

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "existing_private_parent": {
+      "type": "string"
+    },
+    "expanded_source_byte_cap": {
+      "type": "integer"
+    },
+    "mandatory_vulnerability_gate": {
+      "type": "string"
+    },
+    "new_dependency_payload_downloads_allowed": {
+      "type": "boolean"
+    },
+    "new_review_child": {
+      "type": "string"
+    },
+    "operations": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "prohibited": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "proof_metadata_object_cap": {
+      "type": "integer"
+    },
+    "proof_metadata_per_object_byte_cap": {
+      "type": "integer"
+    },
+    "proof_metadata_total_byte_cap": {
+      "type": "integer"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "remediation_review_sha256": {
+      "type": "string"
+    },
+    "retries": {
+      "type": "integer"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "source_closure_sha256": {
+      "type": "string"
+    },
+    "source_file_cap": {
+      "type": "integer"
+    },
+    "source_use_execution_allowed": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    },
+    "wall_seconds": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "existing_private_parent",
+    "expanded_source_byte_cap",
+    "mandatory_vulnerability_gate",
+    "new_dependency_payload_downloads_allowed",
+    "new_review_child",
+    "operations",
+    "prohibited",
+    "proof_metadata_object_cap",
+    "proof_metadata_per_object_byte_cap",
+    "proof_metadata_total_byte_cap",
+    "purpose",
+    "remediation_review_sha256",
+    "retries",
+    "schema_version",
+    "source_closure_sha256",
+    "source_file_cap",
+    "source_use_execution_allowed",
+    "status",
+    "wall_seconds"
+  ],
+  "title": "Historical batch-11-9-offline-remediation-preparation.PROPOSED.json structural review schema",
+  "type": "object"
+}

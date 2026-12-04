@@ -1,0 +1,641 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "acceptance_tests": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "acquisition_authorization_requested": {
+      "additionalProperties": false,
+      "properties": {
+        "budget_math": {
+          "type": "string"
+        },
+        "new_core_cap": {
+          "additionalProperties": false,
+          "properties": {
+            "bytes": {
+              "type": "integer"
+            },
+            "requests": {
+              "type": "integer"
+            },
+            "seconds": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "bytes",
+            "requests",
+            "seconds"
+          ],
+          "type": "object"
+        },
+        "rules": {
+          "type": "string"
+        },
+        "urls": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "budget_math",
+        "new_core_cap",
+        "rules",
+        "urls"
+      ],
+      "type": "object"
+    },
+    "argo_signer_trust": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_independent_sources": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "finding": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_independent_sources",
+        "finding",
+        "rule"
+      ],
+      "type": "object"
+    },
+    "blockers": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "candidate_comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "redis": {
+          "additionalProperties": false,
+          "properties": {
+            "verdict": {
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "verdict",
+            "why"
+          ],
+          "type": "object"
+        },
+        "valkey_9.0.8-r0": {
+          "additionalProperties": false,
+          "properties": {
+            "argo_compat": {
+              "type": "string"
+            },
+            "deps": {
+              "type": "string"
+            },
+            "licence": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string"
+            },
+            "vuln_coverage": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "argo_compat",
+            "deps",
+            "licence",
+            "note",
+            "source",
+            "verdict",
+            "vuln_coverage"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "redis",
+        "valkey_9.0.8-r0"
+      ],
+      "type": "object"
+    },
+    "closure": {
+      "additionalProperties": false,
+      "properties": {
+        "aports_commits": {
+          "additionalProperties": false,
+          "properties": {
+            "stunnel": {
+              "type": "string"
+            },
+            "valkey": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "stunnel",
+            "valkey"
+          ],
+          "type": "object"
+        },
+        "base": {
+          "type": "string"
+        },
+        "excluded": {
+          "type": "string"
+        },
+        "locked_existing": {
+          "additionalProperties": false,
+          "properties": {
+            "libcrypto3-3.5.9-r1": {
+              "type": "string"
+            },
+            "libssl3-3.5.9-r1": {
+              "type": "string"
+            },
+            "zlib-1.4-r0": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "libcrypto3-3.5.9-r1",
+            "libssl3-3.5.9-r1",
+            "zlib-1.4-r0"
+          ],
+          "type": "object"
+        },
+        "to_acquire": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "Q1": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer"
+              },
+              "pkg": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "Q1",
+              "bytes",
+              "pkg",
+              "url"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "aports_commits",
+        "base",
+        "excluded",
+        "locked_existing",
+        "to_acquire"
+      ],
+      "type": "object"
+    },
+    "counter_reconciliation": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "type": "string"
+        },
+        "core_redis_phases": {
+          "additionalProperties": false,
+          "properties": {
+            "p1": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "p2": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "p3": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "p4": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "p1",
+            "p2",
+            "p3",
+            "p4"
+          ],
+          "type": "object"
+        },
+        "core_total": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "global_bounds": {
+          "additionalProperties": false,
+          "properties": {
+            "bytes": {
+              "type": "string"
+            },
+            "requests": {
+              "type": "string"
+            },
+            "seconds": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "bytes",
+            "requests",
+            "seconds"
+          ],
+          "type": "object"
+        },
+        "omitted_phases_not_counted": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "additionalProperties": false,
+          "properties": {
+            "alt_if_network_results_not_included": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "recorded_cumulative": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "unexplained": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "alt_if_network_results_not_included",
+            "recorded_cumulative",
+            "unexplained"
+          ],
+          "type": "object"
+        },
+        "rule_going_forward": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "basis",
+        "core_redis_phases",
+        "core_total",
+        "global_bounds",
+        "omitted_phases_not_counted",
+        "provenance",
+        "rule_going_forward"
+      ],
+      "type": "object"
+    },
+    "implementation_files_later": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "mtls_decision": {
+      "additionalProperties": false,
+      "properties": {
+        "design": {
+          "type": "string"
+        },
+        "finding": {
+          "type": "string"
+        },
+        "override": {
+          "type": "string"
+        },
+        "plaintext_note": {
+          "type": "string"
+        },
+        "rejected": {
+          "additionalProperties": false,
+          "properties": {
+            "haproxy": {
+              "type": "string"
+            },
+            "hitch": {
+              "type": "string"
+            },
+            "nginx": {
+              "type": "string"
+            },
+            "socat": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "haproxy",
+            "hitch",
+            "nginx",
+            "socat"
+          ],
+          "type": "object"
+        },
+        "selected": {
+          "type": "string"
+        },
+        "stunnel_licence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "design",
+        "finding",
+        "override",
+        "plaintext_note",
+        "rejected",
+        "selected",
+        "stunnel_licence"
+      ],
+      "type": "object"
+    },
+    "not_done": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "preserves": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "type": "string"
+        },
+        "locks_sha256": {
+          "type": "string"
+        },
+        "rejected": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence",
+        "locks_sha256",
+        "rejected"
+      ],
+      "type": "object"
+    },
+    "probes": {
+      "additionalProperties": false,
+      "properties": {
+        "new": {
+          "type": "string"
+        },
+        "replace": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "new",
+        "replace"
+      ],
+      "type": "object"
+    },
+    "resource_limits": {
+      "additionalProperties": false,
+      "properties": {
+        "no_extension": {
+          "type": "boolean"
+        },
+        "phases": {
+          "additionalProperties": false,
+          "properties": {
+            "builds_x2_serialized": {
+              "type": "string"
+            },
+            "scans": {
+              "type": "integer"
+            },
+            "slack": {
+              "type": "number"
+            },
+            "tls_mtls_auth_cache_tests": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "builds_x2_serialized",
+            "scans",
+            "slack",
+            "tls_mtls_auth_cache_tests"
+          ],
+          "type": "object"
+        },
+        "sandbox": {
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "type": "integer"
+            },
+            "memory_bytes": {
+              "type": "integer"
+            },
+            "network": {
+              "type": "string"
+            },
+            "pids": {
+              "type": "integer"
+            },
+            "workspace_bytes": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "cpu",
+            "memory_bytes",
+            "network",
+            "pids",
+            "workspace_bytes"
+          ],
+          "type": "object"
+        },
+        "security_context": {
+          "type": "string"
+        },
+        "validation_budget_seconds": {
+          "type": "number"
+        },
+        "workload": {
+          "additionalProperties": false,
+          "properties": {
+            "stunnel_sidecar": {
+              "additionalProperties": false,
+              "properties": {
+                "limits": {
+                  "type": "string"
+                },
+                "requests": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "limits",
+                "requests"
+              ],
+              "type": "object"
+            },
+            "valkey": {
+              "additionalProperties": false,
+              "properties": {
+                "limits": {
+                  "type": "string"
+                },
+                "requests": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "limits",
+                "requests"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "stunnel_sidecar",
+            "valkey"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "no_extension",
+        "phases",
+        "sandbox",
+        "security_context",
+        "validation_budget_seconds",
+        "workload"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "acceptance_tests",
+    "acquisition_authorization_requested",
+    "argo_signer_trust",
+    "blockers",
+    "candidate_comparison",
+    "closure",
+    "counter_reconciliation",
+    "implementation_files_later",
+    "mtls_decision",
+    "not_done",
+    "preserves",
+    "probes",
+    "resource_limits",
+    "schema_version",
+    "status"
+  ],
+  "title": "Historical batch-11-9-valkey-closure-plan.PROPOSED.json structural review schema",
+  "type": "object"
+}

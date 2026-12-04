@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "authorization_required": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "blockers_known": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "decision_rules": {
+      "type": "string"
+    },
+    "limits": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "type": "string"
+        },
+        "host_only_no_container": {
+          "type": "boolean"
+        },
+        "network_bytes_total": {
+          "type": "integer"
+        },
+        "network_wall_seconds": {
+          "type": "integer"
+        },
+        "per_object_bytes": {
+          "type": "integer"
+        },
+        "per_request_timeout_s": {
+          "type": "integer"
+        },
+        "redirects": {
+          "type": "string"
+        },
+        "requests_max": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "evidence",
+        "host_only_no_container",
+        "network_bytes_total",
+        "network_wall_seconds",
+        "per_object_bytes",
+        "per_request_timeout_s",
+        "redirects",
+        "requests_max"
+      ],
+      "type": "object"
+    },
+    "local_findings_this_turn": {
+      "additionalProperties": false,
+      "properties": {
+        "cached_commit_signature_status_INDICATIVE_reverify": {
+          "additionalProperties": false,
+          "properties": {
+            "github_verified_valid": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "no_metadata": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "unsigned": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "github_verified_valid",
+            "no_metadata",
+            "unsigned"
+          ],
+          "type": "object"
+        },
+        "hardlinked_inputs": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        },
+        "tools_present": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cached_commit_signature_status_INDICATIVE_reverify",
+        "hardlinked_inputs",
+        "image",
+        "tools_present"
+      ],
+      "type": "object"
+    },
+    "preserved": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rejected": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "required_urls_allowlist": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "subjects": {
+      "additionalProperties": false,
+      "properties": {
+        "abseil_d936052d": {
+          "additionalProperties": false,
+          "properties": {
+            "genuinely_unavailable": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "genuinely_unavailable",
+            "method"
+          ],
+          "type": "object"
+        },
+        "docker_alpine_image": {
+          "additionalProperties": false,
+          "properties": {
+            "fallback_unavailable": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "fallback_unavailable",
+            "method"
+          ],
+          "type": "object"
+        },
+        "nested": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        "redis_core_8.6.8": {
+          "additionalProperties": false,
+          "properties": {
+            "genuinely_unavailable": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "genuinely_unavailable",
+            "method"
+          ],
+          "type": "object"
+        },
+        "redisbloom_fa800047": {
+          "additionalProperties": false,
+          "properties": {
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "method"
+          ],
+          "type": "object"
+        },
+        "redisearch_c522e673": {
+          "additionalProperties": false,
+          "properties": {
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "method"
+          ],
+          "type": "object"
+        },
+        "redisjson_107144fd": {
+          "additionalProperties": false,
+          "properties": {
+            "genuinely_unavailable": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "genuinely_unavailable",
+            "method"
+          ],
+          "type": "object"
+        },
+        "redistimeseries_8fbddf0b": {
+          "additionalProperties": false,
+          "properties": {
+            "method": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "method"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "abseil_d936052d",
+        "docker_alpine_image",
+        "nested",
+        "redis_core_8.6.8",
+        "redisbloom_fa800047",
+        "redisearch_c522e673",
+        "redisjson_107144fd",
+        "redistimeseries_8fbddf0b"
+      ],
+      "type": "object"
+    },
+    "subsequent_execution_plan": {
+      "additionalProperties": false,
+      "properties": {
+        "asan": {
+          "type": "integer"
+        },
+        "budget": {
+          "additionalProperties": false,
+          "properties": {
+            "fits_by": {
+              "type": "number"
+            },
+            "remaining_seconds": {
+              "type": "number"
+            },
+            "risk": {
+              "type": "string"
+            },
+            "sum_requested": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "fits_by",
+            "remaining_seconds",
+            "risk",
+            "sum_requested"
+          ],
+          "type": "object"
+        },
+        "launcher": {
+          "type": "string"
+        },
+        "libevent_regress_resume": {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "type": "string"
+            },
+            "reserve_seconds": {
+              "type": "integer"
+            },
+            "scope": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "note",
+            "reserve_seconds",
+            "scope"
+          ],
+          "type": "object"
+        },
+        "order": {
+          "type": "string"
+        },
+        "redisbloom": {
+          "type": "integer"
+        },
+        "redistimeseries": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "asan",
+        "budget",
+        "launcher",
+        "libevent_regress_resume",
+        "order",
+        "redisbloom",
+        "redistimeseries"
+      ],
+      "type": "object"
+    },
+    "supersedes_for_trust": {
+      "type": "string"
+    },
+    "trust_anchors_allowed": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "authorization_required",
+    "blockers_known",
+    "decision_rules",
+    "limits",
+    "local_findings_this_turn",
+    "preserved",
+    "rejected",
+    "required_urls_allowlist",
+    "schema_version",
+    "status",
+    "subjects",
+    "subsequent_execution_plan",
+    "supersedes_for_trust",
+    "trust_anchors_allowed"
+  ],
+  "title": "Historical batch-11-9-provenance-acquisition-plan.PROPOSED.json structural review schema",
+  "type": "object"
+}

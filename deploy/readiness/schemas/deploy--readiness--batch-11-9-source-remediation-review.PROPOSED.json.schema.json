@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "closure_manifest_sha256": {
+      "type": "string"
+    },
+    "fixed_version_evidence": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "candidate_fixed_floor": {
+                "type": "string"
+              },
+              "current": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "candidate_fixed_floor",
+              "current",
+              "package"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "candidate_fixed_floor_same_series": {
+                "type": "string"
+              },
+              "current": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "candidate_fixed_floor_same_series",
+              "current",
+              "package"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "candidate_security_fixed_floor": {
+                "type": "string"
+              },
+              "current": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              },
+              "selection": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "candidate_security_fixed_floor",
+              "current",
+              "package",
+              "selection"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "git_fix_evidence": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "aliases": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "fixed_versions_or_revisions_from_upstream_record": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "gate_disposition": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "informational": {
+                "items": {},
+                "type": "array"
+              },
+              "raw_sha256": {
+                "type": "string"
+              },
+              "severity": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "score": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "score",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "withdrawn": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "aliases",
+              "fixed_versions_or_revisions_from_upstream_record",
+              "gate_disposition",
+              "id",
+              "informational",
+              "raw_sha256",
+              "severity",
+              "summary",
+              "withdrawn"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "aliases": {
+                "items": {},
+                "type": "array"
+              },
+              "fixed_versions_or_revisions_from_upstream_record": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "gate_disposition": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "informational": {
+                "items": {},
+                "type": "array"
+              },
+              "raw_sha256": {
+                "type": "string"
+              },
+              "severity": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "score": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "score",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "withdrawn": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "aliases",
+              "fixed_versions_or_revisions_from_upstream_record",
+              "gate_disposition",
+              "id",
+              "informational",
+              "raw_sha256",
+              "severity",
+              "summary",
+              "withdrawn"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "next_execution_authorization_available": {
+      "type": "boolean"
+    },
+    "next_required_decision": {
+      "type": "string"
+    },
+    "requirements": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "security_gate": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "unmaintained_packages": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "vendored_setuptools_review": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_pkg_resources_members": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "affected_setuptools_modules_absent": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "archive_sha256": {
+          "type": "string"
+        },
+        "candidate_disposition": {
+          "type": "string"
+        },
+        "container": {
+          "type": "string"
+        },
+        "raw_osv_findings_preserved": {
+          "type": "boolean"
+        },
+        "vendor_record": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actual_pkg_resources_members",
+        "affected_setuptools_modules_absent",
+        "archive_sha256",
+        "candidate_disposition",
+        "container",
+        "raw_osv_findings_preserved",
+        "vendor_record"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "closure_manifest_sha256",
+    "fixed_version_evidence",
+    "git_fix_evidence",
+    "next_execution_authorization_available",
+    "next_required_decision",
+    "requirements",
+    "schema_version",
+    "security_gate",
+    "status",
+    "unmaintained_packages",
+    "vendored_setuptools_review"
+  ],
+  "title": "Historical batch-11-9-source-remediation-review.PROPOSED.json structural review schema",
+  "type": "object"
+}
