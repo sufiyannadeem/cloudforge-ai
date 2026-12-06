@@ -83,22 +83,19 @@ services:
       TERRAFORM_PLAN_TIMEOUT: "10m"
       TERRAFORM_APPLY_TIMEOUT: "30m"
 
-      # AWS Credentials and Region configuration
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-      AWS_PROFILE: ${AWS_PROFILE:-}
+      # Local development has no ambient AWS credentials.
       AWS_REGION: ${AWS_REGION:-eu-west-1}
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-eu-west-1}
-      AWS_CONFIG_FILE: /home/appuser/.aws/config
-      AWS_SHARED_CREDENTIALS_FILE: /home/appuser/.aws/credentials
+      BOTO_CONFIG: /dev/null
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /dev/null
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
 
     ports:
       - "127.0.0.1:8081:8081"
 
     volumes:
       - terraform_workspaces:/var/lib/cloudforge/terraform
-      - ${HOME}/.aws:/home/appuser/.aws:ro
 
     depends_on:
       postgres:
@@ -143,19 +140,16 @@ services:
       KUBECONFIG: ${KUBECONFIG:-/var/lib/cloudforge/kube/config}
       ROLLOUT_TIMEOUT_SECONDS: ${ROLLOUT_TIMEOUT_SECONDS:-120}
 
-      # AWS Credentials and Region configuration
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-      AWS_PROFILE: ${AWS_PROFILE:-}
+      # Local development has no ambient AWS credentials.
       AWS_REGION: ${AWS_REGION:-eu-west-1}
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-eu-west-1}
-      AWS_CONFIG_FILE: /home/appuser/.aws/config
-      AWS_SHARED_CREDENTIALS_FILE: /home/appuser/.aws/credentials
+      BOTO_CONFIG: /dev/null
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /dev/null
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
     ports:
       - "127.0.0.1:8082:8082"
     volumes:
-      - ${HOME}/.aws:/home/appuser/.aws:ro
       - deployment_kube:/var/lib/cloudforge/kube
     depends_on:
       postgres:
@@ -267,20 +261,17 @@ services:
       AI_TIMEOUT_SECONDS: "20"
 
 
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-      AWS_PROFILE: ${AWS_PROFILE:-}
       AWS_REGION: ${AWS_REGION:-eu-west-1}
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-eu-west-1}
-      AWS_CONFIG_FILE: /home/appuser/.aws/config
-      AWS_SHARED_CREDENTIALS_FILE: /home/appuser/.aws/credentials
+      BOTO_CONFIG: /dev/null
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /dev/null
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
 
     volumes:
       - ${AIOPS_TLS_CERT_FILE:?Set the AIOps service certificate}:/etc/cloudforge/aiops-tls.crt:ro
       - ${AIOPS_TLS_KEY_FILE:?Set the AIOps service private key}:/etc/cloudforge/aiops-tls.key:ro
       - ${AIOPS_TLS_CA_FILE:?Set the trusted AIOps CA file}:/etc/cloudforge/aiops-ca.crt:ro
-      - ${HOME}/.aws:/home/appuser/.aws:ro
 
     ports:
       - "127.0.0.1:8090:8090"
@@ -315,18 +306,15 @@ services:
       PROMETHEUS_URL: http://prometheus:9090
       PROMETHEUS_TIMEOUT_SECONDS: "5"
 
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-      AWS_PROFILE: ${AWS_PROFILE:-}
       AWS_REGION: ${AWS_REGION:-eu-west-1}
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-eu-west-1}
-      AWS_CONFIG_FILE: /home/appuser/.aws/config
-      AWS_SHARED_CREDENTIALS_FILE: /home/appuser/.aws/credentials
+      BOTO_CONFIG: /dev/null
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_CONFIG_FILE: /dev/null
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
 
+      CLOUDFORGE_AWS_BILLING_ENABLED: "false"
       FINOPS_ALLOWED_ROLES: "platform-engineer,sre"
-    volumes:
-      - ${HOME}/.aws:/home/appuser/.aws:ro
     ports:
       - "127.0.0.1:8091:8091"
     depends_on:
