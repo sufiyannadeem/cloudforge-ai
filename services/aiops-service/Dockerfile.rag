@@ -1,5 +1,7 @@
 # Release CI must validate a reviewed glibc Python 3.12 image@sha256; no tag default.
 ARG AIOPS_GLIBC_BASE
+FROM ${AIOPS_GLIBC_BASE} AS runtime_base
+
 FROM mcr.microsoft.com/azurelinux/base/python:3.12@sha256:e313bff6397a9b36059990af1383bcde23f84126751d8dc6d8763601f5ecc314 AS builder
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
@@ -7,16 +9,26 @@ WORKDIR /build
 COPY --from=rag_wheels . /wheelhouse/
 COPY --from=rag_lock requirements-embeddings.lock /tmp/requirements-embeddings.lock
 COPY requirements.lock /tmp/requirements.lock
-RUN python3 -m pip install --no-index --find-links=/wheelhouse --only-binary=:all: --require-hashes \
-    --target=/opt/rag-packages -r /tmp/requirements.lock -r /tmp/requirements-embeddings.lock \
-    && mkdir -p /opt/rag-bin \
+COPY --from=runtime_base /var/lib/rpmmanifest /opt/rpmmanifest
+COPY os-patches /opt/os-patches
+RUN set -eu \
+    && chown -R 0:0 /opt/os-patches /opt/rpmmanifest \
+    && chmod 0700 /opt/os-patches /opt/rpmmanifest \
+    && chmod 0600 /opt/os-patches/SHA256SUMS /opt/os-patches/*.rpm /opt/rpmmanifest/container-manifest-* \
+    && chmod 0700 /opt/os-patches/apply-rpm-overlay.py \
+    && python3 -m pip install --no-index --find-links=/wheelhouse --only-binary=:all: --require-hashes \
+       --target=/opt/rag-packages -r /tmp/requirements.lock -r /tmp/requirements-embeddings.lock \
+    && mkdir -m 0755 -p /opt/rag-bin /opt/expat-overlay /opt/expat-overlay/var/lib/rpmmanifest \
     && ln -s /usr/bin/python3 /opt/rag-bin/python \
-    && rm -rf /wheelhouse /tmp/requirements.lock /tmp/requirements-embeddings.lock
+    && python3 /opt/os-patches/apply-rpm-overlay.py \
+    && rm -rf /wheelhouse /tmp/requirements.lock /tmp/requirements-embeddings.lock /opt/os-patches /opt/rpmmanifest
 
 ARG AIOPS_GLIBC_BASE
 FROM ${AIOPS_GLIBC_BASE}
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/opt/rag-packages PATH=/opt/rag-packages/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 WORKDIR /app
+COPY --from=builder /opt/expat-overlay/usr/ /usr/
+COPY --from=builder /opt/expat-overlay/var/lib/rpmmanifest/ /var/lib/rpmmanifest/
 COPY --from=builder /opt/rag-bin/ /usr/local/bin/
 COPY --from=builder /opt/rag-packages /opt/rag-packages
 COPY app ./app
@@ -28,5 +40,6 @@ COPY --from=rag_artifacts release-binding.json /semantic/release-binding.json
 ARG SEMANTIC_RUNTIME_SHA256
 ENV SEMANTIC_RUNTIME_SHA256=${SEMANTIC_RUNTIME_SHA256}
 USER 10001:10001
+RUN ["/usr/bin/python3", "-c", "import hashlib,os,pathlib,xml.etree.ElementTree as ET; checks={'/usr/bin/xmlwf':'307edaaf064817189fb25369763816ac9a392d788b4f6505d37fb7a87ae5524c','/usr/lib/libexpat.so.1.13.1':'f740501d7dcb5729986444b410f027ac756de7a95741b3305a829368e6d323b0'}; assert all((not os.path.islink(p)) and pathlib.Path(p).is_file() and hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()==h for p,h in checks.items()); assert os.path.islink('/usr/lib/libexpat.so.1') and os.readlink('/usr/lib/libexpat.so.1')=='libexpat.so.1.13.1' and pathlib.Path('/usr/lib/libexpat.so.1').resolve()==pathlib.Path('/usr/lib/libexpat.so.1.13.1'); assert os.path.islink('/usr/lib64') and os.readlink('/usr/lib64')=='lib' and pathlib.Path('/usr/lib64/libexpat.so.1').resolve()==pathlib.Path('/usr/lib/libexpat.so.1.13.1') and hashlib.sha256(pathlib.Path('/usr/lib64/libexpat.so.1').read_bytes()).hexdigest()==checks['/usr/lib/libexpat.so.1.13.1']; m1=pathlib.Path('/var/lib/rpmmanifest/container-manifest-1').read_text().splitlines(); assert m1.count('expat.2.10.0-2.azl3.x86_64')==1 and m1.count('expat-libs.2.10.0-2.azl3.x86_64')==1 and not any(l.startswith(('expat.','expat-libs.')) and '2.10.0-2.azl3' not in l for l in m1); m2=[l for l in pathlib.Path('/var/lib/rpmmanifest/container-manifest-2').read_text().splitlines() if l.startswith(('expat\\t','expat-libs\\t'))]; assert len(m2)==2 and all('\\t2.10.0-2.azl3\\t' in l for l in m2); ET.fromstring('<ok/>')"]
 EXPOSE 8090
 CMD ["python","-m","app.semantic_startup"]

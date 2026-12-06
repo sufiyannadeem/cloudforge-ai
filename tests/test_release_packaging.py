@@ -154,3 +154,178 @@ def test_rag_distroless_base_and_reused_lock_checks(tmp_path):
     good_archive=tmp_path/'cand.tar.gz'; good_archive.write_bytes(b'not-a-tar')
     with pytest.raises(ValueError,match='corrupt'):
         pack['prepare'](good_archive,tmp_path/'out','a'*40,'f'*64)
+
+
+def test_rag_expat_rpm_overlay_pins_and_negative_controls(tmp_path):
+    patch_dir = ROOT / 'services/aiops-service/os-patches'
+    overlay = runpy.run_path(str(patch_dir / 'apply-rpm-overlay.py'))
+    expected = {
+        'expat-2.10.0-2.azl3.x86_64.rpm': '0aa0e2e0b8d7b4add341c31e22a08a88bf5b44d9f7896ee059f7bb7487ecf459',
+        'expat-libs-2.10.0-2.azl3.x86_64.rpm': '9792f8a37e78088f8a5141ee1ca1c38f88e7616a4944bb75349db6bc19b291ac',
+    }
+    rpms = overlay['verify_checksums'](patch_dir)
+    assert {p.name: digest(p) for p in rpms} == expected
+
+    rag = (ROOT / 'services/aiops-service/Dockerfile.rag').read_text()
+    assert 'FROM ${AIOPS_GLIBC_BASE} AS runtime_base' in rag
+    assert 'COPY os-patches /opt/os-patches' in rag
+    assert 'python3 /opt/os-patches/apply-rpm-overlay.py' in rag
+    assert '/tmp/os-patches' not in rag and '/tmp/rpmmanifest' not in rag
+    assert '307edaaf064817189fb25369763816ac9a392d788b4f6505d37fb7a87ae5524c' in rag
+    assert 'f740501d7dcb5729986444b410f027ac756de7a95741b3305a829368e6d323b0' in rag
+
+    # Ensure protected directory enforcement passes 0700 and rejects writable/symlink dirs.
+    sec_dir = tmp_path / 'sec-dir'
+    sec_dir.mkdir()
+    sec_dir.chmod(0o700)
+    overlay['ensure_protected_dir'](sec_dir)
+    sec_dir.chmod(0o775)
+    with pytest.raises(RuntimeError, match='not be group or world writable'):
+        overlay['ensure_protected_dir'](sec_dir)
+    link_dir = tmp_path / 'link-dir'
+    link_dir.symlink_to(sec_dir)
+    with pytest.raises(RuntimeError, match='missing or symlinked'):
+        overlay['ensure_protected_dir'](link_dir)
+
+    # Negative controls: tampered RPM, duplicate entry, and unexpected RPM file on disk.
+    bad_dir = tmp_path / 'bad-patches'
+    bad_dir.mkdir()
+    for name in expected:
+        (bad_dir / name).write_bytes(b'tampered-rpm')
+    (bad_dir / 'SHA256SUMS').write_text((patch_dir / 'SHA256SUMS').read_text())
+    with pytest.raises(RuntimeError, match='Checksum mismatch'):
+        overlay['verify_checksums'](bad_dir)
+
+    extra_dir = tmp_path / 'extra-patches'
+    extra_dir.mkdir()
+    for p in rpms:
+        (extra_dir / p.name).write_bytes(p.read_bytes())
+    (extra_dir / 'rogue.rpm').write_bytes(b'rogue')
+    (extra_dir / 'SHA256SUMS').write_text((patch_dir / 'SHA256SUMS').read_text())
+    with pytest.raises(RuntimeError, match='Unexpected or missing RPM'):
+        overlay['verify_checksums'](extra_dir)
+
+    dup_dir = tmp_path / 'dup-patches'
+    dup_dir.mkdir()
+    for p in rpms:
+        (dup_dir / p.name).write_bytes(p.read_bytes())
+    first_line = (patch_dir / 'SHA256SUMS').read_text().splitlines()[0]
+    (dup_dir / 'SHA256SUMS').write_text((patch_dir / 'SHA256SUMS').read_text() + first_line + '\n')
+    with pytest.raises(RuntimeError, match='Duplicate SHA256SUMS'):
+        overlay['verify_checksums'](dup_dir)
+
+
+def test_rag_expat_isolated_gpg_and_metadata_negative_controls(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('apply_rpm_overlay', ROOT / 'services/aiops-service/os-patches/apply-rpm-overlay.py')
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+
+    bad_key = tmp_path / 'rogue-key.gpg'
+    bad_key.write_text('not-microsoft-key')
+    with pytest.raises(RuntimeError, match='certificate SHA256 mismatch'):
+        mod.init_isolated_rpm_trust(bad_key, tmp_path / 'db')
+
+    # Mock rpm output to prove untrusted key ID and mismatched package metadata fail closed.
+    fake_rpm = tmp_path / 'expat-2.10.0-2.azl3.x86_64.rpm'
+    fake_rpm.write_bytes(b'rpm')
+    expected = mod.EXPECTED_RPMS['expat-2.10.0-2.azl3.x86_64.rpm']
+
+    def fake_bad_key(*args, **kwargs):
+        cmd = args[0]
+        if '-Kv' in cmd:
+            return 'Header V4 RSA/SHA256 Signature, key ID deadbeef: OK\n'
+        return '/tmp/expat-2.10.0-2.azl3.x86_64.rpm: digests signatures OK'
+
+    monkeypatch.setattr(mod.subprocess, 'check_output', fake_bad_key)
+    with pytest.raises(RuntimeError, match='Missing verified Microsoft RPM signature'):
+        mod.verify_rpm_signature_and_headers(fake_rpm, expected, tmp_path)
+
+    def fake_bad_ver(*args, **kwargs):
+        cmd = args[0]
+        if '-Kv' in cmd:
+            return ('Header V4 RSA/SHA256 Signature, key ID 3135ce90: OK\n'
+                    'V4 RSA/SHA256 Signature, key ID 3135ce90: OK\n'
+                    'Header SHA256 digest: OK\nPayload SHA256 digest: OK\n')
+        if '-qp' in cmd:
+            return 'expat|0|2.10.0|1.azl3|x86_64|Microsoft Corporation|expat-2.10.0-1.azl3.src.rpm'
+        return '/tmp/expat-2.10.0-2.azl3.x86_64.rpm: digests signatures OK'
+
+    monkeypatch.setattr(mod.subprocess, 'check_output', fake_bad_ver)
+    with pytest.raises(RuntimeError, match='RPM metadata mismatch'):
+        mod.verify_rpm_signature_and_headers(fake_rpm, expected, tmp_path)
+
+
+def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatch):
+    import importlib.util, os
+    spec = importlib.util.spec_from_file_location('apply_rpm_overlay', ROOT / 'services/aiops-service/os-patches/apply-rpm-overlay.py')
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+
+    for bad_line in (
+        'hrwxr-xr-x  1 0 0 0 Dec 4 02:02 ./usr/bin/xmlwf link to /etc/passwd',
+        'crw-rw-rw-  1 0 0 0 Dec 4 02:02 ./usr/bin/xmlwf',
+        '-rwsr-xr-x  1 0 0 10 Dec 4 02:02 ./usr/bin/xmlwf',
+        'lrwxrwxrwx  1 0 0 10 Dec 4 02:02 ./usr/lib/libexpat.so.1 -> /etc/passwd',
+        'lrwxrwxrwx  1 0 0 10 Dec 4 02:02 ./usr/lib/evil -> libexpat.so.1.13.1',
+        '-rwxr-xr-x  1 0 0 10 Dec 4 02:02 ./usr/bin/../evil',
+        '-rwxr-xr-x  1 0 0 10 Dec 4 02:02 ./usr/bin/rogue',
+    ):
+        with pytest.raises(RuntimeError):
+            mod.validate_archive_listing(bad_line, 'test.rpm')
+
+    # Extracted stage validation: valid stage passes, tampered binary fails, hardlink fails.
+    stage = tmp_path / 'stage'
+    (stage / 'usr/bin').mkdir(parents=True)
+    (stage / 'usr/lib').mkdir(parents=True)
+    (stage / 'usr/share/licenses/expat-libs').mkdir(parents=True)
+    xmlwf_bytes = b'ok-xmlwf'
+    so_bytes = b'ok-so'
+    (stage / 'usr/bin/xmlwf').write_bytes(xmlwf_bytes)
+    (stage / 'usr/lib/libexpat.so.1.13.1').write_bytes(so_bytes)
+    os.symlink('libexpat.so.1.13.1', stage / 'usr/lib/libexpat.so.1')
+    (stage / 'usr/share/licenses/expat-libs/COPYING').write_text('MIT')
+    with pytest.raises(RuntimeError, match='Payload binary hash mismatch'):
+        mod.validate_extracted_stage(stage)
+
+    monkeypatch.setitem(mod.EXPECTED_PAYLOAD_SHA256, 'usr/bin/xmlwf', hashlib.sha256(xmlwf_bytes).hexdigest())
+    monkeypatch.setitem(mod.EXPECTED_PAYLOAD_SHA256, 'usr/lib/libexpat.so.1.13.1', hashlib.sha256(so_bytes).hexdigest())
+    mod.validate_extracted_stage(stage)
+
+    os.link(stage / 'usr/bin/xmlwf', stage / 'usr/bin/xmlwf_hardlink')
+    with pytest.raises(RuntimeError, match='Hardlinked regular file forbidden'):
+        mod.validate_extracted_stage(stage)
+
+    # Reject duplicate and missing manifest entries cleanly before writing manifests.
+    fake_rpms = [tmp_path / name for name in sorted(mod.EXPECTED_RPMS)]
+    for p in fake_rpms:
+        p.write_bytes(b'rpm')
+    monkeypatch.setattr(
+        mod.subprocess,
+        'check_output',
+        lambda cmd, text=True: (
+            f"{mod.EXPECTED_RPMS[Path(cmd[-1]).name]['name']}\t2.10.0-2.azl3\t1\t2\tMicrosoft Corporation\t(none)\t1\tx86_64\t0\tsrc"
+        ),
+    )
+    mdir = tmp_path / 'manifests'
+    mdir.mkdir()
+    (mdir / 'container-manifest-1').write_text('expat.2.10.0-1.azl3.x86_64\nexpat.2.10.0-1.azl3.x86_64\nexpat-libs.2.10.0-1.azl3.x86_64\n')
+    (mdir / 'container-manifest-2').write_text('expat\t2.10.0-1.azl3\t1\t2\tMicrosoft\t(none)\t1\tx86_64\t0\tsrc\nexpat-libs\t2.10.0-1.azl3\t1\t2\tMicrosoft\t(none)\t1\tx86_64\t0\tsrc\n')
+    with pytest.raises(RuntimeError, match='Duplicate entry'):
+        mod.update_manifests(fake_rpms, tmp_path, mdir, tmp_path / 'out')
+
+    (mdir / 'container-manifest-1').write_text('expat.2.10.0-1.azl3.x86_64\n')
+    with pytest.raises(RuntimeError, match='Missing expected packages'):
+        mod.update_manifests(fake_rpms, tmp_path, mdir, tmp_path / 'out2')
+
+    # Final runtime verification rejects stale binary even if manifests were updated.
+    rt = tmp_path / 'rt'
+    (rt / 'usr/bin').mkdir(parents=True)
+    (rt / 'usr/lib').mkdir(parents=True)
+    (rt / 'var/lib/rpmmanifest').mkdir(parents=True)
+    (rt / 'usr/bin/xmlwf').write_bytes(b'old-2.10.0-1-binary')
+    (rt / 'usr/lib/libexpat.so.1.13.1').write_bytes(b'old-so')
+    os.symlink('libexpat.so.1.13.1', rt / 'usr/lib/libexpat.so.1')
+    os.symlink('lib', rt / 'usr/lib64')
+    (rt / 'var/lib/rpmmanifest/container-manifest-1').write_text('expat.2.10.0-2.azl3.x86_64\nexpat-libs.2.10.0-2.azl3.x86_64\n')
+    (rt / 'var/lib/rpmmanifest/container-manifest-2').write_text('expat\t2.10.0-2.azl3\t1\t2\tM\t(none)\t1\tx86_64\t0\tsrc\nexpat-libs\t2.10.0-2.azl3\t1\t2\tM\t(none)\t1\tx86_64\t0\tsrc\n')
+    with pytest.raises(RuntimeError, match='Runtime binary hash mismatch'):
+        mod.verify_final_runtime(rt)
