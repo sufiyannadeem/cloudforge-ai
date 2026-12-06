@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "execution_budget": {
+      "additionalProperties": false,
+      "properties": {
+        "reconciled_prior_cumulative_seconds": {
+          "type": "number"
+        },
+        "remaining_wall_seconds": {
+          "type": "number"
+        },
+        "total_authorized_wall_seconds": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "reconciled_prior_cumulative_seconds",
+        "remaining_wall_seconds",
+        "total_authorized_wall_seconds"
+      ],
+      "type": "object"
+    },
+    "fail_closed_launcher": {
+      "additionalProperties": false,
+      "properties": {
+        "mandatory_flags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "prohibited_actions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "script": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mandatory_flags",
+        "prohibited_actions",
+        "script"
+      ],
+      "type": "object"
+    },
+    "gates_and_boundaries": {
+      "additionalProperties": false,
+      "properties": {
+        "agpl_obligations_preserved": {
+          "type": "boolean"
+        },
+        "all_four_modules_preserved": {
+          "type": "boolean"
+        },
+        "aws_calls": {
+          "type": "boolean"
+        },
+        "commits_or_pushes": {
+          "type": "boolean"
+        },
+        "credential_changes": {
+          "type": "boolean"
+        },
+        "mandatory_security_gates": {
+          "type": "string"
+        },
+        "network_downloads": {
+          "type": "boolean"
+        },
+        "solo_policy_active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "agpl_obligations_preserved",
+        "all_four_modules_preserved",
+        "aws_calls",
+        "commits_or_pushes",
+        "credential_changes",
+        "mandatory_security_gates",
+        "network_downloads",
+        "solo_policy_active"
+      ],
+      "type": "object"
+    },
+    "parent_validation_result": {
+      "additionalProperties": false,
+      "properties": {
+        "disposition": {
+          "type": "string"
+        },
+        "provisional_result_sha256": {
+          "type": "string"
+        },
+        "reconciliation_summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "disposition",
+        "provisional_result_sha256",
+        "reconciliation_summary"
+      ],
+      "type": "object"
+    },
+    "preserved_valid_results": {
+      "additionalProperties": false,
+      "properties": {
+        "abseil_cve_2025_0838_unit_tests": {
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "targets": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "note",
+            "status",
+            "targets"
+          ],
+          "type": "object"
+        },
+        "cargo_locked_metadata": {
+          "additionalProperties": false,
+          "properties": {
+            "redisearch": {
+              "additionalProperties": false,
+              "properties": {
+                "lock_hash": {
+                  "type": "string"
+                },
+                "packages": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "lock_hash",
+                "packages",
+                "status"
+              ],
+              "type": "object"
+            },
+            "redisjson": {
+              "additionalProperties": false,
+              "properties": {
+                "lock_hash": {
+                  "type": "string"
+                },
+                "packages": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "lock_hash",
+                "packages",
+                "status"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "redisearch",
+            "redisjson"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "abseil_cve_2025_0838_unit_tests",
+        "cargo_locked_metadata"
+      ],
+      "type": "object"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "resource_limits": {
+      "additionalProperties": false,
+      "properties": {
+        "aggregate_memory_bytes": {
+          "type": "integer"
+        },
+        "max_cpu_cores": {
+          "type": "integer"
+        },
+        "max_processes": {
+          "type": "integer"
+        },
+        "private_workspace_byte_cap": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "aggregate_memory_bytes",
+        "max_cpu_cores",
+        "max_processes",
+        "private_workspace_byte_cap"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "scope_of_next_execution": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "budget_seconds": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "budget_seconds",
+          "description",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "status": {
+      "type": "string"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "properties": {
+        "existing_private_parent": {
+          "type": "string"
+        },
+        "new_child": {
+          "type": "string"
+        },
+        "requirement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "existing_private_parent",
+        "new_child",
+        "requirement"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "execution_budget",
+    "fail_closed_launcher",
+    "gates_and_boundaries",
+    "parent_validation_result",
+    "preserved_valid_results",
+    "purpose",
+    "resource_limits",
+    "schema_version",
+    "scope_of_next_execution",
+    "status",
+    "storage"
+  ],
+  "title": "Historical batch-11-9-consolidated-next.PROPOSED.json structural review schema",
+  "type": "object"
+}

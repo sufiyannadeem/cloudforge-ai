@@ -1,0 +1,461 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "abseil_patch_sha256": {
+      "type": "string"
+    },
+    "acceptance_boundaries": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "amendment": {
+      "type": "string"
+    },
+    "authorized_commands_or_equivalents": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "workspaces": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "command",
+              "kind",
+              "scope",
+              "workspaces"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "command",
+              "kind",
+              "scope"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "jobs": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "targets": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "jobs",
+              "kind",
+              "scope",
+              "targets"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "required": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "scope": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "required",
+              "scope"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "cached_inputs_only": {
+      "type": "boolean"
+    },
+    "execution_budget": {
+      "additionalProperties": false,
+      "properties": {
+        "prior_attempt_elapsed_seconds": {
+          "type": "number"
+        },
+        "remaining_wall_seconds": {
+          "type": "number"
+        },
+        "total_authorized_wall_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "prior_attempt_elapsed_seconds",
+        "remaining_wall_seconds",
+        "total_authorized_wall_seconds"
+      ],
+      "type": "object"
+    },
+    "failure_behavior": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "network_downloads": {
+      "type": "boolean"
+    },
+    "original_acquisition_integrity_sha256": {
+      "type": "string"
+    },
+    "parent_result_sha256": {
+      "type": "string"
+    },
+    "prior_reconciliation_evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "residual_files_or_processes": {
+          "type": "boolean"
+        },
+        "task_120": {
+          "type": "string"
+        },
+        "task_138": {
+          "type": "string"
+        },
+        "unconfined_code_execution_occurred": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "residual_files_or_processes",
+        "task_120",
+        "task_138",
+        "unconfined_code_execution_occurred"
+      ],
+      "type": "object"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "replacement_manifest_sha256": {
+      "type": "string"
+    },
+    "resource_limits": {
+      "additionalProperties": false,
+      "properties": {
+        "aggregate_memory_bytes": {
+          "type": "integer"
+        },
+        "max_cpu_cores": {
+          "type": "integer"
+        },
+        "max_processes": {
+          "type": "integer"
+        },
+        "per_file_cap": {
+          "type": "integer"
+        },
+        "private_workspace_byte_cap": {
+          "type": "integer"
+        },
+        "source_file_cap": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "aggregate_memory_bytes",
+        "max_cpu_cores",
+        "max_processes",
+        "per_file_cap",
+        "private_workspace_byte_cap",
+        "source_file_cap"
+      ],
+      "type": "object"
+    },
+    "reviewed_locks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "reviewed_draft_sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "module",
+          "reviewed_draft_sha256"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "rust_payload_sha256": {
+      "type": "string"
+    },
+    "sandbox": {
+      "additionalProperties": false,
+      "properties": {
+        "cached_base_image": {
+          "type": "string"
+        },
+        "cached_base_image_digest": {
+          "type": "string"
+        },
+        "cached_base_image_id": {
+          "type": "string"
+        },
+        "capabilities_drop": {
+          "type": "string"
+        },
+        "credential_and_device_exclusions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "daemon_access": {
+          "type": "string"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "environment": {
+          "additionalProperties": false,
+          "properties": {
+            "CARGO_HOME": {
+              "type": "string"
+            },
+            "PATH": {
+              "type": "string"
+            },
+            "RUSTUP_HOME": {
+              "type": "string"
+            },
+            "clear_inherited": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "CARGO_HOME",
+            "PATH",
+            "RUSTUP_HOME",
+            "clear_inherited"
+          ],
+          "type": "object"
+        },
+        "mounts": {
+          "items": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "options": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "options",
+                  "target",
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "read_only": {
+                    "type": "boolean"
+                  },
+                  "source": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "read_only",
+                  "source",
+                  "target",
+                  "type"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "network": {
+          "type": "string"
+        },
+        "root_filesystem": {
+          "type": "string"
+        },
+        "security_options": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "user": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cached_base_image",
+        "cached_base_image_digest",
+        "cached_base_image_id",
+        "capabilities_drop",
+        "credential_and_device_exclusions",
+        "daemon_access",
+        "engine",
+        "environment",
+        "mounts",
+        "network",
+        "root_filesystem",
+        "security_options",
+        "user"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "source_preparation_authorization_requested": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "stage_limits": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "seconds": {
+            "type": "integer"
+          },
+          "stage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seconds",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "status": {
+      "type": "string"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "properties": {
+        "existing_private_parent": {
+          "type": "string"
+        },
+        "new_child": {
+          "type": "string"
+        },
+        "requirement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "existing_private_parent",
+        "new_child",
+        "requirement"
+      ],
+      "type": "object"
+    },
+    "unchanged_input_guard": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "abseil_patch_sha256",
+    "acceptance_boundaries",
+    "amendment",
+    "authorized_commands_or_equivalents",
+    "cached_inputs_only",
+    "execution_budget",
+    "failure_behavior",
+    "network_downloads",
+    "original_acquisition_integrity_sha256",
+    "parent_result_sha256",
+    "prior_reconciliation_evidence",
+    "purpose",
+    "replacement_manifest_sha256",
+    "resource_limits",
+    "reviewed_locks",
+    "rust_payload_sha256",
+    "sandbox",
+    "schema_version",
+    "source_preparation_authorization_requested",
+    "stage_limits",
+    "status",
+    "storage",
+    "unchanged_input_guard"
+  ],
+  "title": "Historical batch-11-9-isolated-validation.PROPOSED.json structural review schema",
+  "type": "object"
+}

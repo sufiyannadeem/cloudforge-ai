@@ -64,3 +64,61 @@ def test_argo_cannot_reuse_app_routes_or_install_unreviewed_chart():
     service=yaml.safe_load((ROOT/'deploy/portfolio/argocd-edge-service.yaml').read_text())
     assert service['spec']['externalTrafficPolicy']=='Local'
     assert service['spec']['ports'][0]['port']==service['spec']['ports'][0]['targetPort']==service['spec']['ports'][0]['nodePort']==30444
+
+
+def test_review_only_argocd_edge_is_gated_by_default_and_isolated_when_enabled(tmp_path):
+    import os
+    import shutil
+    import subprocess
+    dev_dir = ROOT / 'infrastructure/terraform/environments/dev'
+    if not shutil.which('terraform') or not (dev_dir / '.terraform/modules').is_dir() or not ((dev_dir / '.terraform/providers').is_dir() or os.getenv('TF_OFFLINE_PROVIDER_MIRROR')):
+        pytest.skip('Terraform and cached dev/.terraform bundle required for review-only Argo edge plan test')
+    work = tmp_path / 'dev_review_only'
+    work.mkdir()
+    for p in dev_dir.glob('*.tf'):
+        shutil.copyfile(p, work / p.name)
+    shutil.copyfile(dev_dir / '.terraform.lock.hcl', work / '.terraform.lock.hcl')
+    shutil.copyfile(dev_dir / 'argocd_edge.tf.review-only', work / 'argocd_edge.tf')
+    os.symlink(dev_dir / '.terraform', work / '.terraform')
+    sec = (dev_dir / 'security.tftest.hcl').read_text()
+    # Reuse the exact mock_provider/override/variables harness from security.tftest.hcl without duplicating fixtures.
+    harness = sec[:sec.index('run "')]
+    (work / 'argocd_review_only.tftest.hcl').write_text(harness + '''
+run "review_only_argocd_edge_disabled_by_default" {
+  command = plan
+  assert {
+    condition     = length(aws_lb_target_group.argocd) == 0 && length(aws_api_gateway_rest_api.argocd) == 0 && length(aws_api_gateway_integration.argocd) == 0 && length(aws_lb_listener_rule.argocd) == 0
+    error_message = "Review-only Argo CD edge resources must stay disabled unless explicitly enabled."
+  }
+}
+
+run "argocd_shared_edge_is_additive_and_routing_isolated" {
+  command = plan
+  override_resource {
+    target          = aws_lb_listener.internal_http
+    override_during = plan
+    values          = { arn = "arn:aws:elasticloadbalancing:eu-west-1:123456789012:listener/app/fixture/0000000000000001/0000000000000002" }
+  }
+  override_resource {
+    target          = aws_lb.internal
+    override_during = plan
+    values          = { arn = "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/fixture/0000000000000001" }
+  }
+  override_resource {
+    target          = aws_apigatewayv2_vpc_link.main
+    override_during = plan
+    values          = { id = "vpclink-01234567" }
+  }
+  variables { enable_argocd_edge = true }
+  assert {
+    condition     = aws_lb_target_group.argocd[0].port == 30444 && aws_lb_target_group.argocd[0].protocol == "HTTPS" && aws_api_gateway_rest_api.argocd[0].disable_execute_api_endpoint
+    error_message = "Argo requires isolated encrypted targets and custom domain only."
+  }
+  assert {
+    condition     = aws_apigatewayv2_integration.frontend_proxy.request_parameters["overwrite:header.x-cloudforge-edge-service"] == "cloudforge" && alltrue([for integration in aws_api_gateway_integration.argocd : integration.request_parameters["integration.request.header.X-CloudForge-Edge-Service"] == "'argocd'" && integration.response_transfer_mode == "STREAM" && integration.timeout_milliseconds == 900000 && integration.type == "HTTP_PROXY" && integration.connection_id == aws_apigatewayv2_vpc_link.main.id && integration.integration_target == aws_lb.internal.arn])
+    error_message = "Both APIs must overwrite caller routing headers; STREAM and shared private ALB/V2 link are mandatory."
+  }
+}
+''')
+    res = subprocess.run(['terraform', f'-chdir={work}', 'test', '-no-color'], capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, f"{res.stdout}\n{res.stderr}"

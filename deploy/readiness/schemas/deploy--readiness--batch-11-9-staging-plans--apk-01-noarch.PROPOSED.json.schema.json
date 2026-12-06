@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "approval_required": {
+      "type": "boolean"
+    },
+    "byte_cap": {
+      "type": "integer"
+    },
+    "execution_allowed": {
+      "type": "boolean"
+    },
+    "expected_bytes": {
+      "type": "integer"
+    },
+    "objects": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "index_checksum": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "null"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "architecture",
+          "bytes",
+          "filename",
+          "index_checksum",
+          "name",
+          "repository",
+          "sha256",
+          "url",
+          "version"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "original_plan_sha256": {
+      "type": "string"
+    },
+    "parent_sha256": {
+      "type": "string"
+    },
+    "publisher_authenticated": {
+      "type": "boolean"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "revision_evidence_path": {
+      "type": "string"
+    },
+    "revision_evidence_sha256": {
+      "type": "string"
+    },
+    "revision_reason": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "stage": {
+      "type": "string"
+    },
+    "wall_seconds": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "approval_required",
+    "byte_cap",
+    "execution_allowed",
+    "expected_bytes",
+    "objects",
+    "original_plan_sha256",
+    "parent_sha256",
+    "publisher_authenticated",
+    "purpose",
+    "revision_evidence_path",
+    "revision_evidence_sha256",
+    "revision_reason",
+    "schema_version",
+    "stage",
+    "wall_seconds"
+  ],
+  "title": "Historical apk-01-noarch.PROPOSED.json structural review schema",
+  "type": "object"
+}

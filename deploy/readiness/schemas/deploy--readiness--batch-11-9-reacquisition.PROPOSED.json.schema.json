@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "architecture_validation": {
+      "additionalProperties": false,
+      "properties": {
+        "APK01": {
+          "type": "string"
+        },
+        "APK02": {
+          "type": "string"
+        },
+        "native_architecture": {
+          "type": "string"
+        },
+        "repository_architecture": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "APK01",
+        "APK02",
+        "native_architecture",
+        "repository_architecture",
+        "source"
+      ],
+      "type": "object"
+    },
+    "bootstrap": {
+      "additionalProperties": false,
+      "properties": {
+        "archive_bytes": {
+          "type": "integer"
+        },
+        "archive_sha256": {
+          "type": "string"
+        },
+        "authentication": {
+          "type": "string"
+        },
+        "byte_cap": {
+          "type": "integer"
+        },
+        "control_checksum": {
+          "type": "string"
+        },
+        "signed_payload_sha256": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "verifier_sha256": {
+          "type": "string"
+        },
+        "wall_seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "archive_bytes",
+        "archive_sha256",
+        "authentication",
+        "byte_cap",
+        "control_checksum",
+        "signed_payload_sha256",
+        "url",
+        "verifier_sha256",
+        "wall_seconds"
+      ],
+      "type": "object"
+    },
+    "execution_scope": {
+      "type": "string"
+    },
+    "prohibited": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "recovery_search_receipt": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "solo_policy": {
+      "type": "string"
+    },
+    "stages": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "byte_cap": {
+                "type": "integer"
+              },
+              "condition": {
+                "type": "string"
+              },
+              "expected_bytes": {
+                "type": "integer"
+              },
+              "objects": {
+                "type": "integer"
+              },
+              "plan_path": {
+                "type": "string"
+              },
+              "plan_sha256": {
+                "type": "string"
+              },
+              "stage": {
+                "type": "string"
+              },
+              "wall_seconds": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "byte_cap",
+              "condition",
+              "expected_bytes",
+              "objects",
+              "plan_path",
+              "plan_sha256",
+              "stage",
+              "wall_seconds"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "byte_cap": {
+                "type": "integer"
+              },
+              "expected_bytes": {
+                "type": "integer"
+              },
+              "objects": {
+                "type": "integer"
+              },
+              "plan_path": {
+                "type": "string"
+              },
+              "plan_sha256": {
+                "type": "string"
+              },
+              "prior_payload_pins": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "filename": {
+                      "type": "string"
+                    },
+                    "native_architecture": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "filename",
+                    "native_architecture",
+                    "sha256"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "stage": {
+                "type": "string"
+              },
+              "wall_seconds": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "byte_cap",
+              "expected_bytes",
+              "objects",
+              "plan_path",
+              "plan_sha256",
+              "prior_payload_pins",
+              "stage",
+              "wall_seconds"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "status": {
+      "type": "string"
+    },
+    "stop_conditions": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "properties": {
+        "existing_private_parent": {
+          "type": "string"
+        },
+        "new_child": {
+          "type": "string"
+        },
+        "requirements": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "existing_private_parent",
+        "new_child",
+        "requirements"
+      ],
+      "type": "object"
+    },
+    "total": {
+      "additionalProperties": false,
+      "properties": {
+        "aggregate_byte_cap": {
+          "type": "integer"
+        },
+        "aggregate_wall_seconds": {
+          "type": "integer"
+        },
+        "download_objects": {
+          "type": "integer"
+        },
+        "expected_bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "aggregate_byte_cap",
+        "aggregate_wall_seconds",
+        "download_objects",
+        "expected_bytes"
+      ],
+      "type": "object"
+    },
+    "transport": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_host": {
+          "type": "string"
+        },
+        "ambient_credentials_proxy_config": {
+          "type": "boolean"
+        },
+        "http_status": {
+          "type": "integer"
+        },
+        "per_object_attempts": {
+          "type": "integer"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "redirects": {
+          "type": "boolean"
+        },
+        "retries": {
+          "type": "integer"
+        },
+        "size_policy": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "allowed_host",
+        "ambient_credentials_proxy_config",
+        "http_status",
+        "per_object_attempts",
+        "protocol",
+        "redirects",
+        "retries",
+        "size_policy"
+      ],
+      "type": "object"
+    },
+    "trust": {
+      "additionalProperties": false,
+      "properties": {
+        "community_index_sha256": {
+          "type": "string"
+        },
+        "key_sha256": {
+          "type": "string"
+        },
+        "main_index_sha256": {
+          "type": "string"
+        },
+        "use_retained_snapshots_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "community_index_sha256",
+        "key_sha256",
+        "main_index_sha256",
+        "use_retained_snapshots_only"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "architecture_validation",
+    "bootstrap",
+    "execution_scope",
+    "prohibited",
+    "purpose",
+    "recovery_search_receipt",
+    "schema_version",
+    "solo_policy",
+    "stages",
+    "status",
+    "stop_conditions",
+    "storage",
+    "total",
+    "transport",
+    "trust"
+  ],
+  "title": "Historical batch-11-9-reacquisition.PROPOSED.json structural review schema",
+  "type": "object"
+}

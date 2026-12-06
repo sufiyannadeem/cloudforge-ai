@@ -1,0 +1,800 @@
+{
+  "provenance": {
+    "original_manifest_path": "/tmp/cloudforge-reconciliation-audit/manifest.json",
+    "original_manifest_sha256": "9e36cefa894ccf3ea48821d0e0618186c17b1f81727205953f92e43b150d11ff",
+    "original_manifest_status": "UNAVAILABLE_PROVENANCE_LIMITATION",
+    "recovery_attempt": "Inspected /tmp, /var/tmp, retained Codex/Gemini session transcripts, SQLite stores, and local backups. The original 47,764-row manifest.json and report.html are absent from disk and not verbatim in retained transcripts (which preserve generator script fragments, summary counts, and manifest SHA256 only).",
+    "evidence_origin": "reconstructed_from_preserved_worktrees",
+    "certification_scope": "Narrowed to baseline 03806b97f8a76bd4fb96678257fd5fb22226cab0, the 5 preserved source worktrees, and independently verified candidate deltas; original row-by-row disposition proof is unavailable.",
+    "worktree_id_note": "source_worktree_id values (wt-01-primary, wt-02-batch12-readiness) are opaque logical worktree identifiers; absolute workstation path mappings are retained privately outside Git."
+  },
+  "documents": [
+    {
+      "source_path": "docs/BATCH_11_1_APPLICATION_SECURITY.md",
+      "source_sha256": "73a00661f9936be1c2038281fe7608ceaa8faf42473f99a13166dcf7249872d8",
+      "patch_path": "docs/BATCH_11_1_APPLICATION_SECURITY.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_2_MODEL_GOVERNANCE.md",
+      "source_sha256": "437d3a397e6215964dadcd7802afd24a8d5fe697905b20c53d9d75e8961426bb",
+      "patch_path": "docs/BATCH_11_2_MODEL_GOVERNANCE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_5_RELEASE_PACKAGING.md",
+      "source_sha256": "a2ad28313609d9c4a047c597ba6abb6169803bd4228b50c186850f166995bfb2",
+      "patch_path": "docs/BATCH_11_5_RELEASE_PACKAGING.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_5_VERIFICATION_CLOSURE.md",
+      "source_sha256": "73c126308d2d652574d4b66f3ab5b9b4a9cf19884588941b20b20847567d23a3",
+      "patch_path": "docs/BATCH_11_5_VERIFICATION_CLOSURE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_6_INFRASTRUCTURE_SECURITY.md",
+      "source_sha256": "c0485c7f51ebfbd2152f0846e480de78d056ec7a96c5312694d7b9643a12b107",
+      "patch_path": "docs/BATCH_11_6_INFRASTRUCTURE_SECURITY.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_7A_SECURITY_AND_ARGOCD.md",
+      "source_sha256": "22922f241f16c8bc28aee4bcc607655b888e826c340655374b8f68f8cbced7e4",
+      "patch_path": "docs/BATCH_11_7A_SECURITY_AND_ARGOCD.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_7B_DURABILITY_AND_ARGO_DECISION.md",
+      "source_sha256": "fcbf47848a93dd0f60eb6025c70ab5b76478a0b3137c31b0d8bd283787336190",
+      "patch_path": "docs/BATCH_11_7B_DURABILITY_AND_ARGO_DECISION.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_7C_OPERATIONAL_SECURITY.md",
+      "source_sha256": "2838aa4a4bfe4da8545e37fd679fd6a41957a1787f5f117433a8511d187b6248",
+      "patch_path": "docs/BATCH_11_7C_OPERATIONAL_SECURITY.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_7D_DEPLOYMENT_READINESS.md",
+      "source_sha256": "3d15368b6fa0f26da5cf3e065ea59f331447e583684a6ba8906a3a8af3e71f99",
+      "patch_path": "docs/BATCH_11_7D_DEPLOYMENT_READINESS.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_7_PORTFOLIO_PROFILE.md",
+      "source_sha256": "f1e662189977af53047ae94b7dba9893150e9132dba5d0911022c2ef3c5076c5",
+      "patch_path": "docs/BATCH_11_7_PORTFOLIO_PROFILE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8B_CONSOLIDATED_READINESS.md",
+      "source_sha256": "cbec0c6adddbc78fa0fc42140dc9b2154650a9b88ce3abe01b56784985c951e8",
+      "patch_path": "docs/BATCH_11_8B_CONSOLIDATED_READINESS.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8C_ACQUISITION_AUTHORIZATION.md",
+      "source_sha256": "3e9eae5774a952fedf63b08faa16030c83aedf082bf49123bec4cc66866d70c9",
+      "patch_path": "docs/BATCH_11_8C_ACQUISITION_AUTHORIZATION.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8D_FINAL_ACQUISITION_PREPARATION.md",
+      "source_sha256": "fb1703b7a26a0f003b7fc2591fecc714023a479b402fba1873a0dc859192b0f1",
+      "patch_path": "docs/BATCH_11_8D_FINAL_ACQUISITION_PREPARATION.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8_APPROVAL_BOUND_RECONCILIATION.md",
+      "source_sha256": "c8c11aa5fff90804215d3c82a445d5b1361b5c42e8da2448d13a347faec6f635",
+      "patch_path": "docs/BATCH_11_8_APPROVAL_BOUND_RECONCILIATION.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8_CONTROLLER_ACQUISITION_LOCK.md",
+      "source_sha256": "bd54321b7ef7c6048d2da3b4d268cb04a36019540f1f9b504944305d5fc7778c",
+      "patch_path": "docs/BATCH_11_8_CONTROLLER_ACQUISITION_LOCK.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8_CONTROLLER_ACQUISITION_READINESS.md",
+      "source_sha256": "0c331d816e8aa9331c6ea55c143e89970db10bd60a5f2f4a03f21796f69fa2c9",
+      "patch_path": "docs/BATCH_11_8_CONTROLLER_ACQUISITION_READINESS.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8_PHASE3A_CREDENTIAL_CLOSURE.md",
+      "source_sha256": "387564965b332335f2369839d76e5ddb8a559013853853c9d8b25c980968959c",
+      "patch_path": "docs/BATCH_11_8_PHASE3A_CREDENTIAL_CLOSURE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8_PHASE3A_STRICT_CLOSURE.md",
+      "source_sha256": "deae4865f9df8ec66c05074074390fbfc026ff3363527149a209c2a05a182eb6",
+      "patch_path": "docs/BATCH_11_8_PHASE3A_STRICT_CLOSURE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_8_REDIS_SECURITY_RECONCILIATION.md",
+      "source_sha256": "76190f25e45151aca720420b8ccbe38015febce54ebcec0afedce9d1fc38c20d",
+      "patch_path": "docs/BATCH_11_8_REDIS_SECURITY_RECONCILIATION.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_9_APK01_AND_SOLO_POLICY.md",
+      "source_sha256": "92f4e744bb493a51ac553aeacebae92e49f86e49ab2acf83f74de40c90a5b923",
+      "patch_path": "docs/BATCH_11_9_APK01_AND_SOLO_POLICY.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_9_CONTROLLED_INPUT_STAGING.md",
+      "source_sha256": "1a52f2e1bf10a8e2b81d659f07ad610f1e3f1768eef9197d259bd7e6ecef56c9",
+      "patch_path": "docs/BATCH_11_9_CONTROLLED_INPUT_STAGING.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_9_OFFLINE_CONTINUATION.md",
+      "source_sha256": "ab77440c55dc90c9d960232dc88b8ba2af83f0834f2ec312bd8d0d721de48572",
+      "patch_path": "docs/BATCH_11_9_OFFLINE_CONTINUATION.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_11_CREDENTIAL_CLOSURE.md",
+      "source_sha256": "57fd0f0b80c03b599f97b3ce9136d9c6931d2e76a82418c2fa54582572811842",
+      "patch_path": "docs/BATCH_11_CREDENTIAL_CLOSURE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_12_2_DEPLOYMENT_PLAN.md",
+      "source_sha256": "6af5796144c0ce9043edaa4a4fbb3f61cf16323f87913a4afd3006e95af896e0",
+      "patch_path": "docs/BATCH_12_2_DEPLOYMENT_PLAN.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/BATCH_12_FINAL_READINESS.md",
+      "source_sha256": "a3291f8f538df242800742401f8a05cf14466c777dd0566200045795f3da4d49",
+      "patch_path": "docs/BATCH_12_FINAL_READINESS.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-02-batch12-readiness"
+    },
+    {
+      "source_path": "docs/CREDENTIAL_ROTATION_RUNBOOK.md",
+      "source_sha256": "68cd628b9916a2531697e223b234fbc2d54639518afbe2da0c2853e215f1c860",
+      "patch_path": "docs/CREDENTIAL_ROTATION_RUNBOOK.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/FREE_PLAN_ELIGIBILITY_MATRIX.md",
+      "source_sha256": "c4c5895dcf1cf86bd7fbfe64c30da81ebce495d589e2a13a3d52c7f05258ca91",
+      "patch_path": "docs/FREE_PLAN_ELIGIBILITY_MATRIX.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/MANDATORY_AWS_EDGE_ARCHITECTURE.md",
+      "source_sha256": "39e7f0ee72c7de7f8ff94f631736192f8529f85fac3e79509dbb85f20d50e9e6",
+      "patch_path": "docs/MANDATORY_AWS_EDGE_ARCHITECTURE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "docs/RC1_OCI_EVIDENCE_PROPOSAL.md",
+      "source_sha256": "cb01cb38fdd8e8f4ea3cdc776c4bd65e7fa496486f947c7757250e4a8feb8c31",
+      "patch_path": "docs/RC1_OCI_EVIDENCE_PROPOSAL.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/AWS_EKS_DEPLOYMENT_GUIDE.md",
+      "source_sha256": "5f3693590942776252e74eb5f97206e8a791902d7a279a9361ad5e1fb8f3aa3f",
+      "patch_path": "docs/history/deploy--AWS_EKS_DEPLOYMENT_GUIDE.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/BATCH37_2_2_INTEGRATION_AUDIT.md",
+      "source_sha256": "3fd90e20363d4ab26f9e1921b385a9a454838986055d3fa04cfacf95ce7885ad",
+      "patch_path": "docs/history/deploy--BATCH37_2_2_INTEGRATION_AUDIT.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/BATCH37_2_3_FREE_PLAN_PREFLIGHT.md",
+      "source_sha256": "8cf6f86e792fdaecf61fd177f5c714391c095ae1cd2ee861b6bedc8475db44e9",
+      "patch_path": "docs/history/deploy--BATCH37_2_3_FREE_PLAN_PREFLIGHT.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/BATCH37_2_4_FINAL_PREFLIGHT.md",
+      "source_sha256": "909014b631fc2f9f43a5d910519bd5d927463bd14f18ede4a3981b5780656f6e",
+      "patch_path": "docs/history/deploy--BATCH37_2_4_FINAL_PREFLIGHT.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/preflight-37.2.5/README.md",
+      "source_sha256": "98b1ba7c1f4d0147ce842b3b34f0b37724dab119ab11e35080eb42ffd6c074ba",
+      "patch_path": "docs/history/deploy--preflight-37.2.5--README.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/preflight-37.2.6/README.md",
+      "source_sha256": "c9369c434e81801e4a8f8f3b8872ac945460fed6fb9d6a177979b650a2aa7467",
+      "patch_path": "docs/history/deploy--preflight-37.2.6--README.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/preflight-37.2.7/README.md",
+      "source_sha256": "4d3ba3db60e30493ebdf277f96f3478133643130ea068e414cc4c7b281097d19",
+      "patch_path": "docs/history/deploy--preflight-37.2.7--README.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/preflight-37.2.8/README.md",
+      "source_sha256": "088a5691fa58a8f0af56d95bfc9b5254649491692ad82b4679d7bedde41d625b",
+      "patch_path": "docs/history/deploy--preflight-37.2.8--README.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/preflight-37.2.9/README.md",
+      "source_sha256": "e08458c5114bbcc5b655c6b24875f3a787ad591e465e80be1a2963efabee20e2",
+      "patch_path": "docs/history/deploy--preflight-37.2.9--README.md",
+      "disposition": "historical_record_recovered_redacted_not_revalidated",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    }
+  ],
+  "schemas": [
+    {
+      "source_path": "ci/controller-acquisition.json",
+      "source_sha256": "1bcdff5dd8090fc68aad20b8b0e84d93d12826c6df6d01a9a561a812bd1f1328",
+      "schema_path": "deploy/readiness/schemas/ci--controller-acquisition.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-agpl-source-manifest.PROPOSED.json",
+      "source_sha256": "0aca515973f2dbb7e468d0f3d0753af07a7e6126a51126ce5aba5fe5d0bc9466",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-agpl-source-manifest.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-apk02-continuation.PROPOSED.json",
+      "source_sha256": "26fb0ce95f974c6dbf9f08b0c890b3b5ca1a9a614708acc51fa9322437aea32f",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-apk02-continuation.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-closure-continuation.PROPOSED.json",
+      "source_sha256": "f8ef003e153e4cdefd6a1aa3cbf8673a421206155b54d654d89b6840a28fda63",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-continuation.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-closure-plan-executable.PROPOSED.json",
+      "source_sha256": "594851e43ab342cb871705ca0e4b2ae50e10dddb4b03828ef70db2a5ad0de95c",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-plan-executable.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-closure-plan-final.PROPOSED.json",
+      "source_sha256": "93a25a4b7320052780f0698fd2124b092f7caffcd34bf92adb7de688f38b5ce9",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-plan-final.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-closure-plan.PROPOSED.json",
+      "source_sha256": "0c3242898a2e084739da4dbd06e5ffbb2aec3044696629652c4e3cffeac0e235",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-closure-plan.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-consolidated-acquisition.PROPOSED.json",
+      "source_sha256": "f2b41b559ef91b8e401b37907e7baaf0663c7def7e2262cdb37771b36ac9b62a",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-consolidated-acquisition.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-consolidated-module-vendor-manifest.PROPOSED.json",
+      "source_sha256": "b59c2e680a4143087d465987ae7bf97322af06189dbc6c60152cdafadf6c008e",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-consolidated-module-vendor-manifest.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-consolidated-next.PROPOSED.json",
+      "source_sha256": "e4b343eb5a6e8d44b39480cf64137c697415ee9eb748a02a4136acc9cdee10ab",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-consolidated-next.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-core-redis-closure-plan.PROPOSED.json",
+      "source_sha256": "c898d5424705b941f3e279bfd7216f06e3092b6ec7509a62e02f2c109dff4a48",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-core-redis-closure-plan.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-definitive-closure-plan.PROPOSED.json",
+      "source_sha256": "75212571de31ce2e8c16fe5b72492a85cf74ee990a739a115db21dbad2f7b433",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-definitive-closure-plan.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-final-validation-plan.PROPOSED.json",
+      "source_sha256": "1e0179b97efcde871ce87771f29d5a66aa2e0325a0169abd2532528e128043a1",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-final-validation-plan.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-isolated-validation.PROPOSED.json",
+      "source_sha256": "298bdc2c8be2eaff4951b97d50f20faa5baac816202a956195d3297eba637d28",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-isolated-validation.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-offline-remediation-preparation.PROPOSED.json",
+      "source_sha256": "854518dabbcf3323ddeb9ff3ab55e3ddcd4c7e9682dd8a6dead6af5952c80b91",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-offline-remediation-preparation.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-provenance-acquisition-plan.PROPOSED.json",
+      "source_sha256": "6cd341a4fb6ea4ad57b0e55746410f211a6e40909c267f1c0b01d690039dbd67",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-provenance-acquisition-plan.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-python-closure-acquisition.PROPOSED.json",
+      "source_sha256": "2c8c470dc819678e643d6b1582e1def9e617da6b8c10d1cf4b729d4721db3921",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-python-closure-acquisition.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-python-selection.PROPOSED.json",
+      "source_sha256": "d444ab6efa1651ce5c5ccdc27da271d523473053424c9d2230c778551212dfb2",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-python-selection.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-reacquisition.PROPOSED.json",
+      "source_sha256": "5e90a54d463448798d03a2d8e6f3177b364d5a8d604bb80bcbf0f5bb9c7c748d",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-reacquisition.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-redis-source-acquisition.PROPOSED.json",
+      "source_sha256": "357ea5ae475beeb6a45492104c7ad6e105c1fff04f466f7e63877e1b2ef86a51",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-redis-source-acquisition.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-remediation-replacements.PROPOSED.json",
+      "source_sha256": "2153eef726076afd328d4ddda24db7c127c614faf9b23ad07f054a3c4fdfa1be",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-remediation-replacements.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-source-remediation-review.PROPOSED.json",
+      "source_sha256": "20382cc7f0d42cafeeee611df810efd256f03a50720825ecccedc6994e75d970",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-source-remediation-review.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-staging-plans/apk-01-noarch.PROPOSED.json",
+      "source_sha256": "2899f0cbf8e53681ed53ed57529e50c04efcd1868f0246d237d39909f5cab276",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-staging-plans--apk-01-noarch.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/batch-11-9-valkey-closure-plan.PROPOSED.json",
+      "source_sha256": "6c0973648719ec709ad00fc4412d96727273570578218d8a5bd9dee0db378717",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--batch-11-9-valkey-closure-plan.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/consolidation-inputs.REVIEW-ONLY.json",
+      "source_sha256": "1110a6c1173d4ac8b4f67edee4caf2bed8b5246744ce4e4b8628b7bdb7ec1325",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--consolidation-inputs.REVIEW-ONLY.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/controller-acquisition.REVIEW-ONLY.json",
+      "source_sha256": "1feb528f14bedd9c259f5ed0249415952dc51a49d4e47e6e0bd3a46643e837cb",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--controller-acquisition.REVIEW-ONLY.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/readiness/redis-agpl-compliance.PROPOSED.json",
+      "source_sha256": "3a42a968093b803ec6829a334b5488f8421aaba8fb83c3e5ca5934c1b8a85a95",
+      "schema_path": "deploy/readiness/schemas/deploy--readiness--redis-agpl-compliance.PROPOSED.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/release/argocd/LOCK.json",
+      "source_sha256": "3a7ae9f295bbfb52befc39e0d258ee4efe40fc36bc3d9ca480c18aa679a12157",
+      "schema_path": "deploy/readiness/schemas/deploy--release--argocd--LOCK.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/release/argocd/cached-inputs.lock.json",
+      "source_sha256": "c78b5d2d2691b3c42d9a83ff1c6c6bcc64c1723bad84f4459c482b9acd036a9c",
+      "schema_path": "deploy/readiness/schemas/deploy--release--argocd--cached-inputs.lock.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "deploy/release/argocd/hosted-acquisition-inventory.json",
+      "source_sha256": "0ffef2f5b1be29c38014ff841beff8ba9b3d48230a85ab8e9a75a4d58f83d4b8",
+      "schema_path": "deploy/readiness/schemas/deploy--release--argocd--hosted-acquisition-inventory.json.schema.json",
+      "semantic_validation": "REQUIRES_CURRENT_POLICY_AND_OWNER_REVIEW",
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    }
+  ],
+  "unresolved_utilities": [
+    {
+      "source_path": "scripts/ci/batch119-adapt-abseil-draft.py",
+      "source_sha256": "a1f3c23c7a91a579a1c67e65b31b0ea4cc2705802747644af33aa2debb36f3d3",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py",
+        "ci/reconciliation/abseil-backport.recipe.template.json"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/batch119-crlf-proof.py",
+      "source_sha256": "f9ef786ad3808bbf9c49b6d3f22d524f0fa51e3edbf52476c7f969f163b454f2",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/batch119-finalize-remediation.py",
+      "source_sha256": "056bd2c2b1ea6f8ee5d2a6488426a84a27052e9133ff604e0165eea2407458db",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/batch119-lock-drafts.py",
+      "source_sha256": "1fd499f5ecf1568b1ec0da92c0cc16a86c965b80d18accdb9fbec98128b835f1",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/batch119-remediation-candidates.py",
+      "source_sha256": "7201b9bba93889b755aa2e4d651705d96f9e0b0e1f989d3741e555307ea265a6",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/batch119-remediation-drafts.py",
+      "source_sha256": "c10bc7418de5958c80b38824dec17254a546c8a5b5bf2563106141e2712058b1",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/batch119-remediation-metadata-extension.py",
+      "source_sha256": "1d3f8c736afb04a175b4850fdfa49d25323a9fbd8197e37831d3205180e4f723",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/batch119-remediation-metadata.py",
+      "source_sha256": "75c24671e21418d6d0b6a88b7cc78c50036bf6ea74c1f0f8f9d486efd4ad4020",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/collect-offline-input-advisories.py",
+      "source_sha256": "70b20a280f3aec8214b68c122cec4df275e15c44f4f932a2c1220a8217984d18",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/execute-isolated-validation.py",
+      "source_sha256": "dfbb6d589da61f1a2dfe4df9530ada204fc18af96786f423e9834a34e9359aa9",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-validation.py",
+        "ci/reconciliation/validation-plan.template.json"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/finalize-replacement-review.py",
+      "source_sha256": "66ecf878f0479b22e68226e42837c0a15d32fba3a60b2fecdbd868a413e74e92",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/finalize-source-evidence.py",
+      "source_sha256": "f44a8ff9614bfa4c8428adef0908a39d12ee010f73c4d07ec94af35ab3980060",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/libevent-signature-proof.py",
+      "source_sha256": "02cb6db7b03d541d912efa6b241bb8786502123e4a876f10cf581d2d8122f5b0",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/prepare-python-selection.py",
+      "source_sha256": "c4945995b2e6201c805659a6227bf604a02d3665ed14fe40f981d8b5cd62edee",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/review-replacement-locks.py",
+      "source_sha256": "cf2fb30f8329f3cd6e308c1e8d91ab6bdb5ada220e586127f8adcb00570e2860",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/run-consolidated-next-validation.py",
+      "source_sha256": "9a697f354ebcf931eba23e8aa71ddf779d384c41ec81ab5830a3cccc533bddca",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": true,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-validation.py",
+        "ci/reconciliation/validation-plan.template.json"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/run-offline-docker-validation.py",
+      "source_sha256": "65dfc7309e944bcfb5d3ef0b0705f8736aaff9120a1e41d5e9ed4665e83fe0a2",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-validation.py",
+        "ci/reconciliation/validation-plan.template.json",
+        "ci/reconciliation/abseil-tests.recipe.template.json"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    },
+    {
+      "source_path": "scripts/ci/verify-input-git-bindings.py",
+      "source_sha256": "d5c1ccde465e0f95adf82471023784954361005dd6c9439b6aea066de83bc960",
+      "private_path_bound": true,
+      "top_level_execution": true,
+      "seccomp_unconfined": false,
+      "disposition": "excluded_replaced_by_portable_reconciliation_tooling",
+      "replacement_paths": [
+        "scripts/ci/reconciliation-evidence.py"
+      ],
+      "evidence_origin": "reconstructed_from_preserved_worktrees",
+      "source_worktree_id": "wt-01-primary"
+    }
+  ]
+}

@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "agpl": {
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "source_location": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope",
+        "source_location"
+      ],
+      "type": "object"
+    },
+    "cache_check": {
+      "additionalProperties": false,
+      "properties": {
+        "nested_cached": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        },
+        "redisbloom": {
+          "additionalProperties": false,
+          "properties": {
+            "RedisModulesSDK": {
+              "type": "string"
+            },
+            "readies": {
+              "type": "string"
+            },
+            "t-digest-c": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "RedisModulesSDK",
+            "readies",
+            "t-digest-c"
+          ],
+          "type": "object"
+        },
+        "redistimeseries": {
+          "additionalProperties": false,
+          "properties": {
+            "LibMR": {
+              "type": "string"
+            },
+            "RedisModulesSDK": {
+              "type": "string"
+            },
+            "cpu_features": {
+              "type": "string"
+            },
+            "fast_double_parser": {
+              "type": "string"
+            },
+            "readies": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "LibMR",
+            "RedisModulesSDK",
+            "cpu_features",
+            "fast_double_parser",
+            "readies"
+          ],
+          "type": "object"
+        },
+        "result": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "nested_cached",
+        "note",
+        "redisbloom",
+        "redistimeseries",
+        "result"
+      ],
+      "type": "object"
+    },
+    "execution_budget": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "type": "string"
+        },
+        "docker_total_reserved": {
+          "type": "integer"
+        },
+        "evidence_dir": {
+          "type": "string"
+        },
+        "host_only_unbilled": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "limits": {
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "type": "integer"
+            },
+            "memory": {
+              "type": "string"
+            },
+            "pids": {
+              "type": "integer"
+            },
+            "tmpfs": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cpu",
+            "memory",
+            "pids",
+            "tmpfs"
+          ],
+          "type": "object"
+        },
+        "phases": {
+          "additionalProperties": false,
+          "properties": {
+            "A_asan_absl_single_container": {
+              "type": "integer"
+            },
+            "B_libevent_fixed_config_and_regress": {
+              "type": "integer"
+            },
+            "C_redistimeseries_gitlinks_unit": {
+              "type": "integer"
+            },
+            "D_redisbloom_closure": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "A_asan_absl_single_container",
+            "B_libevent_fixed_config_and_regress",
+            "C_redistimeseries_gitlinks_unit",
+            "D_redisbloom_closure"
+          ],
+          "type": "object"
+        },
+        "remaining_seconds_verified": {
+          "type": "number"
+        },
+        "slack": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "basis",
+        "docker_total_reserved",
+        "evidence_dir",
+        "host_only_unbilled",
+        "limits",
+        "phases",
+        "remaining_seconds_verified",
+        "slack"
+      ],
+      "type": "object"
+    },
+    "gates": {
+      "additionalProperties": false,
+      "properties": {
+        "aws": {
+          "type": "boolean"
+        },
+        "commits_pushes": {
+          "type": "boolean"
+        },
+        "network_downloads": {
+          "type": "boolean"
+        },
+        "security_gates": {
+          "type": "string"
+        },
+        "solo_policy_active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "aws",
+        "commits_pushes",
+        "network_downloads",
+        "security_gates",
+        "solo_policy_active"
+      ],
+      "type": "object"
+    },
+    "input_result_sha256": {
+      "type": "string"
+    },
+    "launcher_guarantees": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "launcher_mock_tests": {
+      "type": "string"
+    },
+    "launcher_mock_tests_sha256": {
+      "type": "string"
+    },
+    "launcher_sha256": {
+      "type": "string"
+    },
+    "preserved": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "status_corrections": {
+      "additionalProperties": false,
+      "properties": {
+        "libevent": {
+          "type": "string"
+        },
+        "libevent_regress": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "libevent",
+        "libevent_regress"
+      ],
+      "type": "object"
+    },
+    "supersedes_plan_sha256": {
+      "type": "string"
+    },
+    "trust": {
+      "additionalProperties": false,
+      "properties": {
+        "alpine": {
+          "type": "string"
+        },
+        "commit_only_waiver": {
+          "type": "boolean"
+        },
+        "libevent": {
+          "type": "string"
+        },
+        "redis_8.6.8_redistimeseries_redisbloom_redisjson_redisearch": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "alpine",
+        "commit_only_waiver",
+        "libevent",
+        "redis_8.6.8_redistimeseries_redisbloom_redisjson_redisearch"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "agpl",
+    "cache_check",
+    "execution_budget",
+    "gates",
+    "input_result_sha256",
+    "launcher_guarantees",
+    "launcher_mock_tests",
+    "launcher_mock_tests_sha256",
+    "launcher_sha256",
+    "preserved",
+    "schema_version",
+    "status",
+    "status_corrections",
+    "supersedes_plan_sha256",
+    "trust"
+  ],
+  "title": "Historical batch-11-9-closure-plan-final.PROPOSED.json structural review schema",
+  "type": "object"
+}

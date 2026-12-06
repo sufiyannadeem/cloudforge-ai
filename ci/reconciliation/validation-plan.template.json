@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "purpose": "offline-validation",
+  "image_id": "sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+  "image_digest": "alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+  "files": [],
+  "phases": [
+    {
+      "name": "cargo-metadata",
+      "budget_seconds": 60,
+      "argv": [
+        "/inputs/rust/bin/cargo",
+        "metadata",
+        "--manifest-path",
+        "/inputs/source/Cargo.toml",
+        "--offline",
+        "--locked",
+        "--format-version",
+        "1"
+      ]
+    },
+    {
+      "name": "cmake-configure",
+      "budget_seconds": 60,
+      "argv": [
+        "/inputs/runtime/usr/bin/cmake",
+        "-S",
+        "/inputs/source",
+        "-B",
+        "/work/build",
+        "-DCMAKE_BUILD_TYPE=Debug"
+      ]
+    },
+    {
+      "name": "cmake-build",
+      "budget_seconds": 240,
+      "argv": [
+        "/inputs/runtime/usr/bin/cmake",
+        "--build",
+        "/work/build",
+        "-j",
+        "2"
+      ]
+    },
+    {
+      "name": "ctest",
+      "budget_seconds": 120,
+      "argv": [
+        "/inputs/runtime/usr/bin/ctest",
+        "--test-dir",
+        "/work/build",
+        "--output-on-failure",
+        "--no-tests=error"
+      ],
+      "expected_tests": [
+        "absl_raw_hash_set_test",
+        "absl_flat_hash_map_test",
+        "absl_node_hash_map_test",
+        "absl_flat_hash_set_test",
+        "absl_node_hash_set_test"
+      ]
+    }
+  ]
+}

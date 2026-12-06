@@ -1,0 +1,512 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "acceptance_rules": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "batches": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "batch": {
+                "type": "integer"
+              },
+              "byte_cap": {
+                "type": "integer"
+              },
+              "object_count": {
+                "type": "integer"
+              },
+              "objects": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "authentication": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "null"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "license": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "authentication",
+                    "bytes",
+                    "kind",
+                    "license",
+                    "name",
+                    "sha256",
+                    "url",
+                    "version"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "per_object_byte_cap": {
+                "type": "integer"
+              },
+              "wall_seconds": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "batch",
+              "byte_cap",
+              "object_count",
+              "objects",
+              "per_object_byte_cap",
+              "wall_seconds"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "batch": {
+                "type": "integer"
+              },
+              "byte_cap": {
+                "type": "integer"
+              },
+              "object_count": {
+                "type": "integer"
+              },
+              "objects": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "authentication": {
+                          "type": "string"
+                        },
+                        "bytes": {
+                          "type": "null"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "license": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "authentication",
+                        "bytes",
+                        "kind",
+                        "license",
+                        "name",
+                        "sha256",
+                        "url",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bytes": {
+                          "type": "null"
+                        },
+                        "commit": {
+                          "type": "string"
+                        },
+                        "hash_mode": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "license": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "publisher_signature_verified": {
+                          "type": "boolean"
+                        },
+                        "repository": {
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "null"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "commit",
+                        "hash_mode",
+                        "kind",
+                        "license",
+                        "name",
+                        "publisher_signature_verified",
+                        "repository",
+                        "sha256",
+                        "url",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bytes": {
+                          "type": "null"
+                        },
+                        "commit": {
+                          "type": "string"
+                        },
+                        "hash_mode": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "license": {
+                          "type": "string"
+                        },
+                        "parent_binding": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "commit": {
+                              "type": "string"
+                            },
+                            "parent": {
+                              "type": "string"
+                            },
+                            "path": {
+                              "type": "string"
+                            },
+                            "repository": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "commit",
+                            "parent",
+                            "path",
+                            "repository"
+                          ],
+                          "type": "object"
+                        },
+                        "publisher_signature_verified": {
+                          "type": "boolean"
+                        },
+                        "repository": {
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "null"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "commit",
+                        "hash_mode",
+                        "kind",
+                        "license",
+                        "parent_binding",
+                        "publisher_signature_verified",
+                        "repository",
+                        "sha256",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bytes": {
+                          "type": "null"
+                        },
+                        "commit": {
+                          "type": "string"
+                        },
+                        "hash_mode": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "license": {
+                          "type": "string"
+                        },
+                        "parent_binding": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "commit": {
+                              "type": "string"
+                            },
+                            "parent_commit": {
+                              "type": "string"
+                            },
+                            "parent_repository": {
+                              "type": "string"
+                            },
+                            "path": {
+                              "type": "string"
+                            },
+                            "repository": {
+                              "type": "string"
+                            },
+                            "url": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "commit",
+                            "parent_commit",
+                            "parent_repository",
+                            "path",
+                            "repository",
+                            "url"
+                          ],
+                          "type": "object"
+                        },
+                        "publisher_signature_verified": {
+                          "type": "boolean"
+                        },
+                        "repository": {
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "null"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "commit",
+                        "hash_mode",
+                        "kind",
+                        "license",
+                        "parent_binding",
+                        "publisher_signature_verified",
+                        "repository",
+                        "sha256",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bytes": {
+                          "type": "null"
+                        },
+                        "execution_allowed": {
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "publisher_verification_complete": {
+                          "type": "boolean"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        },
+                        "target": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "execution_allowed",
+                        "kind",
+                        "publisher_verification_complete",
+                        "sha256",
+                        "target",
+                        "url",
+                        "version"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "per_object_byte_cap": {
+                "type": "integer"
+              },
+              "wall_seconds": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "batch",
+              "byte_cap",
+              "object_count",
+              "objects",
+              "per_object_byte_cap",
+              "wall_seconds"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "excluded": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "manifest_path": {
+      "type": "string"
+    },
+    "manifest_sha256": {
+      "type": "string"
+    },
+    "owner_review_required_after_discovery": {
+      "type": "boolean"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "retries": {
+      "type": "integer"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "storage": {
+      "additionalProperties": false,
+      "properties": {
+        "existing_private_parent": {
+          "type": "string"
+        },
+        "new_child": {
+          "type": "string"
+        },
+        "requirements": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "existing_private_parent",
+        "new_child",
+        "requirements"
+      ],
+      "type": "object"
+    },
+    "substitutions": {
+      "type": "boolean"
+    },
+    "total_byte_cap": {
+      "type": "integer"
+    },
+    "total_object_cap": {
+      "type": "integer"
+    },
+    "total_wall_seconds": {
+      "type": "integer"
+    },
+    "transport": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ambient_credentials_proxy_config": {
+          "type": "boolean"
+        },
+        "max_redirects_per_object": {
+          "type": "integer"
+        },
+        "protocol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "allowed_hosts",
+        "ambient_credentials_proxy_config",
+        "max_redirects_per_object",
+        "protocol"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "acceptance_rules",
+    "batches",
+    "excluded",
+    "manifest_path",
+    "manifest_sha256",
+    "owner_review_required_after_discovery",
+    "purpose",
+    "retries",
+    "schema_version",
+    "status",
+    "storage",
+    "substitutions",
+    "total_byte_cap",
+    "total_object_cap",
+    "total_wall_seconds",
+    "transport"
+  ],
+  "title": "Historical batch-11-9-consolidated-acquisition.PROPOSED.json structural review schema",
+  "type": "object"
+}

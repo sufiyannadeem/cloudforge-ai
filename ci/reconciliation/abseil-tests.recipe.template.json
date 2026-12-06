@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "UNBOUND_REVIEW_TEMPLATE_NOT_EXECUTED",
+  "operation": "patch-draft",
+  "files": [],
+  "source_recipe_sha256": "65dfc7309e944bcfb5d3ef0b0705f8736aaff9120a1e41d5e9ed4665e83fe0a2",
+  "operations": [
+    {
+      "path": "absl/container/internal/raw_hash_set_test.cc",
+      "sha256": null,
+      "replacements": [
+        {
+          "before": "}  // namespace\n}  // namespace container_internal",
+          "after": "\nTEST(RawHashSetTest, SizedConstructorCapacityOverflowDeath) {\n  EXPECT_DEATH_IF_SUPPORTED(\n      IntTable((std::numeric_limits<size_t>::max)()),\n      \"Hash table size overflow\");\n}\n\nTEST(RawHashSetTest, ReserveCapacityOverflowDeath) {\n  IntTable t;\n  EXPECT_DEATH_IF_SUPPORTED(\n      t.reserve((std::numeric_limits<size_t>::max)()),\n      \"Hash table size overflow\");\n}\n\nTEST(RawHashSetTest, RehashCapacityOverflowDeath) {\n  IntTable t;\n  EXPECT_DEATH_IF_SUPPORTED(\n      t.rehash((std::numeric_limits<size_t>::max)()),\n      \"Hash table size overflow\");\n}\n\n}  // namespace\n}  // namespace container_internal\n",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "expected_tests": [
+    "SizedConstructorCapacityOverflowDeath",
+    "ReserveCapacityOverflowDeath",
+    "RehashCapacityOverflowDeath"
+  ],
+  "required_execution": [
+    "Authenticate source and patch; bind exact source preimage SHA256.",
+    "Run existing raw_hash_set, flat_hash_map, node_hash_map, flat_hash_set, node_hash_set CTest targets.",
+    "Run sanitizer-instrumented compile and death tests in the same isolated build workspace; absent libraries or nonmatching abort output must fail, never pass.",
+    "Repeat on reviewed 32-bit and 64-bit targets before portability acceptance."
+  ]
+}

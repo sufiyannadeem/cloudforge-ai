@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "crds.yaml": {
+      "type": "string"
+    },
+    "least-privilege.yaml": {
+      "type": "string"
+    },
+    "manifests.yaml": {
+      "type": "string"
+    },
+    "trust": {
+      "type": "string"
+    },
+    "upstream_install_yaml_sha256": {
+      "type": "string"
+    },
+    "valkey-replacement.yaml": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "crds.yaml",
+    "least-privilege.yaml",
+    "manifests.yaml",
+    "trust",
+    "upstream_install_yaml_sha256",
+    "valkey-replacement.yaml"
+  ],
+  "title": "Historical LOCK.json structural review schema",
+  "type": "object"
+}

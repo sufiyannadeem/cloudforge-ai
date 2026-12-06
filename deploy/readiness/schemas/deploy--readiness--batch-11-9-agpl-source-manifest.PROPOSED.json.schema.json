@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "archives": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "file": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bytes",
+          "file",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "count": {
+      "type": "integer"
+    },
+    "license": {
+      "type": "string"
+    },
+    "pending": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "publication_allowed": {
+      "type": "boolean"
+    },
+    "quarantine_note": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "source_offer_location": {
+      "type": "string"
+    },
+    "source_offer_text": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "archives",
+    "count",
+    "license",
+    "pending",
+    "publication_allowed",
+    "quarantine_note",
+    "schema_version",
+    "source_offer_location",
+    "source_offer_text",
+    "status"
+  ],
+  "title": "Historical batch-11-9-agpl-source-manifest.PROPOSED.json structural review schema",
+  "type": "object"
+}

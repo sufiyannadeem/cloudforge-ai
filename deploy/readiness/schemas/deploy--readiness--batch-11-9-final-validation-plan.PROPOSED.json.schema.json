@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structure only. No values, trusted locks, approvals, current run identity or semantic gate acceptance are supplied.",
+  "properties": {
+    "blocked_not_executed": {
+      "additionalProperties": false,
+      "properties": {
+        "asan": {
+          "type": "string"
+        },
+        "redisjson_redisearch_redis_core": {
+          "type": "string"
+        },
+        "redistimeseries": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "asan",
+        "redisjson_redisearch_redis_core",
+        "redistimeseries"
+      ],
+      "type": "object"
+    },
+    "budget": {
+      "additionalProperties": false,
+      "properties": {
+        "no_extension": {
+          "type": "boolean"
+        },
+        "remaining_seconds": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "no_extension",
+        "remaining_seconds"
+      ],
+      "type": "object"
+    },
+    "eligible_phases": {
+      "additionalProperties": false,
+      "properties": {
+        "libevent_regress_resume": {
+          "additionalProperties": false,
+          "properties": {
+            "scope": {
+              "type": "string"
+            },
+            "seconds": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "scope",
+            "seconds"
+          ],
+          "type": "object"
+        },
+        "redisbloom_unit": {
+          "additionalProperties": false,
+          "properties": {
+            "condition": {
+              "type": "string"
+            },
+            "seconds": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "condition",
+            "seconds"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "libevent_regress_resume",
+        "redisbloom_unit"
+      ],
+      "type": "object"
+    },
+    "launcher_sha256": {
+      "type": "string"
+    },
+    "preserved": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "provenance_results_sha256": {
+      "type": "string"
+    },
+    "required_before_exec": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "reserved_slack_seconds": {
+      "type": "number"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "blocked_not_executed",
+    "budget",
+    "eligible_phases",
+    "launcher_sha256",
+    "preserved",
+    "provenance_results_sha256",
+    "required_before_exec",
+    "reserved_slack_seconds",
+    "schema_version",
+    "status"
+  ],
+  "title": "Historical batch-11-9-final-validation-plan.PROPOSED.json structural review schema",
+  "type": "object"
+}
