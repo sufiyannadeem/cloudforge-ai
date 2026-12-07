@@ -18,9 +18,13 @@ from build_image import P
 COPYLEFT=re.compile(r'GPL|LGPL|AGPL|MPL|EPL|CDDL|SSPL|OSL',re.I)
 def packages(lock):
     t=tarfile.open(P(lock['base']['layer_path']));out=[]
+    overridden={a['id'].rsplit('-',2)[0] for a in lock['apks']}
     for r in t.extractfile('lib/apk/db/installed').read().decode().strip().split('\n\n'):
-        f={l[0]:l[2:] for l in r.split('\n') if len(l)>1};out.append((f['P'],f.get('L',''),f['o'],f['c']))
-    for a in lock['apks']:out.append((a['id'].rsplit('-',2)[0],a['license'],None,None))
+        f={l[0]:l[2:] for l in r.split('\n') if len(l)>1}
+        if f['P'] not in overridden:
+            out.append((f['P'],f.get('L',''),f['o'],f['c']))
+    for a in lock['apks']:
+        out.append((a['id'].rsplit('-',2)[0],a['license'],a.get('origin'),a.get('aports_commit')))
     return out
 def check(lock,manifest,notice,bundle,scan):
     v=[];man={p['origin']:p for p in manifest['packages']}

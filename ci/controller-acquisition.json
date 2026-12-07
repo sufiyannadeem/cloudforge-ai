@@ -1,0 +1,1501 @@
+{
+  "schema_version": 1,
+  "status": "BLOCKED_METADATA_OR_TRUST",
+  "activation_enabled": false,
+  "blockers": [
+    "Remediated offline in local worktree (pending merge to main): Argo CD Dockerfile GID 999 collision fixed (addgroup -S argocd), connect-proxy musl/GCC15 compile flags added, kustomize v5.8.3 VCS revision check fixed in build.sh; 7 HIGH Alpine CVEs fixed via busybox/busybox-binsh/ssl_client 1.37.0-r32 and libcrypto3/libssl3 3.5.10-r0 (both argocd and valkey-core Trivy scans = 0 HIGH / 0 CRITICAL).",
+    "Argo CD controller build packet (106 files, 946110083 unpacked bytes, 435335589 bytes zip, sha256 7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5) is staged locally with license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0, but hosted_packet.id remains null until uploaded as a GitHub Actions artifact.",
+    "Kind 1.35.11 materials (14 artifacts, 4 OCI digests) are now authenticated and locked in deploy/release/argocd/kind-node-materials.lock.json; signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:... image and kind-node.lock.json remain pending hosted kind-node.yml execution.",
+    "Valkey core and hardened Argo CD controller images have reproducible offline builds (valkey OCI sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6; argocd image sha256:75355884d58087f34996b43300932a5c4bc163617d7e02eb450065212e0f7907) with 0 HIGH/CRITICAL CVEs, pending GHCR publication/signing (registry_digest is null).",
+    "Chart public key fingerprint matched, but independent owner trust enrollment remains pending (independently_trusted_public_key is null).",
+    "hosted-execution.lock.json remains pending hosted packet artifact ID, signed kind-node.lock.json digest, and owner protected-environment hash enrollment."
+  ],
+  "objects": [
+    {
+      "id": "chart",
+      "version": "10.20.0",
+      "url": "https://github.com/argoproj/argo-helm/releases/download/argo-cd-10.20.0/argo-cd-10.20.0.tgz",
+      "sha256": "1b0a923d9deba35ea51058434c12c102ea03d6b24e6d496bf44f559b0da01dda",
+      "bytes": 251937,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "helm-provenance",
+        "identity": "Exact fingerprint in original supplemental inventory; key trust NOT enrolled",
+        "materials": {
+          "release_metadata": "8bd6377b35e673da4806d81deacd160bce13331100196f58742a53ffdff0b5cf",
+          "independently_trusted_public_key": null,
+          "retrieved_matching_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca"
+        }
+      }
+    },
+    {
+      "id": "chart-provenance",
+      "version": "10.20.0",
+      "url": "https://github.com/argoproj/argo-helm/releases/download/argo-cd-10.20.0/argo-cd-10.20.0.tgz.prov",
+      "sha256": "c910c3170930fe07cadb3e5aa66d4a36eb35c57f524cfee0990158432445e6e1",
+      "bytes": 2094,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "helm-provenance",
+        "identity": "Exact fingerprint in original supplemental inventory; key trust NOT enrolled",
+        "materials": {
+          "release_metadata": "8bd6377b35e673da4806d81deacd160bce13331100196f58742a53ffdff0b5cf",
+          "independently_trusted_public_key": null,
+          "retrieved_matching_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca"
+        }
+      }
+    },
+    {
+      "id": "rollouts-release-install",
+      "version": "1.10.2",
+      "url": "https://github.com/argoproj/argo-rollouts/releases/download/v1.10.2/install.yaml",
+      "sha256": "b8280994791eaee7eb91c8b84450efcc6e0292fca5aafc18c1b0ebc5d18dbefe",
+      "bytes": 3048424,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "argoproj/argo-rollouts release v1.10.2",
+        "materials": {
+          "release_metadata": "4fcfb8194f2d423ceb846eec720d8b516515eb2b170e3fe8f306442bf17a9dba"
+        }
+      }
+    },
+    {
+      "id": "chart-application-crd",
+      "version": "3.6.3",
+      "url": "https://raw.githubusercontent.com/argoproj/argo-helm/4591fe4aea0add2236597b315dd86c67b1fb297c/charts/argo-cd/templates/crds/crd-application.yaml",
+      "sha256": "7606c959ecac762240d3bee443d0479ceafb4587e5ce91b52f65a534f92acd34",
+      "bytes": 416809,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "argoproj/argo-helm",
+        "materials": {
+          "contents_metadata": "ef8b2ccacefbe94730ead13c2c8ec1ea9ee591d680908b54910e5cf41f71382e"
+        }
+      }
+    },
+    {
+      "id": "chart-appproject-crd",
+      "version": "3.6.3",
+      "url": "https://raw.githubusercontent.com/argoproj/argo-helm/4591fe4aea0add2236597b315dd86c67b1fb297c/charts/argo-cd/templates/crds/crd-appproject.yaml",
+      "sha256": "d7481d9dcd2dac6834a00fd16f12d10c700336f5cbd8bf51daf72188520d54b1",
+      "bytes": 19761,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "argoproj/argo-helm",
+        "materials": {
+          "contents_metadata": "b25bcf2d96f67b6a61a9482df3faf765ea2073c21c190dce2b432ca3aaf7edd2"
+        }
+      }
+    },
+    {
+      "id": "rollouts-analysisrun",
+      "version": "1.10.2",
+      "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/be8a6221c6c9751cd14497f31a2cb3c33690375a/manifests/crds/analysis-run-crd.yaml",
+      "sha256": "bd5fc4bdabe5fb4e7655bdd5e670244bad5d1757aa52f729a193a5fa6e6a729a",
+      "bytes": 658940,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "argoproj/argo-rollouts",
+        "materials": {
+          "contents_metadata": "6f60b3e39f788d82b6db6ad085728d4a0f533b3c0fc5763290ca4bc51125fe8c"
+        }
+      }
+    },
+    {
+      "id": "schema-kubernetes-openapi",
+      "version": "1.35.11",
+      "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/42b327bab2956b1f7dc113805ac73065e6a7866e/api/openapi-spec/swagger.json",
+      "sha256": "483500149ee52ce5753d75f5639101d985bb4f5e902cc05b1ba7627465d62446",
+      "bytes": 3846687,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "kubernetes/kubernetes",
+        "materials": {
+          "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
+          "source_release_binding": "4e04468311d5e2a2d99055aa3ab9188ca255161ba87e9716d80ee83bd20455de",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "schema-rollouts-analysis",
+      "version": "1.10.2",
+      "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/be8a6221c6c9751cd14497f31a2cb3c33690375a/manifests/crds/analysis-template-crd.yaml",
+      "sha256": "bb41aa62329355c5ffb38031822b4515cc2f60c5a94fcae5df6099ddbf8c5a08",
+      "bytes": 649052,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "argoproj/argo-rollouts",
+        "materials": {
+          "existing_lock": "8f73972d01681d32e3c3e817fc176dc15b19bb93893da1bfab8578fa2846759e"
+        }
+      }
+    },
+    {
+      "id": "schema-rollouts-rollout",
+      "version": "1.10.2",
+      "url": "https://raw.githubusercontent.com/argoproj/argo-rollouts/be8a6221c6c9751cd14497f31a2cb3c33690375a/manifests/crds/rollout-crd.yaml",
+      "sha256": "1562decc7b3720c31cbe382eeb62b6fbfd236f8e81a1f98644a9774d1e7d7933",
+      "bytes": 572633,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "argoproj/argo-rollouts",
+        "materials": {
+          "existing_lock": "8f73972d01681d32e3c3e817fc176dc15b19bb93893da1bfab8578fa2846759e"
+        }
+      }
+    },
+    {
+      "id": "argocd-index",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/manifests/sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+      "sha256": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+      "bytes": 1251,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verified release workflow",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-amd64",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/manifests/sha256:2d1a0b9389ad3a74283b2ac56bc5b3fb0803173512a2481970ca879844271ebd",
+      "sha256": "2d1a0b9389ad3a74283b2ac56bc5b3fb0803173512a2481970ca879844271ebd",
+      "bytes": 3436,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verified release workflow",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-0",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:34edbaa86b8e91448fab6f0619fff4c1d1843b95f86795b6fb6d4b76ab5ce859",
+      "sha256": "34edbaa86b8e91448fab6f0619fff4c1d1843b95f86795b6fb6d4b76ab5ce859",
+      "bytes": 10866,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-1",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:06e9d71331fb2b620a4f6c8064e0f84b284bb69a42c7c57b1c962bd4a4cdee76",
+      "sha256": "06e9d71331fb2b620a4f6c8064e0f84b284bb69a42c7c57b1c962bd4a4cdee76",
+      "bytes": 41569203,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-2",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:f3db1cd940786339b09d8a60e47c66fea9502d788e6fab5bec91a4a77d4ced1c",
+      "sha256": "f3db1cd940786339b09d8a60e47c66fea9502d788e6fab5bec91a4a77d4ced1c",
+      "bytes": 393,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-3",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:d944104ddd3ff5af47ab9f24677443535b3b064dd8d31320f742de0e4d205038",
+      "sha256": "d944104ddd3ff5af47ab9f24677443535b3b064dd8d31320f742de0e4d205038",
+      "bytes": 59128952,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-4",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:09c713dd6f5924089ac63555aa088c0ededa27cd4b3395871fe890ce0f677cee",
+      "sha256": "09c713dd6f5924089ac63555aa088c0ededa27cd4b3395871fe890ce0f677cee",
+      "bytes": 964,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-5",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:398e14325c20228fee87986d5ab5c7cc85b224d2b01eee5a95f7faa4986ebce3",
+      "sha256": "398e14325c20228fee87986d5ab5c7cc85b224d2b01eee5a95f7faa4986ebce3",
+      "bytes": 20738706,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-6",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:ec57c2902d4920d701394a5bff57919ceda0430e83f810d51ae828f669cca76c",
+      "sha256": "ec57c2902d4920d701394a5bff57919ceda0430e83f810d51ae828f669cca76c",
+      "bytes": 5143358,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-7",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:7ed2a86f5fdde10e6c9fd0eaf64ec47c07994c10b77fb8f8b97b52a19db1db53",
+      "sha256": "7ed2a86f5fdde10e6c9fd0eaf64ec47c07994c10b77fb8f8b97b52a19db1db53",
+      "bytes": 5628875,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-8",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:805741f907715d6c74ddf49e4a286a9053a3a3c67f62d6d367931da1c3b482e0",
+      "sha256": "805741f907715d6c74ddf49e4a286a9053a3a3c67f62d6d367931da1c3b482e0",
+      "bytes": 212,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-9",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:a3d0401c011b088aab0bcbd2a53a3ce5ff3b429f25a3bee2f614bba905c00438",
+      "sha256": "a3d0401c011b088aab0bcbd2a53a3ce5ff3b429f25a3bee2f614bba905c00438",
+      "bytes": 183,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-10",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:b72dbfe409e8a90730ead0f78387df1a020c49bb75b0aa0b122113f4834745ef",
+      "sha256": "b72dbfe409e8a90730ead0f78387df1a020c49bb75b0aa0b122113f4834745ef",
+      "bytes": 133,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-11",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:eb5ada3971babdf60e9f9d6dd80d616f71e7a8822d90b7a0424e3501b18c3111",
+      "sha256": "eb5ada3971babdf60e9f9d6dd80d616f71e7a8822d90b7a0424e3501b18c3111",
+      "bytes": 217,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-12",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+      "sha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+      "bytes": 32,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-13",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:008ea4281a922575f16ccd7e4b6bc6e26773216e27b53e8d48dc757bcaf93e0f",
+      "sha256": "008ea4281a922575f16ccd7e4b6bc6e26773216e27b53e8d48dc757bcaf93e0f",
+      "bytes": 191,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-14",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+      "sha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+      "bytes": 32,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-15",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:94b8135694b776c877972cdc2c376612eb02289747822954e4105681259c621d",
+      "sha256": "94b8135694b776c877972cdc2c376612eb02289747822954e4105681259c621d",
+      "bytes": 98901457,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "argocd-blob-16",
+      "version": "v3.6.3",
+      "url": "https://quay.io/v2/argoproj/argocd/blobs/sha256:253514016c2f8c7ecbf6198701f21d30d0976cf6546a7778367271e352edb290",
+      "sha256": "253514016c2f8c7ecbf6198701f21d30d0976cf6546a7778367271e352edb290",
+      "bytes": 323,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-index",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/manifests/sha256:2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+      "sha256": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+      "bytes": 647,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verified release workflow",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-amd64",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/manifests/sha256:68d033e796cbd685f70b0d2e4b638b0b987d451012ef921a6532c316f4321307",
+      "sha256": "68d033e796cbd685f70b0d2e4b638b0b987d451012ef921a6532c316f4321307",
+      "bytes": 3127,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verified release workflow",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-0",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:1e99ee2cb225319965ab0cfd90598badb4def19454d3f3df67e5e15936dccea0",
+      "sha256": "1e99ee2cb225319965ab0cfd90598badb4def19454d3f3df67e5e15936dccea0",
+      "bytes": 3277,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-1",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:a5789fc40e828c4e7467626e3f69ec5dea8e5da22fe660db8ae6d16f777b0bbf",
+      "sha256": "a5789fc40e828c4e7467626e3f69ec5dea8e5da22fe660db8ae6d16f777b0bbf",
+      "bytes": 83900,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-2",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:990a9c434e5e0f11549a8d4a41a1991e621b04e30cd63269adbc97b1dc38fd7e",
+      "sha256": "990a9c434e5e0f11549a8d4a41a1991e621b04e30cd63269adbc97b1dc38fd7e",
+      "bytes": 12481,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-3",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:39dc083afc39bd8dc43d456fe7ff7d39292e593bb2769972c11bb2e5f9119386",
+      "sha256": "39dc083afc39bd8dc43d456fe7ff7d39292e593bb2769972c11bb2e5f9119386",
+      "bytes": 445709,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-4",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:bf7a4185f01524837d19abde915ffde84e64368b250f5b5e9f6f75aea62a11d4",
+      "sha256": "bf7a4185f01524837d19abde915ffde84e64368b250f5b5e9f6f75aea62a11d4",
+      "bytes": 29005,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-5",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+      "sha256": "2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a",
+      "bytes": 67,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-6",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+      "sha256": "7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212",
+      "bytes": 188,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-7",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+      "sha256": "3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4",
+      "bytes": 123,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-8",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+      "sha256": "52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296",
+      "bytes": 162,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-9",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+      "sha256": "dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112",
+      "bytes": 80,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-10",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+      "sha256": "b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a",
+      "bytes": 351,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-11",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:dcaa5a89b0ccda4b283e16d0b4d0891cd93d5fe05c6798f7806781a6a2d84354",
+      "sha256": "dcaa5a89b0ccda4b283e16d0b4d0891cd93d5fe05c6798f7806781a6a2d84354",
+      "bytes": 314,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-12",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:96ed2737ae312e0bc637b40783f7c2f23416cb72ca957aa01855f1614278e64b",
+      "sha256": "96ed2737ae312e0bc637b40783f7c2f23416cb72ca957aa01855f1614278e64b",
+      "bytes": 143347,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-13",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:80625aadbc666d993955866a49c0a9f5e396e7b15a8e5031b626999af9c28249",
+      "sha256": "80625aadbc666d993955866a49c0a9f5e396e7b15a8e5031b626999af9c28249",
+      "bytes": 52643458,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-14",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:5fe46a41c3f0f949b641f41471f4f9b35fb84322bfc5d949407574b127e5a729",
+      "sha256": "5fe46a41c3f0f949b641f41471f4f9b35fb84322bfc5d949407574b127e5a729",
+      "bytes": 128348,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "rollouts-blob-15",
+      "version": "v1.10.2",
+      "url": "https://quay.io/v2/argoproj/argo-rollouts/blobs/sha256:c4f7352108ddbd1497e1f7ca943f22e5fcef80d9611d0223368f210440a7fe4e",
+      "sha256": "c4f7352108ddbd1497e1f7ca943f22e5fcef80d9611d0223368f210440a7fe4e",
+      "bytes": 131,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "kind-node-index",
+      "version": "v1.35.8",
+      "url": "https://registry-1.docker.io/v2/kindest/node/manifests/sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+      "sha256": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+      "bytes": 703,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Publisher identity pending exact verified release workflow",
+        "materials": {
+          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "kind-node-amd64",
+      "version": "v1.35.8",
+      "url": "https://registry-1.docker.io/v2/kindest/node/manifests/sha256:0c58cebbb66d7fa5fd497235dfae1e4e722ff84104e24a6f736ce8cd607cbe7c",
+      "sha256": "0c58cebbb66d7fa5fd497235dfae1e4e722ff84104e24a6f736ce8cd607cbe7c",
+      "bytes": 753,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Publisher identity pending exact verified release workflow",
+        "materials": {
+          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "kind-node-blob-0",
+      "version": "v1.35.8",
+      "url": "https://registry-1.docker.io/v2/kindest/node/blobs/sha256:194068f84949f79dca8527c1e0578d9cd90f0bcd82a359bdb0d2d5bfe9d61185",
+      "sha256": "194068f84949f79dca8527c1e0578d9cd90f0bcd82a359bdb0d2d5bfe9d61185",
+      "bytes": 1163,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "kind-node-blob-1",
+      "version": "v1.35.8",
+      "url": "https://registry-1.docker.io/v2/kindest/node/blobs/sha256:0f4652d050f3c6ffe3ddb41b6ad229c7caa44837fd12f274e5c41b6fdeb9d83f",
+      "sha256": "0f4652d050f3c6ffe3ddb41b6ad229c7caa44837fd12f274e5c41b6fdeb9d83f",
+      "bytes": 123158633,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "kind-node-blob-2",
+      "version": "v1.35.8",
+      "url": "https://registry-1.docker.io/v2/kindest/node/blobs/sha256:603e97dfe94ed853133eb23f6bd357168a64a17000487b6115bb59cdf32eae82",
+      "sha256": "603e97dfe94ed853133eb23f6bd357168a64a17000487b6115bb59cdf32eae82",
+      "bytes": 255073619,
+      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Publisher identity pending exact verification",
+        "materials": {
+          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+          "approved_trust_snapshot": null
+        }
+      }
+    },
+    {
+      "id": "kind-binary-proposed",
+      "version": "v0.33.0",
+      "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
+      "sha256": "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d",
+      "bytes": 10530942,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "kubernetes-sigs/kind release v0.33.0",
+        "materials": {
+          "release_metadata": "9f750cb6b25e08775d5b3a94df65bfe4df0451c23116b8a71817df2073790b5c"
+        }
+      }
+    },
+    {
+      "id": "tool-kubeconform",
+      "version": "0.6.7",
+      "url": "https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz",
+      "sha256": "95f14e87aa28c09d5941f11bd024c1d02fdc0303ccaa23f61cef67bc92619d73",
+      "bytes": 6264184,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Existing approved acquisition lock; no automatic reapproval",
+        "materials": {
+          "existing_lock": "8f73972d01681d32e3c3e817fc176dc15b19bb93893da1bfab8578fa2846759e"
+        }
+      }
+    },
+    {
+      "id": "tool-helm",
+      "version": "3.20.0",
+      "url": "https://get.helm.sh/helm-v3.20.0-linux-amd64.tar.gz",
+      "sha256": "dbb4c8fc8e19d159d1a63dda8db655f9ffa4aac1b9a6b188b34a40957119b286",
+      "bytes": 17455024,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Existing approved acquisition lock; no automatic reapproval",
+        "materials": {
+          "existing_lock": "8f73972d01681d32e3c3e817fc176dc15b19bb93893da1bfab8578fa2846759e"
+        }
+      }
+    },
+    {
+      "id": "tool-kubectl",
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubectl",
+      "sha256": "eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6",
+      "bytes": 59130018,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Existing approved acquisition lock; no automatic reapproval",
+        "materials": {
+          "official_checksum_response": "fb4e08ae415fc8a17d7f25ea26881288a62836426156a8990ec4937b28e2b007",
+          "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "trust-input-chart-key-pinned",
+      "version": "public-snapshot-2026-11-27",
+      "url": "https://raw.githubusercontent.com/argoproj/argo-helm/0be260d6f4a6ee2db1317ce37e7761bb6a8a8824/pgp_keys.asc",
+      "sha256": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
+      "bytes": 1680,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Retrieved public candidate; not enrolled trust",
+        "materials": {
+          "metadata_response": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
+          "independent_trust_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "trust-input-tuf-root",
+      "version": "public-snapshot-2026-11-27",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/root.json",
+      "sha256": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+      "bytes": 5630,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Retrieved public candidate; not enrolled trust",
+        "materials": {
+          "metadata_response": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+          "independent_trust_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "trust-input-tuf-timestamp",
+      "version": "public-snapshot-2026-11-27",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/timestamp.json",
+      "sha256": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
+      "bytes": 451,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Retrieved public candidate; not enrolled trust",
+        "materials": {
+          "metadata_response": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
+          "independent_trust_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "trust-input-tuf-snapshot",
+      "version": "public-snapshot-2026-11-27",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/snapshot.json",
+      "sha256": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
+      "bytes": 1760,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Retrieved public candidate; not enrolled trust",
+        "materials": {
+          "metadata_response": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
+          "independent_trust_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "trust-input-tuf-targets",
+      "version": "public-snapshot-2026-11-27",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/targets.json",
+      "sha256": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
+      "bytes": 4942,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Retrieved public candidate; not enrolled trust",
+        "materials": {
+          "metadata_response": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
+          "independent_trust_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "trust-input-sigstore-trusted-root-pinned",
+      "version": "public-snapshot-2026-11-27",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/targets/trusted_root.json",
+      "sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+      "bytes": 6787,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Retrieved public candidate; not enrolled trust",
+        "materials": {
+          "metadata_response": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+          "independent_trust_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "harness-kube-apiserver",
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-apiserver",
+      "sha256": "3998b421beaab9cba4ab8146f9e761ac371a76d974a0aa6334aaac1fe0b9957e",
+      "bytes": 87122082,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "materials": {
+          "checksum_response": "088f6566f0887b06ca2769af03322710cf28762b056d9ef17ea8505d1ea7c75b",
+          "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "harness-kube-controller-manager",
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-controller-manager",
+      "sha256": "0874e38ed7d21d1fc4fabf9d8cad02f34ebf0481dc58e189a0f7b201efe9e7b8",
+      "bytes": 73056418,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "materials": {
+          "checksum_response": "a386e657848e5835e7f74096626530148e08f77a53768c26dbb3f22cb9dda448",
+          "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "harness-kube-scheduler",
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-scheduler",
+      "sha256": "93415ee8def0f0f82d4afa34f1429b143fe4e7429c5f14ffe9bd9e845ca6e2fd",
+      "bytes": 48418978,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "materials": {
+          "checksum_response": "1a1cba190853a9b64ded8e3b8089a09969ea2a7c59371986249fa8d854fedea8",
+          "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "harness-kube-proxy",
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-proxy",
+      "sha256": "4304c6665a19b2c40ef3187e8f6627511ed2f4ef4e2d2d57bf0860566070c1f5",
+      "bytes": 43954338,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "materials": {
+          "checksum_response": "955fc722af44f8177b5a09607b5f73bd2c3319d78f0fa0fbf7c3964e1bd4f936",
+          "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "harness-kubelet",
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubelet",
+      "sha256": "17f0007724a6c3b1866a66483dd4e8f7e60199601ff346c7b0ce3923d1aaf4a2",
+      "bytes": 58994953,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "official-release-digest",
+        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "materials": {
+          "checksum_response": "ed8285ddc0095cfa8482b5a42b2231c2246a3caed6c02c53cf87f8e03eb0c04f",
+          "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-cosign-linux-amd64",
+      "version": "3.1.6",
+      "url": "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64",
+      "sha256": "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6",
+      "bytes": 147143814,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "materials": {
+          "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
+          "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+          "independent_root_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "runtime-cosign-linux-amd64-sigstore-json",
+      "version": "3.1.6",
+      "url": "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64.sigstore.json",
+      "sha256": "018f5d1e338d5f360a805fa55d8a18a90243ea8f766f01d21ba0d154c99f7fc6",
+      "bytes": 6659,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "materials": {
+          "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
+          "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+          "independent_root_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "runtime-cosign-checksums-txt",
+      "version": "3.1.6",
+      "url": "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign_checksums.txt",
+      "sha256": "b49a1a585b46c225a951e4138da2a233cdd2396867b5aeaa13f6405e7968281d",
+      "bytes": 3908,
+      "license": "Apache-2.0",
+      "publisher_verification": {
+        "method": "cosign-keyless",
+        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "materials": {
+          "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
+          "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+          "independent_root_enrollment": null
+        }
+      }
+    },
+    {
+      "id": "alpine-index",
+      "version": "3.24",
+      "url": "https://registry-1.docker.io/v2/library/alpine/manifests/sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+      "sha256": "f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+      "bytes": 9218,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "materials": {
+          "manifest_response": "f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "alpine-index-amd64",
+      "version": "3.24",
+      "url": "https://registry-1.docker.io/v2/library/alpine/manifests/sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+      "sha256": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+      "bytes": 1022,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "materials": {
+          "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "alpine-index-blob-0",
+      "version": "3.24",
+      "url": "https://registry-1.docker.io/v2/library/alpine/blobs/sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+      "sha256": "3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+      "bytes": 611,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "materials": {
+          "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "alpine-index-blob-1",
+      "version": "3.24",
+      "url": "https://registry-1.docker.io/v2/library/alpine/blobs/sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
+      "sha256": "881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
+      "bytes": 3853673,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "materials": {
+          "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-base-index",
+      "version": "3.12-alpine3.24",
+      "url": "https://registry-1.docker.io/v2/library/python/manifests/sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
+      "sha256": "c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
+      "bytes": 10301,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "materials": {
+          "manifest_response": "c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-base-index-amd64",
+      "version": "3.12-alpine3.24",
+      "url": "https://registry-1.docker.io/v2/library/python/manifests/sha256:a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+      "sha256": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+      "bytes": 1735,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "materials": {
+          "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-base-index-blob-0",
+      "version": "3.12-alpine3.24",
+      "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:4076016aea5420e5c87eb52280edfc527ace1ce31dc1c9288b1cc4ef9a0e8905",
+      "sha256": "4076016aea5420e5c87eb52280edfc527ace1ce31dc1c9288b1cc4ef9a0e8905",
+      "bytes": 5432,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "materials": {
+          "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-base-index-blob-1",
+      "version": "3.12-alpine3.24",
+      "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
+      "sha256": "881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
+      "bytes": 3853673,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "materials": {
+          "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-base-index-blob-2",
+      "version": "3.12-alpine3.24",
+      "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:aa121b1b1cdb977b7ae6ba67331cfbf474c3d8060e5d90c833a9abdf86370a60",
+      "sha256": "aa121b1b1cdb977b7ae6ba67331cfbf474c3d8060e5d90c833a9abdf86370a60",
+      "bytes": 411985,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "materials": {
+          "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-base-index-blob-3",
+      "version": "3.12-alpine3.24",
+      "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:113b91713f05dfc8999a7dd895088c7afb068e656eb1c802fab15c92d3e5c4e1",
+      "sha256": "113b91713f05dfc8999a7dd895088c7afb068e656eb1c802fab15c92d3e5c4e1",
+      "bytes": 13779381,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "materials": {
+          "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    },
+    {
+      "id": "runtime-base-index-blob-4",
+      "version": "3.12-alpine3.24",
+      "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:cc36311dc778ba4d60f5286dc5de96f657c8f9ac4a0bd62ce0f9606aae0d4418",
+      "sha256": "cc36311dc778ba4d60f5286dc5de96f657c8f9ac4a0bd62ce0f9606aae0d4418",
+      "bytes": 248,
+      "license": null,
+      "publisher_verification": {
+        "method": "upstream-source-bound",
+        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "materials": {
+          "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
+          "publisher_verification_inputs_approved": null
+        }
+      }
+    }
+  ],
+  "known_unique_bytes": 1242500849,
+  "complete_acquisition_bytes": null,
+  "byte_accounting": "Known deduplicated candidate-object subtotal only; excludes unresolved selected Redis/runtime/trust/schema extension and null tool/source sizes. Proposed harness objects included, not approved. Batch11.8D: Known object hashes/sizes include old planning-only kind node and new proposed bases/tools/components. APK inventory699334880 bytes is additional metadata planning, not acquisition-ready SHA256 pins. Complete bytes remain unknown.",
+  "runner_plan": {
+    "platform": "ephemeral GitHub-hosted ubuntu-24.04 linux/amd64",
+    "jobs": 1,
+    "expected_minutes": [
+      25,
+      40
+    ],
+    "timeout_minutes": 45,
+    "cleanup_minutes_included": 5,
+    "measured": false,
+    "additional_billable_spend_authorized": false,
+    "preconditions": [
+      "existing protected environment",
+      "zero-cash public/included hosted entitlement verified",
+      "no application/cloud credentials",
+      "isolated disposable Docker daemon; no reusable privileged self-hosted runner",
+      "always-run cleanup and redacted receipts",
+      "no workload/API acceptance dispatched now"
+    ]
+  },
+  "metadata_evidence": "deploy/readiness/controller-metadata-evidence.json",
+  "original_lock_sha256": "8f73972d01681d32e3c3e817fc176dc15b19bb93893da1bfab8578fa2846759e",
+  "verification_boundary": "New tooling quarantines hash/size-matched bytes only; never executes, installs, promotes, trusts publisher by JSON flag, exports PATH or activates permissions. Original publisher validation and all mandatory gates still required.",
+  "redis_security_review": {
+    "path": "deploy/readiness/redis-security-reconciliation.json",
+    "sha256": "440c2254ac6c7c24ec3cb6e157417f95994b1bd25318e4fee5f980f1aedbe713"
+  },
+  "batch_11_8b_evidence": {
+    "path": "deploy/readiness/batch-11-8b-evidence.json",
+    "sha256": "dec8e9275b844c35c0ba36af013b14895bf0dfc6a7c1bd2ab03a5daa93d8d2d2"
+  },
+  "derived_output_approval": {
+    "status": "NOT_APPROVED",
+    "execution_allowed": false,
+    "schema_extension_manifest_sha256": null,
+    "controller_render_sha256": null,
+    "publisher_validation_receipts": {
+      "rollouts-release-install": null,
+      "chart-application-crd": null,
+      "chart-appproject-crd": null,
+      "rollouts-analysisrun": null,
+      "schema-kubernetes-openapi": null,
+      "schema-rollouts-analysis": null,
+      "schema-rollouts-rollout": null,
+      "argocd-index": null,
+      "argocd-amd64": null,
+      "argocd-blob-0": null,
+      "argocd-blob-1": null,
+      "argocd-blob-2": null,
+      "argocd-blob-3": null,
+      "argocd-blob-4": null,
+      "argocd-blob-5": null,
+      "argocd-blob-6": null,
+      "argocd-blob-7": null,
+      "argocd-blob-8": null,
+      "argocd-blob-9": null,
+      "argocd-blob-10": null,
+      "argocd-blob-11": null,
+      "argocd-blob-12": null,
+      "argocd-blob-13": null,
+      "argocd-blob-14": null,
+      "argocd-blob-15": null,
+      "argocd-blob-16": null,
+      "rollouts-index": null,
+      "rollouts-amd64": null,
+      "rollouts-blob-0": null,
+      "rollouts-blob-1": null,
+      "rollouts-blob-2": null,
+      "rollouts-blob-3": null,
+      "rollouts-blob-4": null,
+      "rollouts-blob-5": null,
+      "rollouts-blob-6": null,
+      "rollouts-blob-7": null,
+      "rollouts-blob-8": null,
+      "rollouts-blob-9": null,
+      "rollouts-blob-10": null,
+      "rollouts-blob-11": null,
+      "rollouts-blob-12": null,
+      "rollouts-blob-13": null,
+      "rollouts-blob-14": null,
+      "rollouts-blob-15": null,
+      "kind-node-index": null,
+      "kind-node-amd64": null,
+      "kind-node-blob-0": null,
+      "kind-node-blob-1": null,
+      "kind-node-blob-2": null,
+      "kind-binary-proposed": null,
+      "tool-kubeconform": null,
+      "tool-helm": null,
+      "tool-kubectl": null
+    },
+    "note": "Post-quarantine verification outputs are not prerequisites for authenticated input acquisition. Their absence never permits execution or release; existing schema bundle remains unchanged."
+  },
+  "batch_11_8c_evidence": {
+    "path": "deploy/readiness/batch-11-8c-evidence.json",
+    "sha256": "e47ffb19eba1bf5582ae145c3b0dbad6f938c9d8f3f6bf3805c28f6550b20ca0"
+  },
+  "batch_11_8d_evidence": {
+    "path": "deploy/readiness/batch-11-8d-inputs.json",
+    "sha256": "eaf3aec3d0310b38188c0b2202e162531ece9eb615d1bb739026f0889cdae350"
+  },
+  "valkey_core_candidate": {
+    "status": "GATED_IN_CI_NOT_PUBLISHED_NOT_ACTIVATED",
+    "supersedes_for_argocd_cache": "Redis8.6.8 patched build candidate (historical entries above retained unchanged)",
+    "image": {
+      "oci_manifest_digest_local_unpublished": "sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6",
+      "config_digest_image_id": "sha256:f35c4c881ef3356a513d50bfc41eab13560d55edfa18de4288f73093ecb50882",
+      "entrypoint": [
+        "/usr/bin/valkey-server"
+      ],
+      "user": "999:999",
+      "registry_digest": null
+    },
+    "valkey": "9.0.8-r0 (Alpine 3.24.4 base; busybox/busybox-binsh/ssl_client 1.37.0-r32; libcrypto3/libssl3 3.5.10-r0; zlib 1.4-r0; 0 HIGH/CRITICAL)",
+    "files": {
+      "deploy/release/valkey-core/apk-lock.json": "912e7cd5952d100c8a1ba7175468101dd7309d2638dc77597153c78b807e08ed",
+      "deploy/release/valkey-core/build_image.py": "3685ec155b8650f4516f539369d5d6871982f12c84171ba58db8f54658620edb",
+      "deploy/release/valkey-core/argocd-postrender.py": "cf83a88fb14291797e9ff2859671380be93ed536a4594233f7de12f92c346f57",
+      "deploy/release/valkey-core/argocd-valkey-mtls-values.yaml": "adc74292f76bbf653d6f1e7ba29a76afda0ac1000805a400b56185e135313730",
+      "deploy/release/valkey-core/manifest_audit.py": "336106514bacae4c1c8c64a23996de9f0ed2a73c85c4d585996524582ad394b7",
+      "deploy/release/valkey-core/pki.py": "a18f316e569b9c0f6bdb75b85793c360c142d1af99df07516e4f47c6e89d6a5b",
+      "deploy/release/valkey-core/fetch_base_sources.py": "0183604970afd7b3b445ebe873e61ef00a3850a184aff7fdc28c81cfa1916afe",
+      "deploy/release/valkey-core/NOTICE.txt": "e2ccc014079b59a32280f5e0198816c4ea7a1456821bc54d2f8483f1e6839600",
+      "deploy/release/valkey-core/base-source-manifest.json": "3fa546431b1735e60aa124fc46b3fbe84b43d0a904733d9d0c998c2cb0009a68",
+      "deploy/release/valkey-core/fetch_inputs.py": "4849158e9eadfd0335644f297ac725f88ecd3f5981a61c165bef46eae9d12d3e",
+      "deploy/release/valkey-core/license_gate.py": "fe2c369b3c6c4b21ac059193878895dc59b7e0c621d1bf270f7f0066b5eaf860",
+      "deploy/release/valkey-core/gates.py": "5aea7218fcc6b759bf6952b760223f0aebe098081b2ccd13a942d541971937b5",
+      "deploy/release/valkey-core/argocd_compat.py": "9215ac940e4a56a47c4ae04a509d2c6e8359ebbbad1c4d55507577c01ac06423",
+      "deploy/release/valkey-core/render_argocd.py": "79f75692a96b969b8898ffb51c5d431f2690e733395d78813b1074888b29a792",
+      "deploy/release/argocd/crds.yaml": "274f9cf19bc17444630d994177e022e89053671b952589eb94fb3a3604deb498",
+      "deploy/release/argocd/manifests.yaml": "74363b16a2b6a91dc504dba1143b903e1ec71f6f68f0e2baf13ebb233f9aaf86",
+      "deploy/release/argocd/LOCK.json": "aa3b10f3f85e00e09ed1b939d3f0595e62be393d724c5ee04f2d95f90a1e5412",
+      "deploy/release/valkey-core/verify_argocd_manifests.py": "98bfa156004b5f5fd05ece4324599b4be869a8c6db82a1688d1464019f87aff9"
+    },
+    "corresponding_source_bundle": {
+      "sha256": "52abcf832e10e4af103090a47e6e5566e3cc3b2b3167bd66a217555c6fd59473",
+      "bytes": 4864000,
+      "location": "external evidence dir base-source-01/corresponding-source.tar (not committed)",
+      "verification": "every file sha512-matched to APKBUILD fetched at the commit recorded in the signed base-layer apk db"
+    },
+    "chart_provenance": {
+      "status": "RENDER_UNTRUSTED_UNTIL_UPSTREAM_AUTHENTICATED_CONTENT_VERIFIED",
+      "note": "Rendered manifests are not trusted. CI requires an owner-supplied upstream trust root (deploy/release/argocd/upstream-trust.pub) and signed upstream install.yaml; verify_argocd_manifests.py must report zero violations (CRDs, RBAC, args, securityContext, images). Absent => release gate fails closed."
+    },
+    "argocd_v3_6_3_client_runtime": "PREPARED for server, repo-server, application-controller (positive cache ops + 3 negative TLS cases each, read from Valkey CLIENT LIST); NOT yet executed",
+    "request_accounting": "conservative: 123 base + 6 Trivy + ~28 source-bundle requests = ~157 of 200; bytes not independently measured"
+  },
+  "argocd_hardened_candidate": {
+    "status": "BLOCKED_PENDING_HOSTED_ARTIFACT_ID_AND_KIND_NODE_BUILD",
+    "baseline_findings": "deploy/release/argocd/upstream-findings.json",
+    "cached_materials_review": "deploy/release/argocd/cached-inputs.lock.json",
+    "hosted_inventory": "deploy/release/argocd/hosted-acquisition-inventory.json",
+    "cached_reusable": {
+      "alpine": "3.24.4 linux/amd64 base + 61 RSA/Q1/SHA256-verified APKs (busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0) + 24 copyleft origins corresponding-source.tar (66611200 bytes, sha256 4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1) + NOTICE.txt (2582 bytes)",
+      "argo_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
+      "argo_evidence": "Remediated offline build image_id sha256:75355884d58087f34996b43300932a5c4bc163617d7e02eb450065212e0f7907; staged 106-file packet zip 435335589B (sha256 7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5), license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0, offline Trivy scan e8b43f7ca2e809f0504869c77befbcb83ea8deac563142d37d6de70aac8686e2 (0 CRITICAL, 0 HIGH, 0 total CVEs)"
+    },
+    "go_linux_amd64": {
+      "version": "1.27.4",
+      "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+      "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+      "bytes": 70680823
+    },
+    "source_packet": {
+      "releases": {
+        "argocd": "v3.6.3",
+        "helm": "v4.3.2",
+        "kustomize": "kustomize/v5.8.3",
+        "git-lfs": "v3.8.1",
+        "connect-proxy": "Ubuntu 26.04 source 1.105-2build1"
+      },
+      "go_patch_pins": {
+        "golang.org/x/crypto": "v0.59.0",
+        "golang.org/x/net": "v0.62.0",
+        "golang.org/x/text": "v0.44.0",
+        "go.opentelemetry.io/otel/sdk": "v1.47.0",
+        "go.opentelemetry.io/otel/trace": "v1.47.0"
+      },
+      "requires": [
+        "REMEDIATED locally: deploy/release/argocd/Dockerfile (gid 999 & connect-proxy musl/GCC15) and build.sh (kustomize v5.8.3 VCS assert)",
+        "REMEDIATED locally: Alpine v3.24 APK closure upgraded to busybox/busybox-binsh/ssl_client 1.37.0-r32 and libcrypto3/libssl3 3.5.10-r0 (0 HIGH/CRITICAL)",
+        "Upload staged 106-file controller build packet (435335589 B) and pin integer hosted_packet.id in deploy/release/argocd/image-inputs.lock.json",
+        "Execute kind-node.yml (generating signed kind-node.lock.json), publish/sign controller images, and enroll hosted-execution.lock.json before hosted acceptance dispatch"
+      ]
+    },
+    "kind_node": {
+      "kind_version": "v0.33.0",
+      "kind_commit": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
+      "minimum_kubernetes": "1.35.11",
+      "kubernetes_1_35_11_commit": "42b327bab2956b1f7dc113805ac73065e6a7866e",
+      "requires": [
+        "DONE in deploy/release/argocd/kind-node-materials.lock.json: Pinned 14 binaries/sources and 4 OCI digests (node_base, etcd, pause, coredns)",
+        "Execute kind-node.yml to produce signed linux/amd64 custom node digest, build revision and kind-node/v1 attestation",
+        "Pin hosted_packet.id, signed kind-node.lock.json, and hosted-execution.lock.json in protected environment before acceptance dispatch"
+      ]
+    },
+    "additional_transfer_budget": null,
+    "additional_hosted_compute_storage_budget": null,
+    "budget_note": "No acquisition authorized by this record. Exact unresolved inventory, byte and request totals, hosted build minutes and retention must be established before acquisition."
+  }
+}

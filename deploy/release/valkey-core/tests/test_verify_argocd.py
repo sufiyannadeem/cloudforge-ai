@@ -38,6 +38,7 @@ def test_host_network_rejected():
 def test_missing_workload_rejected():
     r,c=load();u=upstream(r,c);r2=[d for d in r+c if d['metadata']['name']!='argocd-repo-server' or d['kind']!='Deployment'];assert any('missing' in x for x in V.compare(u,r2,IMG))
 def test_unauthenticated_upstream_fails_closed(tmp_path):
+    (tmp_path/'i.yaml').write_text('apiVersion: v1\nkind: List\n')
     out=tmp_path/'o.json';assert V.main([str(tmp_path/'i.yaml'),str(tmp_path/'absent-auth.json'),'x','y',str(out)])==1
     assert 'authentication evidence missing' in out.read_text()
 def test_committed_trust_root_status_is_explicit():

@@ -1,0 +1,450 @@
+{
+  "argo_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
+  "base": "docker.io/library/alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+  "base_image_id": "sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+  "files": {
+    "NOTICE.txt": {
+      "bytes": 2582,
+      "sha256": "451c2bbb573d1003e21c4902a3027b737d4d940981ead792efe5b78b28dce986"
+    },
+    "alpine-base.tar": {
+      "bytes": 8713728,
+      "sha256": "75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064"
+    },
+    "apks/bash-5.3.9-r1.apk": {
+      "bytes": 480961,
+      "sha256": "4ad962f26fb3c68365171233fe61e3c51bbee1cab35e8dc661198233daeab0dd"
+    },
+    "apks/brotli-libs-1.2.1-r0.apk": {
+      "bytes": 429435,
+      "sha256": "62a7e37e43bbfc1f8525a00ad2125fd5897135dc93b849733884cb78ffd8e26c"
+    },
+    "apks/busybox-1.37.0-r32.apk": {
+      "bytes": 504768,
+      "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b"
+    },
+    "apks/busybox-binsh-1.37.0-r32.apk": {
+      "bytes": 1565,
+      "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b"
+    },
+    "apks/c-ares-1.34.9-r0.apk": {
+      "bytes": 113179,
+      "sha256": "3539a3e11c1ef1516117d8179a546ac882086e94e0d78ad51d687b3fa2b3b5f2"
+    },
+    "apks/ca-certificates-20261020-r0.apk": {
+      "bytes": 129361,
+      "sha256": "ca8de7a7469e2a04b9008eb728d6de1a6da691e09e3379d83dfd77bbfce4e3f9"
+    },
+    "apks/gdbm-1.26-r0.apk": {
+      "bytes": 31902,
+      "sha256": "3278ccba30b241168ca4ab93c919be805411b918fdc062f06d3684d12dc33ae3"
+    },
+    "apks/git-2.54.1-r0.apk": {
+      "bytes": 3548109,
+      "sha256": "a8d6464152f823b28d80876142649bfddd8ac7959b5c24be9f8f7f2b5e2421dc"
+    },
+    "apks/git-init-template-2.54.1-r0.apk": {
+      "bytes": 10826,
+      "sha256": "d64eeddb867cdb678944535e1e56d0438a9ca5114344cbf624abae31519f2afd"
+    },
+    "apks/gmp-6.3.0-r4.apk": {
+      "bytes": 220074,
+      "sha256": "85323ef5bce8ff234736dc2d6592ea37aebdc6348a531e27430bdfe38364d256"
+    },
+    "apks/gnupg-dirmngr-2.4.9-r1.apk": {
+      "bytes": 307929,
+      "sha256": "e67ec6bf5669f2d4b40de6bf20ac1ffdaccda1c7f14ba6e5a188307287ba71bd"
+    },
+    "apks/gnupg-gpgconf-2.4.9-r1.apk": {
+      "bytes": 113445,
+      "sha256": "bb4bc4670567fe9880deac2ed0984a317f65ba8650c0c8deaa6494f2100bca9f"
+    },
+    "apks/gnupg-keyboxd-2.4.9-r1.apk": {
+      "bytes": 110422,
+      "sha256": "0308bd31e5776b0881908e6bc84ac010bbd8d18da29ccf737e90c1b4dee9a2bd"
+    },
+    "apks/gnutls-3.8.14-r0.apk": {
+      "bytes": 971430,
+      "sha256": "1dbdcd27b41ec454a533b188fda278763d1dfb579ec0c474d16ebbd6547dc463"
+    },
+    "apks/gpg-2.4.9-r1.apk": {
+      "bytes": 478553,
+      "sha256": "1e89d877891d8ae01e68abde2144a2749395bce143a1ed4a6a3f569d4f9df758"
+    },
+    "apks/gpg-agent-2.4.9-r1.apk": {
+      "bytes": 309227,
+      "sha256": "9e15e6d5edf60f44ac2079e3e9a1f3c5468fec6319311c6e39de32f6728883ec"
+    },
+    "apks/libassuan-3.0.2-r0.apk": {
+      "bytes": 34073,
+      "sha256": "785f314ba8d612ce2f03273ff5455a50383e7b6f2c6bf4b12a28d20ed5662a4a"
+    },
+    "apks/libbz2-1.0.8-r6.apk": {
+      "bytes": 35467,
+      "sha256": "2737e2b23ed08d4911ee62cd0163b5f4bf0379cacf4dc35b23a00209584c98fd"
+    },
+    "apks/libcrypto3-3.5.10-r0.apk": {
+      "bytes": 1981271,
+      "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817"
+    },
+    "apks/libcurl-8.23.0-r0.apk": {
+      "bytes": 364567,
+      "sha256": "1f70ca404818805a6465b615bbfe84ef861488a963d7e630108ebd7fbaa51665"
+    },
+    "apks/libedit-20260508.3.1-r1.apk": {
+      "bytes": 76817,
+      "sha256": "dfb62b3fb06346a525ffea788c6a48a0581d61a89014f57885b84b1df5a365c0"
+    },
+    "apks/libexpat-2.11.0-r0.apk": {
+      "bytes": 65235,
+      "sha256": "3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07"
+    },
+    "apks/libffi-3.8.1-r0.apk": {
+      "bytes": 20893,
+      "sha256": "b26d26991fb66b7b3ba0e9f38b46f7f0bc0a84dfe4c274e4ab713aed51ddaa79"
+    },
+    "apks/libgcrypt-1.12.2-r0.apk": {
+      "bytes": 600796,
+      "sha256": "e7dd4be813331a5a42d433b2e2a0ce6ebf4e1f0752ce2bdf7e81a38f88a6517d"
+    },
+    "apks/libgpg-error-1.61-r0.apk": {
+      "bytes": 77788,
+      "sha256": "580b80e679adda234e5d36e7633023c25cf20ce9fcf3ee8f9dd85ba578d886b6"
+    },
+    "apks/libidn2-2.3.8-r0.apk": {
+      "bytes": 104623,
+      "sha256": "7d038ac558dde464964b033ce5126dd2eaf84cc414dc15e77c5424a321d0ebee"
+    },
+    "apks/libksba-1.7.0-r0.apk": {
+      "bytes": 94902,
+      "sha256": "6604a6fb30ae9e19ebb2ba50e34603a9726cf88eb705b7f19cd7780e83abb738"
+    },
+    "apks/libldap-2.6.15-r0.apk": {
+      "bytes": 164085,
+      "sha256": "e6bcaad784d2b3c8585b1d5ac2a5f69ed414c5328231e2b7e4b69b25de6cb948"
+    },
+    "apks/libncursesw-6.6_p20260516-r0.apk": {
+      "bytes": 159438,
+      "sha256": "cf8caa8a88bc4ce9d9e395567fefaf9ef7fbd55c50ae6155b35c1b58f3755023"
+    },
+    "apks/libpsl-0.21.5-r3.apk": {
+      "bytes": 54692,
+      "sha256": "ec665a344b6e887f00f0a47015cc732c3a281b69e84641dc8662ea234fde6cdb"
+    },
+    "apks/libsasl-2.1.28-r9.apk": {
+      "bytes": 65860,
+      "sha256": "ae838d4be2c0eba0d8cdc4fe5029fcc2cb187ec5814366b9bb954e41b8dcd1d6"
+    },
+    "apks/libssl3-3.5.10-r0.apk": {
+      "bytes": 383411,
+      "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4"
+    },
+    "apks/libtasn1-4.21.0-r0.apk": {
+      "bytes": 33219,
+      "sha256": "407f255c5af989f4e22a5e9404c4558f6fda04f14a4209a2ca1e06c3f2ba476e"
+    },
+    "apks/libunistring-1.4.2-r0.apk": {
+      "bytes": 743597,
+      "sha256": "3aa6030e603e34d96192742f327c0509f409c6769ce2e7b1463685dede38d714"
+    },
+    "apks/ncurses-terminfo-base-6.6_p20260516-r0.apk": {
+      "bytes": 22172,
+      "sha256": "ce83be6d0bd10584a53c3a5868cc1595ce5f0f8e0b621f8f7f70b6144e521fc9"
+    },
+    "apks/nettle-3.10.2-r0.apk": {
+      "bytes": 343067,
+      "sha256": "693c1a99b781cd17149916df30113ccd6bdddac130298c17b1286fd2ae438386"
+    },
+    "apks/nghttp2-libs-1.70.0-r0.apk": {
+      "bytes": 63259,
+      "sha256": "f0c4014eb2f10308dcdfd84cd49c121673c7b78cb8182b6e7a1388d8ae112a3b"
+    },
+    "apks/npth-1.8-r0.apk": {
+      "bytes": 6488,
+      "sha256": "d92e7427c7e054467162218eee78589d94407bf34faf82aaf8f60dd3bd321521"
+    },
+    "apks/openssh-client-common-10.3_p1-r2.apk": {
+      "bytes": 728647,
+      "sha256": "a9ebee31a425b91bd8b83e0228e365c6a256a67a50773420a8cc983c6e51eaaa"
+    },
+    "apks/openssh-client-default-10.3_p1-r2.apk": {
+      "bytes": 350772,
+      "sha256": "efef3c1719e2d399f5194151004712e6e107d4daa6dce2474b62573cec8854d3"
+    },
+    "apks/openssh-keygen-10.3_p1-r2.apk": {
+      "bytes": 172179,
+      "sha256": "36514ce00e23687be640ce57e40a963539538ddc49980b7fe9fb0b2058c4a8fb"
+    },
+    "apks/p11-kit-0.26.2-r0.apk": {
+      "bytes": 399735,
+      "sha256": "134d653aeeb4ada32746fbc3e2a7ae4201f584725de9263e4f32503658f3ddd8"
+    },
+    "apks/pcre2-10.49-r0.apk": {
+      "bytes": 323099,
+      "sha256": "2919897914820f42a17a8d7d37df310d2dfad1c82ebe5f539cc5c765f916752a"
+    },
+    "apks/pinentry-1.3.2-r0.apk": {
+      "bytes": 31233,
+      "sha256": "a95d99634b1f2398d27105e079c1a068cee60d14839e55678b0ce41f8c6a3a0f"
+    },
+    "apks/readline-8.3.3-r1.apk": {
+      "bytes": 127194,
+      "sha256": "766911ecb986a6c5cf0841a6b556cd1e9dbbf22b3559726de32416486cd15c81"
+    },
+    "apks/sqlite-libs-3.53.4-r0.apk": {
+      "bytes": 877769,
+      "sha256": "a8a216e53d22faa3f04d2e3650c1991af66f8d0b42fadff5afcdb9afb60b19e5"
+    },
+    "apks/ssl_client-1.37.0-r32.apk": {
+      "bytes": 4683,
+      "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739"
+    },
+    "apks/tini-0.19.0-r3.apk": {
+      "bytes": 9919,
+      "sha256": "9c7ddcdc63c50dbd4e90b0dc42933345e4e556038e4144684d90f3a435d142ae"
+    },
+    "apks/tzdata-2026f-r0.apk": {
+      "bytes": 190864,
+      "sha256": "f41a4a5913372a3694f157825f5133fe32743e679ed8476f258c984e13113602"
+    },
+    "apks/zlib-1.4-r0.apk": {
+      "bytes": 56761,
+      "sha256": "7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb"
+    },
+    "apks/zstd-libs-1.6.0-r1.apk": {
+      "bytes": 347838,
+      "sha256": "69243fd7b0633f20fee47ccf566ecfe2802a7a9d18700f10abc54aa8060774ab"
+    },
+    "argocd.tar": {
+      "bytes": 486113280,
+      "sha256": "9fedb988537f5a271c3f9bf55f93a139cb0e603e1764fac667d02f35858ce49b"
+    },
+    "build-apks/binutils-2.45.1-r1.apk": {
+      "bytes": 3229647,
+      "sha256": "15682887459d216585feb438bbfb7ec63e1f33e77c453f44637d2d9d8c35977d"
+    },
+    "build-apks/brotli-libs-1.2.1-r0.apk": {
+      "bytes": 429435,
+      "sha256": "62a7e37e43bbfc1f8525a00ad2125fd5897135dc93b849733884cb78ffd8e26c"
+    },
+    "build-apks/c-ares-1.34.9-r0.apk": {
+      "bytes": 113179,
+      "sha256": "3539a3e11c1ef1516117d8179a546ac882086e94e0d78ad51d687b3fa2b3b5f2"
+    },
+    "build-apks/fortify-headers-3.0.1-r2.apk": {
+      "bytes": 7356,
+      "sha256": "5ffaebd9f141ac3e3fa0cc99f798f64b4c0aa16fb06a7a77e68f63f350fe23aa"
+    },
+    "build-apks/gcc-15.2.0-r5.apk": {
+      "bytes": 60496469,
+      "sha256": "d1d482472ed91240731c60dbae8176bc1e32e1dfb694856da6759f6d32716325"
+    },
+    "build-apks/git-2.54.1-r0.apk": {
+      "bytes": 3548109,
+      "sha256": "a8d6464152f823b28d80876142649bfddd8ac7959b5c24be9f8f7f2b5e2421dc"
+    },
+    "build-apks/git-init-template-2.54.1-r0.apk": {
+      "bytes": 10826,
+      "sha256": "d64eeddb867cdb678944535e1e56d0438a9ca5114344cbf624abae31519f2afd"
+    },
+    "build-apks/gmp-6.3.0-r4.apk": {
+      "bytes": 220074,
+      "sha256": "85323ef5bce8ff234736dc2d6592ea37aebdc6348a531e27430bdfe38364d256"
+    },
+    "build-apks/isl26-0.26-r2.apk": {
+      "bytes": 915985,
+      "sha256": "30999fb66e296c8ea7aa102cad0d3095519b3022abb622d2951dd29367310ea9"
+    },
+    "build-apks/jansson-2.15.0-r0.apk": {
+      "bytes": 48950,
+      "sha256": "7681b41486e1f2b2efce11875c839533464ae8857d30fc49130f0039c6585fdb"
+    },
+    "build-apks/libatomic-15.2.0-r5.apk": {
+      "bytes": 10241,
+      "sha256": "c5ec550c73dd7b4e81e206fdff3cf4c46b0ae1b29fec1db5cd4e12d88416abbf"
+    },
+    "build-apks/libcrypto3-3.5.10-r0.apk": {
+      "bytes": 1981271,
+      "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817"
+    },
+    "build-apks/libcurl-8.23.0-r0.apk": {
+      "bytes": 364567,
+      "sha256": "1f70ca404818805a6465b615bbfe84ef861488a963d7e630108ebd7fbaa51665"
+    },
+    "build-apks/libexpat-2.11.0-r0.apk": {
+      "bytes": 65235,
+      "sha256": "3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07"
+    },
+    "build-apks/libgcc-15.2.0-r5.apk": {
+      "bytes": 80348,
+      "sha256": "393dcd32629f06d7d85409c272d142d0c082772d10b87ef55ee82f47de3be637"
+    },
+    "build-apks/libgcc-static-15.2.0-r5.apk": {
+      "bytes": 2249602,
+      "sha256": "563244a562f5c48b921f7f0b4a571e373cfcba65175fe2d4f752c5f975738bcd"
+    },
+    "build-apks/libgomp-15.2.0-r5.apk": {
+      "bytes": 153729,
+      "sha256": "e7204aad00e31d544e0a34eac5a7eb7d3586d2b7b22afd6e5907189c4e0337cc"
+    },
+    "build-apks/libidn2-2.3.8-r0.apk": {
+      "bytes": 104623,
+      "sha256": "7d038ac558dde464964b033ce5126dd2eaf84cc414dc15e77c5424a321d0ebee"
+    },
+    "build-apks/libpsl-0.21.5-r3.apk": {
+      "bytes": 54692,
+      "sha256": "ec665a344b6e887f00f0a47015cc732c3a281b69e84641dc8662ea234fde6cdb"
+    },
+    "build-apks/libssl3-3.5.10-r0.apk": {
+      "bytes": 383411,
+      "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4"
+    },
+    "build-apks/libstdc++-15.2.0-r5.apk": {
+      "bytes": 961295,
+      "sha256": "14c987b556f5385a5db18376e788c75f37d85321b8dc1920d926ea7daac1d6f6"
+    },
+    "build-apks/libunistring-1.4.2-r0.apk": {
+      "bytes": 743597,
+      "sha256": "3aa6030e603e34d96192742f327c0509f409c6769ce2e7b1463685dede38d714"
+    },
+    "build-apks/mpc1-1.3.1-r1.apk": {
+      "bytes": 48549,
+      "sha256": "c2247438e163f1c11646428f07576ceb3cf3167f9a9a5c6526021f778d77adb6"
+    },
+    "build-apks/mpfr4-4.2.2-r0.apk": {
+      "bytes": 313348,
+      "sha256": "93620a803d416e8c05150fb14413796df14ea370322dff6bd106455deab15646"
+    },
+    "build-apks/musl-dev-1.2.6-r3.apk": {
+      "bytes": 3422063,
+      "sha256": "310b51cff12e1d5ce5f135c558a82e2550427da5465bbd16c9ff9b05e63ee3d9"
+    },
+    "build-apks/nghttp2-libs-1.70.0-r0.apk": {
+      "bytes": 63259,
+      "sha256": "f0c4014eb2f10308dcdfd84cd49c121673c7b78cb8182b6e7a1388d8ae112a3b"
+    },
+    "build-apks/pcre2-10.49-r0.apk": {
+      "bytes": 323099,
+      "sha256": "2919897914820f42a17a8d7d37df310d2dfad1c82ebe5f539cc5c765f916752a"
+    },
+    "build-apks/zlib-1.4-r0.apk": {
+      "bytes": 56761,
+      "sha256": "7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb"
+    },
+    "build-apks/zstd-libs-1.6.0-r1.apk": {
+      "bytes": 347838,
+      "sha256": "69243fd7b0633f20fee47ccf566ecfe2802a7a9d18700f10abc54aa8060774ab"
+    },
+    "connect-proxy.tar": {
+      "bytes": 102400,
+      "sha256": "b2b54d469bd9da6f9ddf4a88bf4cfdd2c3bedfe1bbafba601d4db0e43675d076"
+    },
+    "corresponding-source.tar": {
+      "bytes": 66611200,
+      "sha256": "4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1"
+    },
+    "git-lfs.tar": {
+      "bytes": 20060160,
+      "sha256": "87209fa8e7a56524760999dcec95c110416ad237274844d2a185130d7e126fd2"
+    },
+    "go1.27.4.linux-amd64.tar.gz": {
+      "bytes": 70680823,
+      "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
+    },
+    "helm.tar": {
+      "bytes": 93849600,
+      "sha256": "804a77e2e7e2955f39452901d13ffd6a6048a5c6573d1c7069b3176f4edb0fed"
+    },
+    "kustomize.tar": {
+      "bytes": 24719360,
+      "sha256": "aa613d00c0ae1a4a61379c973fd3dbeb189c8de90b636ced1f2064b9f61ee000"
+    },
+    "tools/kind": {
+      "bytes": 10530942,
+      "sha256": "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d"
+    },
+    "tools/kubectl": {
+      "bytes": 59130018,
+      "sha256": "eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6"
+    },
+    "wheels/attrs-24.3.0-py3-none-any.whl": {
+      "bytes": 63397,
+      "sha256": "ac96cd038792094f438ad1f6ff80837353805ac950cd2aa0e0625ef19850c308"
+    },
+    "wheels/cffi-1.17.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+      "bytes": 479424,
+      "sha256": "b62ce867176a75d03a665bad002af8e6d54644fad99a3c70905c543130e39d93"
+    },
+    "wheels/cryptography-44.0.0-cp39-abi3-manylinux_2_28_x86_64.whl": {
+      "bytes": 4155160,
+      "sha256": "f53c2c87e0fb4b0c00fa9571082a057e37690a8f12233306161c8f4b819960b7"
+    },
+    "wheels/iniconfig-2.3.1-py3-none-any.whl": {
+      "bytes": 7552,
+      "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7"
+    },
+    "wheels/jsonschema-4.23.0-py3-none-any.whl": {
+      "bytes": 88462,
+      "sha256": "fbadb6f8b144a8f8cf9f0b89ba94501d143e50411a1278633f56a7acf7fd5566"
+    },
+    "wheels/jsonschema_specifications-2024.10.1-py3-none-any.whl": {
+      "bytes": 18459,
+      "sha256": "a09a0680616357d9a0ecf05c12ad234479f549239d0f5b55f3deea67475da9bf"
+    },
+    "wheels/packaging-26.3-py3-none-any.whl": {
+      "bytes": 129956,
+      "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+    },
+    "wheels/pluggy-1.7.0-py3-none-any.whl": {
+      "bytes": 27082,
+      "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec"
+    },
+    "wheels/pycparser-2.22-py3-none-any.whl": {
+      "bytes": 117552,
+      "sha256": "c3702b6d3dd8c7abc1afa565d7e63d53a1d0bd86cdc24edd75470f4de499cfcc"
+    },
+    "wheels/pygments-2.21.0-py3-none-any.whl": {
+      "bytes": 1250147,
+      "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+    },
+    "wheels/pytest-9.2.0-py3-none-any.whl": {
+      "bytes": 411776,
+      "sha256": "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588"
+    },
+    "wheels/pyyaml-6.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "bytes": 807870,
+      "sha256": "ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc"
+    },
+    "wheels/referencing-0.35.1-py3-none-any.whl": {
+      "bytes": 26684,
+      "sha256": "eda6d3234d62814d1c64e305c1331c9a3a6132da475ab6382eaa997b21ee75de"
+    },
+    "wheels/requirements.txt": {
+      "bytes": 1591,
+      "sha256": "d5985b1fb55db5a835075595c01da51541d2b47bf636f5585b94fea91544b4ab"
+    },
+    "wheels/rpds_py-0.22.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+      "bytes": 385721,
+      "sha256": "e67ba3c290821343c192f7eae1d8fd5999ca2dc99994114643e2f2d3e6138b15"
+    }
+  },
+  "hosted_packet": {
+    "artifact_name": "argocd-controller-inputs-717eb53d.zip",
+    "bytes": 435335589,
+    "id": null,
+    "sha256": "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5",
+    "status": "STAGED_LOCALLY_PENDING_GITHUB_ARTIFACT_UPLOAD"
+  },
+  "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
+  "schema_version": 1,
+  "source_commits": {
+    "argocd": "b4accc482028fd529b3e4508ef9f28977b552b50",
+    "git-lfs": "a662a6dbfedf706cfa9fc7a5b7bcc7ba2e2c8a65",
+    "helm": "8346aaa55e7161f7c547212d0a87f01367976727",
+    "kustomize": "6e4452f7b136fb9a261afe60830867a875183a71"
+  },
+  "source_date_epoch": 1795600000,
+  "status": "BLOCKED_PENDING_HOSTED_ARTIFACT_ID_AND_BUILD_REMEDIATION",
+  "trivy_hardened_scan_sha256": "9b4d60a228f0bea93985c8516936bdee476436d04a5a692c98e0e614def7346a",
+  "upstream_image_index": "sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d"
+}

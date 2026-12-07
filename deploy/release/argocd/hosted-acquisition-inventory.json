@@ -1,0 +1,1158 @@
+{
+  "acquired_batch_01": {
+    "artifacts": "deploy/release/argocd/cached-inputs.lock.json#acquisition_batch_01",
+    "requests": 21,
+    "verified_bytes": 74875722
+  },
+  "alpine": {
+    "base": {
+      "apk_static_sha256": "9de54b4e3ea869a999842e716c9342e1b359566b161879d5002b715ed1c3a2f3",
+      "base": "alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+      "base_corresponding_source": {
+        "archive_bytes": 4864000,
+        "archive_sha256": "52abcf832e10e4af103090a47e6e5566e3cc3b2b3167bd66a217555c6fd59473",
+        "manifest_sha256": "0da77272854da4edbf5fff90884a293bf137ec733a5aa002ffeeb4a45ab8d011",
+        "verified_files": 111,
+        "verified_origins": 6
+      },
+      "base_image_id": "sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+      "base_layer_bytes": 8713728,
+      "base_layer_sha256": "75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
+      "base_packages": {
+        "alpine-baselayout": "3.7.2-r1",
+        "alpine-baselayout-data": "3.7.2-r1",
+        "alpine-keys": "2.6-r0",
+        "alpine-release": "3.24.4-r0",
+        "apk-tools": "3.0.9-r0",
+        "busybox": "1.37.0-r31",
+        "busybox-binsh": "1.37.0-r31",
+        "ca-certificates-bundle": "20261020-r0",
+        "libapk": "3.0.9-r0",
+        "libcrypto3": "3.5.9-r0",
+        "libssl3": "3.5.9-r0",
+        "musl": "1.2.6-r3",
+        "musl-utils": "1.2.6-r3",
+        "scanelf": "1.3.9-r1",
+        "ssl_client": "1.37.0-r31",
+        "zlib": "1.3.2-r1"
+      },
+      "key_sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+      "signed_indexes": {
+        "community": {
+          "bytes": 2520887,
+          "sha256": "ca4be308996d08f5ff501a4ce290053c05a6a32e18e9ecdae79ee5303dd751e4"
+        },
+        "main": {
+          "bytes": 528745,
+          "sha256": "b73afc8a9610b1cab32f9541ca577e95090c7de5838f4734afc3c3851efa2347"
+        }
+      }
+    },
+    "base_archive_bytes": 8713728,
+    "base_archive_sha256": "75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
+    "remaining_apk_payloads": [],
+    "runtime_source_origins_from_signed_index": {
+      "bash": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/1522c3193610902d8493f9790a2755c11f21f26d/main/bash/APKBUILD",
+        "aports_commit": "1522c3193610902d8493f9790a2755c11f21f26d",
+        "runtime_packages": {
+          "bash": "GPL-3.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 11355854,
+            "file": "bash-5.3-1.tar.gz",
+            "origin": "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz",
+            "sha512": "426702c8b0fb9e0c9956259973ce5b657890fd47f4f807a64febf20077bb48d0b91474ed6e843d2ef277186b46c5fffa79b808da9b48d4ec027d5e2de1b28ed8"
+          },
+          {
+            "bytes": 265,
+            "file": "bashrc",
+            "origin": "aports@1522c3193610902d8493f9790a2755c11f21f26d",
+            "sha512": "a9ff38b7a11c7a4935726dddcdde320a0d9616f50bae390f149e23d47bdf07a4c6e09ade2eea2dd9fa8dc449f3d1992a327e19cd57af1b8aad77b39d681c7dff"
+          },
+          {
+            "bytes": 393,
+            "file": "bash-noinfo.patch",
+            "origin": "aports@1522c3193610902d8493f9790a2755c11f21f26d",
+            "sha512": "9d8845491d0fe335bdd8e9a2bd98bda54bfed2ae3c35b2196c6d5a38bdf96c4d97572ba7d6b19ab605ef4e8f001f64cf3312f87dedebb9e37a95ad2c44e33cdb"
+          },
+          {
+            "bytes": 402,
+            "file": "profile-bashrc.sh",
+            "origin": "aports@1522c3193610902d8493f9790a2755c11f21f26d",
+            "sha512": "9b44e2fc4a37fb97bdd75f1563a7b472c3f1260f2da5542f8f063b7647cf751006e70c683c573d0eea4c4bd64863b90997472f5fbc3f9c1ee775cd662b6eab31"
+          }
+        ]
+      },
+      "brotli": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/8313352127992a9d82e2c2024494f6c38a4dffb4/main/brotli/APKBUILD",
+        "aports_commit": "8313352127992a9d82e2c2024494f6c38a4dffb4",
+        "runtime_packages": {
+          "brotli-libs": "MIT"
+        },
+        "source_payloads": []
+      },
+      "busybox": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/b52cea3aa8201f39769a614bd1a3d422eafc8a1c/main/busybox/APKBUILD",
+        "aports_commit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+        "version": "1.37.0-r32"
+      },
+      "bzip2": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/33283848034c9885d984c8e8697c645c57324938/main/bzip2/APKBUILD",
+        "aports_commit": "33283848034c9885d984c8e8697c645c57324938",
+        "runtime_packages": {
+          "libbz2": "bzip2-1.0.6"
+        },
+        "source_payloads": []
+      },
+      "c-ares": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/50f178d7a4c30ea44b54b7d4731ab58558c38b14/main/c-ares/APKBUILD",
+        "aports_commit": "50f178d7a4c30ea44b54b7d4731ab58558c38b14",
+        "runtime_packages": {
+          "c-ares": "MIT"
+        },
+        "source_payloads": []
+      },
+      "ca-certificates": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/e78f5987166c6ffbe23f6472e2e8f040298fe2da/main/ca-certificates/APKBUILD",
+        "aports_commit": "e78f5987166c6ffbe23f6472e2e8f040298fe2da",
+        "runtime_packages": {
+          "ca-certificates": "MPL-2.0 AND MIT"
+        },
+        "source_payloads": [
+          {
+            "bytes": 230531,
+            "file": "ca-certificates-20261020.tar.bz2",
+            "origin": "https://gitlab.alpinelinux.org/alpine/ca-certificates/-/archive/20261020/ca-certificates-20261020.tar.bz2",
+            "sha512": "d28eb01751b1a914ffb5d8cb99e662f0a35a95148c21dcf98de1ab3108b54db9714a99472d07715023867f4f76a21f2a79a2bc1c7e9876ce5167fdd865ad2dd7"
+          }
+        ]
+      },
+      "curl": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce/main/curl/APKBUILD",
+        "aports_commit": "c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce",
+        "runtime_packages": {
+          "libcurl": "curl"
+        },
+        "source_payloads": []
+      },
+      "cyrus-sasl": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/fac808c0fddf93e8980ec1f55972e6f69b78ba6f/main/cyrus-sasl/APKBUILD",
+        "aports_commit": "fac808c0fddf93e8980ec1f55972e6f69b78ba6f",
+        "runtime_packages": {
+          "libsasl": "BSD-3-Clause-Attribution AND BSD-4-Clause"
+        },
+        "source_payloads": []
+      },
+      "expat": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/e3335f476c69ffe92817447e265ce2f18323e4ae/main/expat/APKBUILD",
+        "aports_commit": "e3335f476c69ffe92817447e265ce2f18323e4ae",
+        "runtime_packages": {
+          "libexpat": "MIT"
+        },
+        "source_payloads": []
+      },
+      "gdbm": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/1ea03990396db618edfcc8a9a0bc6b72662bac8f/main/gdbm/APKBUILD",
+        "aports_commit": "1ea03990396db618edfcc8a9a0bc6b72662bac8f",
+        "runtime_packages": {
+          "gdbm": "GPL-3.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 1226591,
+            "file": "gdbm-1.26.tar.gz",
+            "origin": "https://ftp.gnu.org/gnu/gdbm/gdbm-1.26.tar.gz",
+            "sha512": "44aafe254f0950a8f5215d8f1337674f07b19f2a375f6eb19a7e39690028c80c3774b705c2b76b470ae74042b21f2ca77d02f6f57aa2ee50296db801220a3352"
+          }
+        ]
+      },
+      "git": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/e1bb2d7fd69b2bbed321077da3085b8195abef69/main/git/APKBUILD",
+        "aports_commit": "e1bb2d7fd69b2bbed321077da3085b8195abef69",
+        "runtime_packages": {
+          "git": "GPL-2.0-only",
+          "git-init-template": "GPL-2.0-only"
+        },
+        "source_payloads": [
+          {
+            "bytes": 8079532,
+            "file": "git-2.54.1.tar.xz",
+            "origin": "https://www.kernel.org/pub/software/scm/git/git-2.54.1.tar.xz",
+            "sha512": "c82de7c836ffa9b1084fb1cfbb992a81b4ff5199443e5d5a91c49d718e1b7ab768dde21697a532d4f05aa18bee58150fc463130ce1cf86d4fde726519e4ca4fd"
+          },
+          {
+            "bytes": 375,
+            "file": "git-daemon.initd",
+            "origin": "aports@e1bb2d7fd69b2bbed321077da3085b8195abef69",
+            "sha512": "89528cdd14c51fd568aa61cf6c5eae08ea0844e59f9af9292da5fc6c268261f4166017d002d494400945e248df6b844e2f9f9cd2d9345d516983f5a110e4c42a"
+          },
+          {
+            "bytes": 710,
+            "file": "git-daemon.confd",
+            "origin": "aports@e1bb2d7fd69b2bbed321077da3085b8195abef69",
+            "sha512": "fbf1f425206a76e2a8f82342537ed939ff7e623d644c086ca2ced5f69b36734695f9f80ebda1728f75a94d6cd2fcb71bf845b64239368caab418e4d368c141ec"
+          },
+          {
+            "bytes": 1834,
+            "file": "fix-t4219-with-sticky-bit.patch",
+            "origin": "aports@e1bb2d7fd69b2bbed321077da3085b8195abef69",
+            "sha512": "be5d568fc5b8b84c9afb97b31e471e41f32ccfe188eba0588ea0ef98b2d96c2ce4b2c1a3d70e88205aa4f6667f850b3f32c13bbb149ecddbf670344c162a4e25"
+          }
+        ]
+      },
+      "gmp": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/206e7b39f7884d62a174aba4d33a42454518c1c2/main/gmp/APKBUILD",
+        "aports_commit": "206e7b39f7884d62a174aba4d33a42454518c1c2",
+        "runtime_packages": {
+          "gmp": "LGPL-3.0-or-later OR GPL-2.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 2094196,
+            "file": "gmp-6.3.0.tar.xz",
+            "origin": "https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz",
+            "sha512": "e85a0dab5195889948a3462189f0e0598d331d3457612e2d3350799dba2e244316d256f8161df5219538eb003e4b5343f989aaa00f96321559063ed8c8f29fd2"
+          },
+          {
+            "bytes": 725,
+            "file": "gcc15.patch",
+            "origin": "aports@206e7b39f7884d62a174aba4d33a42454518c1c2",
+            "sha512": "85e367507f49288f14c929717ffc71c3b553315c95682bf2464422c3f778f5d1eae3ef30af23653b7046fb921b5862c26cdcde9fe909dd4209d589e633e8853c"
+          }
+        ]
+      },
+      "gnupg": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/d71dde667049817d90cb84fe7b1e21630784b52f/main/gnupg/APKBUILD",
+        "aports_commit": "d71dde667049817d90cb84fe7b1e21630784b52f",
+        "runtime_packages": {
+          "gnupg-dirmngr": "GPL-3.0-or-later",
+          "gnupg-gpgconf": "GPL-3.0-or-later",
+          "gnupg-keyboxd": "GPL-3.0-or-later",
+          "gpg": "GPL-3.0-or-later",
+          "gpg-agent": "GPL-3.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 8086407,
+            "file": "gnupg-2.4.9.tar.bz2",
+            "origin": "https://gnupg.org/ftp/gcrypt/gnupg/gnupg-2.4.9.tar.bz2",
+            "sha512": "4638016b390a0024fa0cbe14181c43a81991e4275043855397ef099b927985d175d32452fc15b06485623b9292662dd6da464b2e5def8b77b2e4e48a072ab521"
+          },
+          {
+            "bytes": 295,
+            "file": "0001-include-unistd.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "d932e688ec81c1d98ba4a23bfbaea41cc91a49b43a6d31845af0a26c5170400f9f24599d4fa746d4e88673d940d52702947986c56c4458ae5b30173cafa40602"
+          },
+          {
+            "bytes": 1420,
+            "file": "0010-avoid-beta-warning.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "0e2aef4ae5c43c43efe2c914534d73f8f7068b49b5826b1f999296c30395497c4af121e4e99152ff7b43dcf56d1792cd46aea5158ca48597d6e0fca6d7358711"
+          },
+          {
+            "bytes": 1693,
+            "file": "0020-avoid-regenerating-defsincdate-use-shipped-file.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "18004e52925b1f03e67a29a3d43b39e8119cf3426cdad4136824b932ad906ac499b4ceb3d7573177a9f16410d3b80c8f0e4bcdc54dd284f3f803a2cef609ad01"
+          },
+          {
+            "bytes": 3226,
+            "file": "0110-avoid-simple-memory-dumps-via-ptrace.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "d77a230e099ac26cf70acf4bf5c4a8446460f677857818027c16fd029292c249a24f31f7073e0388757cf567656e416b7f91af3bba62a85a2ffbdcf985c5050c"
+          },
+          {
+            "bytes": 9402,
+            "file": "0210-dirmngr-hkp-avoid-potential-race-condition-when-some-host-die.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "54d6b805ad89b384df140e1dc7c4ecd6703bf317fb97834026458fab92f3f0f4f426f0da86c0fbfe102bb1304a489d15ea2e728d5f97d4f0c9bf14cc30cb8c23"
+          },
+          {
+            "bytes": 2120,
+            "file": "0230-dirmngr-avoid-automatically-checking-upstream-swdb.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "1c38b039950fa9733e9584ac61d52e12aad56489d7f3aec396b2528d0bf41729971d3fe9b4d04d50595a2a954181892ed1ec93f1b7ade24e4da26744d78598fc"
+          },
+          {
+            "bytes": 2161,
+            "file": "0330-gpg-default-to-sha512-for-all-signature-types-on-rsa-keys.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "1afea38e6fe3206be1cc2b2bc1410753aba9bc1e1370da76e711f7107924fc169008e1fba15117e0c5b244d71146e86c49ce0d816ce49a50b2452159144e1893"
+          },
+          {
+            "bytes": 1922,
+            "file": "0340-gpg-prefer-sha512-and-sha384-in-personal-digest.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "462af7b1e530e00d3870062666ef427d6df57ee8358b043c06fb8b7b54e50891fc8a49beeaabe45d1822d222ffc47da624798ceb8889a02e38ce85612453bb8b"
+          },
+          {
+            "bytes": 2203,
+            "file": "0420-gpg-drop-import-clean-from-default-keyserver-import-options.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "0c1c44932e47ded65d412c48f859f1615a896ae1dd0a9e0e46fd491f3a25adc80e29fe12e329c3f541a60729cdf82330e81ab7bb7cacf1ddc6a9701a38bbbfaf"
+          },
+          {
+            "bytes": 399,
+            "file": "fix-i18n.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "28cba87121c66b1bbc90bb0f3ca8c69ff19376243854577a4d24afa4a3d4a4b8a952a3a7bbecc200058b6f722cfcd4fc72d5630c822f78ef3fc819f972798e34"
+          },
+          {
+            "bytes": 7037,
+            "file": "HACK-revert-rfc4880bis-default.patch",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "eeeab08c22844ee364a64d7b772f0e42e5404428aaf37ef2504f043d7a69d1d3b32a34c680c413756ffb419733f23cea16172a6a611986c70bbffc801d071de8"
+          },
+          {
+            "bytes": 5323,
+            "file": "60-scdaemon.rules",
+            "origin": "aports@d71dde667049817d90cb84fe7b1e21630784b52f",
+            "sha512": "4bfb9742279c2d1c872d63cd4bcb01f6a2a13d94618eff954d3a37451fa870a9bb29687330854ee47e8876d6e60dc81cb2569c3931beaefacda33db23c464402"
+          }
+        ]
+      },
+      "gnutls": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/2ddf7f7a12d7c11b6ced9c174508b9cce9879e32/main/gnutls/APKBUILD",
+        "aports_commit": "2ddf7f7a12d7c11b6ced9c174508b9cce9879e32",
+        "runtime_packages": {
+          "gnutls": "LGPL-2.1-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 7375044,
+            "file": "gnutls-3.8.14.tar.xz",
+            "origin": "https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz",
+            "sha512": "d28911cb6176ada9d90e5611f065d8a56744cc63771ca73a0544f4cf07eb4e33c6c07debd3ef471ffe8fa0fbf327ff8393a998c95c64ddae788514adc5d8f266"
+          },
+          {
+            "bytes": 1049,
+            "file": "tests-certtool.patch",
+            "origin": "aports@2ddf7f7a12d7c11b6ced9c174508b9cce9879e32",
+            "sha512": "fadfe4f451d6ae2f657117c9b647d2343db5cdab51dcf602c92428edbc178138e47b5b72d008eda93674ca476563d678a602eb9351f484504998f14105a67242"
+          },
+          {
+            "bytes": 953,
+            "file": "gnutls-3.8.8-tests-ktls-skip-tls12-chachapoly.patch",
+            "origin": "aports@2ddf7f7a12d7c11b6ced9c174508b9cce9879e32",
+            "sha512": "773e2c3f0b351c10e46e88d113b4a1719a3d554749a57c1f521f5160df6ebe52318e834c420c30b89a8a934e5e6502f2ada52450f64ffa3ef3d338cc52a892c3"
+          },
+          {
+            "bytes": 489,
+            "file": "skip-meaningless-pthread-rwlock-test.patch",
+            "origin": "aports@2ddf7f7a12d7c11b6ced9c174508b9cce9879e32",
+            "sha512": "566c32bf90a6a58062d003edd419051024a2e48c8c8c4b4baf8517bb504c45142d304d2476f187ae6c8039bd50e6173c1af9c8f3160553c911e3998e910231d1"
+          },
+          {
+            "bytes": 350,
+            "file": "skip-test-thread-optim2_patch",
+            "origin": "aports@2ddf7f7a12d7c11b6ced9c174508b9cce9879e32",
+            "sha512": "7bdb8443666ab0b3efdbba34f5a230d0d58988f744e1497bd86d4916e6a1d6bbf9ab43e86c891d892cbe73de32b6e2051714be5a3eb8f872043fe4b878aab58f"
+          }
+        ]
+      },
+      "libassuan": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/dc3fc2d94931a406ff0810e5fb276e289d771d99/main/libassuan/APKBUILD",
+        "aports_commit": "dc3fc2d94931a406ff0810e5fb276e289d771d99",
+        "runtime_packages": {
+          "libassuan": "LGPL-2.1-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 593917,
+            "file": "libassuan-3.0.2.tar.bz2",
+            "origin": "https://www.gnupg.org/ftp/gcrypt/libassuan/libassuan-3.0.2.tar.bz2",
+            "sha512": "a591eda350ecbf4fe8568b5087f69830df31f36ec67e2a50672aacea9bee16020f374a0bface459aeac1897c048072415ab5962a97034ce6fa413100b2a427fb"
+          }
+        ]
+      },
+      "libedit": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/7c805161e588c028cdee3f19f500849fb2c75d42/main/libedit/APKBUILD",
+        "aports_commit": "7c805161e588c028cdee3f19f500849fb2c75d42",
+        "runtime_packages": {
+          "libedit": "BSD-3-Clause"
+        },
+        "source_payloads": []
+      },
+      "libffi": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/4dd2037b983ed2fd1ae54bd491b165ae0b2f300a/main/libffi/APKBUILD",
+        "aports_commit": "4dd2037b983ed2fd1ae54bd491b165ae0b2f300a",
+        "runtime_packages": {
+          "libffi": "MIT"
+        },
+        "source_payloads": []
+      },
+      "libgcrypt": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/0ae860b01c54e362509a5b1354f3dd2369b9dffc/main/libgcrypt/APKBUILD",
+        "aports_commit": "0ae860b01c54e362509a5b1354f3dd2369b9dffc",
+        "runtime_packages": {
+          "libgcrypt": "LGPL-2.1-or-later AND GPL-2.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 4441855,
+            "file": "libgcrypt-1.12.2.tar.bz2",
+            "origin": "https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.12.2.tar.bz2",
+            "sha512": "dc1a4a6c00a0d84d90c8d71f4bd121b968c80df74137d6e8867f1f4cc014a539efb5238c1a1429d7cb95e493a40718fc19252edc592ffe0f43057b372896591c"
+          }
+        ]
+      },
+      "libgpg-error": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/8caf2102b9e8f0d9189cc11ad1069060d8a10f53/main/libgpg-error/APKBUILD",
+        "aports_commit": "8caf2102b9e8f0d9189cc11ad1069060d8a10f53",
+        "runtime_packages": {
+          "libgpg-error": "GPL-2.0-or-later AND LGPL-2.1-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 1124751,
+            "file": "libgpg-error-1.61.tar.bz2",
+            "origin": "https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.61.tar.bz2",
+            "sha512": "3e59eb52d061709fd8dfe56a4b36d2d5b49dd5e0c90c283899669d6a355286cb3a3f851631f8456c78c48b652bb31a4c1f8b081ccdf87e5db64b313d141a7670"
+          }
+        ]
+      },
+      "libidn2": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/8240e09aa2fdd8f9979b2016be082273965aff0c/main/libidn2/APKBUILD",
+        "aports_commit": "8240e09aa2fdd8f9979b2016be082273965aff0c",
+        "runtime_packages": {
+          "libidn2": "GPL-2.0-or-later OR LGPL-3.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 2234804,
+            "file": "libidn2-2.3.8.tar.gz",
+            "origin": "https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz",
+            "sha512": "4d8427c0f115268132f7544e80a808c883ab1406338f6c529b1a586b016d57aedb0857f66166eb8d9f37d70efc9dccf907b673b43b17bcf258c8797db1e829ce"
+          }
+        ]
+      },
+      "libksba": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/a753c0e07020a12107aaf290e8e9b02e149f6666/main/libksba/APKBUILD",
+        "aports_commit": "a753c0e07020a12107aaf290e8e9b02e149f6666",
+        "runtime_packages": {
+          "libksba": "LGPL-3.0-only AND GPL-2.0-only AND GPL-3.0-only"
+        },
+        "source_payloads": [
+          {
+            "bytes": 719675,
+            "file": "libksba-1.7.0.tar.bz2",
+            "origin": "https://www.gnupg.org/ftp/gcrypt/libksba/libksba-1.7.0.tar.bz2",
+            "sha512": "a2f346d7f833d09e6ed8c15ab1baba43f24d1b5a6d6bdd0b143283cfc35faf1a23d0f20cae7d02fb56b8edc0363a404180412649c55c82c7eddb6bf474755cc5"
+          }
+        ]
+      },
+      "libpsl": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/6bd45b53fb316dc01bda59f5feaf1e127eb64f22/main/libpsl/APKBUILD",
+        "aports_commit": "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+        "runtime_packages": {
+          "libpsl": "MIT"
+        },
+        "source_payloads": []
+      },
+      "libtasn1": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/771f180774aa0d9d3783d7f4eb9e3788c615658b/main/libtasn1/APKBUILD",
+        "aports_commit": "771f180774aa0d9d3783d7f4eb9e3788c615658b",
+        "runtime_packages": {
+          "libtasn1": "LGPL-2.1-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 1816537,
+            "file": "libtasn1-4.21.0.tar.gz",
+            "origin": "https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz",
+            "sha512": "6a581c4c072b168bf29a0dec7e59a9329a798e392b7d1033791d0e3166a5d1164e2a7065373a84018d500a01563657900c318b1fd437c227c3174b754f9998d3"
+          }
+        ]
+      },
+      "libunistring": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c/main/libunistring/APKBUILD",
+        "aports_commit": "30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c",
+        "runtime_packages": {
+          "libunistring": "GPL-2.0-or-later OR LGPL-3.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 2786084,
+            "file": "libunistring-1.4.2.tar.xz",
+            "origin": "https://ftp.gnu.org/gnu/libunistring/libunistring-1.4.2.tar.xz",
+            "sha512": "0215f7f40f426227eca5174140654a3fa43ac1520eeb212c2ba08043470f905687b2703afdda12e9635359a6187643900136b6bb11b422bd7567d17ca71b555f"
+          }
+        ]
+      },
+      "ncurses": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/2cee8a7328d061418336ad327b512d96bcd7bc5e/main/ncurses/APKBUILD",
+        "aports_commit": "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+        "runtime_packages": {
+          "libncursesw": "X11",
+          "ncurses-terminfo-base": "X11"
+        },
+        "source_payloads": []
+      },
+      "nettle": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/bf898e6d067c1c0ecc0f5ff39c79fc893399acd8/main/nettle/APKBUILD",
+        "aports_commit": "bf898e6d067c1c0ecc0f5ff39c79fc893399acd8",
+        "runtime_packages": {
+          "nettle": "GPL-2.0-or-later OR LGPL-3.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 2644644,
+            "file": "nettle-3.10.2.tar.gz",
+            "origin": "https://ftp.gnu.org/gnu/nettle/nettle-3.10.2.tar.gz",
+            "sha512": "bf37ddd7dca8e78488da2a5286dcf16761d527d620572b42f2ad27bb8ee8c12999d92b0272e06f53766e7155a3f4a1ab7ad9c4b1c3caec47c031878b6b1772fb"
+          }
+        ]
+      },
+      "nghttp2": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/d5a34efc88bbe8d18737fda28125071c4aef8517/main/nghttp2/APKBUILD",
+        "aports_commit": "d5a34efc88bbe8d18737fda28125071c4aef8517",
+        "runtime_packages": {
+          "nghttp2-libs": "MIT"
+        },
+        "source_payloads": []
+      },
+      "npth": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/bf86ff2a6bc3bc18850fada852dc3653434f2d41/main/npth/APKBUILD",
+        "aports_commit": "bf86ff2a6bc3bc18850fada852dc3653434f2d41",
+        "runtime_packages": {
+          "npth": "LGPL-2.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 317739,
+            "file": "npth-1.8.tar.bz2",
+            "origin": "https://gnupg.org/ftp/gcrypt/npth/npth-1.8.tar.bz2",
+            "sha512": "34fdeea3d8a7a594d8fdbcc6d5d389b5c8e282e8e84c1491b1e51960c0fa007df6a1d62543f0107f0772f3215557d4b25c2a9c7067cb0ae2f8de7b4d63d09fb4"
+          }
+        ]
+      },
+      "openldap": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/dff61c85c6c68e2c5fb8abac65f0dd97d4ad8763/main/openldap/APKBUILD",
+        "aports_commit": "dff61c85c6c68e2c5fb8abac65f0dd97d4ad8763",
+        "runtime_packages": {
+          "libldap": "OLDAP-2.8"
+        },
+        "source_payloads": []
+      },
+      "openssh": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/384e25e6bd1f2e7b30095900e48b570d46953510/main/openssh/APKBUILD",
+        "aports_commit": "384e25e6bd1f2e7b30095900e48b570d46953510",
+        "runtime_packages": {
+          "openssh-client-common": "SSH-OpenSSH",
+          "openssh-client-default": "SSH-OpenSSH",
+          "openssh-keygen": "SSH-OpenSSH"
+        },
+        "source_payloads": []
+      },
+      "openssl": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/cfb6d6707229d0229667025f983ba271d3c02bec/main/openssl/APKBUILD",
+        "aports_commit": "cfb6d6707229d0229667025f983ba271d3c02bec",
+        "runtime_packages": {
+          "libcrypto3": "Apache-2.0",
+          "libssl3": "Apache-2.0"
+        },
+        "source_payloads": []
+      },
+      "p11-kit": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/922ca1ffc9cc326f7d95b093b365e31da5cba1a9/main/p11-kit/APKBUILD",
+        "aports_commit": "922ca1ffc9cc326f7d95b093b365e31da5cba1a9",
+        "runtime_packages": {
+          "p11-kit": "BSD-3-Clause"
+        },
+        "source_payloads": []
+      },
+      "pcre2": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/3d497cbb3217749c4fb85f90f3b6f7908b0c1f95/main/pcre2/APKBUILD",
+        "aports_commit": "3d497cbb3217749c4fb85f90f3b6f7908b0c1f95",
+        "runtime_packages": {
+          "pcre2": "BSD-3-Clause"
+        },
+        "source_payloads": []
+      },
+      "pinentry": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/0c05b7bd82c7560340de5c02bf96db417366b697/main/pinentry/APKBUILD",
+        "aports_commit": "0c05b7bd82c7560340de5c02bf96db417366b697",
+        "runtime_packages": {
+          "pinentry": "GPL-2.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 612858,
+            "file": "pinentry-1.3.2.tar.bz2",
+            "origin": "https://gnupg.org/ftp/gcrypt/pinentry/pinentry-1.3.2.tar.bz2",
+            "sha512": "3b4d50a42d412d649a7830f7378aa966342c2bc0157d03b0ad79cf0aed29d6698d48c734e23b1dccada5f6ef81d0c09d3ead6cd703eadfc8082987e6bea0aafc"
+          }
+        ]
+      },
+      "readline": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/a854c03acdac188901fb012f7acbee70a36e8041/main/readline/APKBUILD",
+        "aports_commit": "a854c03acdac188901fb012f7acbee70a36e8041",
+        "runtime_packages": {
+          "readline": "GPL-3.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 3419642,
+            "file": "readline-8.3.tar.gz",
+            "origin": "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz",
+            "sha512": "513002753dcf5db9213dbbb61d51217245f6a40d33b1dd45238e8062dfa8eef0c890b87a5548e11db959e842724fb572c4d3d7fb433773762a63c30efe808344"
+          },
+          {
+            "bytes": 300,
+            "file": "fix-ncurses-underlinking.patch",
+            "origin": "aports@a854c03acdac188901fb012f7acbee70a36e8041",
+            "sha512": "3fa096385feee5f6c01866ef220a92ba646dcebf59c6bba701bc5a3d234df899c37c8f7954b900aa2738c70697b7444da2c9b76dc64ba33c68dec02ac2244371"
+          },
+          {
+            "bytes": 1748,
+            "file": "inputrc",
+            "origin": "aports@a854c03acdac188901fb012f7acbee70a36e8041",
+            "sha512": "5dbe872e94166aaed7ca2edec5a34ef9b13b254381e252cc6d851877b461579903cbb5b5dc588eabececcf1ebe636f6cb4da406cd01b64757f8c7e7f62e9a276"
+          }
+        ]
+      },
+      "sqlite": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016/main/sqlite/APKBUILD",
+        "aports_commit": "a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016",
+        "runtime_packages": {
+          "sqlite-libs": "blessing"
+        },
+        "source_payloads": []
+      },
+      "tini": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/494a61016db8d643534788c47f074935ef2e6035/community/tini/APKBUILD",
+        "aports_commit": "494a61016db8d643534788c47f074935ef2e6035",
+        "runtime_packages": {
+          "tini": "MIT"
+        },
+        "source_payloads": []
+      },
+      "tzdata": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/63faba7f731ad47f4cd60d3ff34ff1aadd49c091/main/tzdata/APKBUILD",
+        "aports_commit": "63faba7f731ad47f4cd60d3ff34ff1aadd49c091",
+        "runtime_packages": {
+          "tzdata": "Public-Domain"
+        },
+        "source_payloads": []
+      },
+      "zlib": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/bdf501c870a92a05c097857401f69c48c4810384/main/zlib/APKBUILD",
+        "aports_commit": "bdf501c870a92a05c097857401f69c48c4810384",
+        "runtime_packages": {
+          "zlib": "Zlib"
+        },
+        "source_payloads": []
+      },
+      "zstd": {
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/8875de0237da8c118a74218f07ab60adf722e419/main/zstd/APKBUILD",
+        "aports_commit": "8875de0237da8c118a74218f07ab60adf722e419",
+        "runtime_packages": {
+          "zstd-libs": "BSD-3-Clause OR GPL-2.0-or-later"
+        },
+        "source_payloads": [
+          {
+            "bytes": 2583537,
+            "file": "zstd-1.6.0.tar.gz",
+            "origin": "https://github.com/facebook/zstd/archive/v1.6.0.tar.gz",
+            "sha512": "da2c039eae103c6c4d1be89601af5a097b46d1598d4b749fe10903b78c5eb797c820869eaa2ef4f4694e70d5f01a44621cd2a0a12050ef69b3e0e4b7e3fcc309"
+          },
+          {
+            "bytes": 658,
+            "file": "fix-32bit-multithread-tests_patch",
+            "origin": "aports@8875de0237da8c118a74218f07ab60adf722e419",
+            "sha512": "0dd23197fb6a4b4b64473e5a550e99dd4524117816cb084576c0e799d3dc947697e1966064c49c37e570c74b04691ac8c425610f087370ec0fca4db997dea97b"
+          }
+        ]
+      }
+    },
+    "verified_apk_and_signed_index_selection": "deploy/release/argocd/cached-inputs.lock.json"
+  },
+  "argo_and_cli_sources": {
+    "argocd": {
+      "commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
+      "git_url": "https://github.com/argoproj/argo-cd.git",
+      "publisher_metadata": {
+        "cosign_index": "sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
+        "gpg_key_sha256": "6e8af687f60cf3f403151c8fb1b26e95e6f9e424ca60cc8f3787bd4466a3ef84",
+        "key_id": "968479A1AFF927E37D1A566BB5690EEEBB952194",
+        "method": "cosign-keyless-and-gpg-commit"
+      },
+      "release_metadata_url": "https://github.com/argoproj/argo-cd/releases/tag/v3.6.3",
+      "required_normalized_packet_member": "argocd.tar",
+      "source_archive_bytes": 486113280,
+      "source_archive_sha256": "9fedb988537f5a271c3f9bf55f93a139cb0e603e1764fac667d02f35858ce49b",
+      "source_archive_url": "https://codeload.github.com/argoproj/argo-cd/tar.gz/b4accc482028fd529b3e4508ef9f28977b552b50",
+      "tag": "v3.6.3"
+    },
+    "connect-proxy": {
+      "objects": [
+        {
+          "bytes": 1960,
+          "sha256": "09378849652f84085aefc96eda677c56251d86d792f6c22e81c312f4db7445e4",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/c/connect-proxy/connect-proxy_1.105-2build1.dsc"
+        },
+        {
+          "bytes": 24809,
+          "sha256": "235a2099df7a8569852d59cbc00e968d458c4e5a603f948b75e2f407a7603698",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/c/connect-proxy/connect-proxy_1.105.orig.tar.gz"
+        },
+        {
+          "bytes": 5420,
+          "sha256": "2b53cd7d09f3f3e3919ccaaf64314bbbf3759931d2e83c6798392a5de5d05bcb",
+          "url": "https://archive.ubuntu.com/ubuntu/pool/universe/c/connect-proxy/connect-proxy_1.105-2build1.debian.tar.xz"
+        }
+      ],
+      "publisher_metadata_url": "https://packages.ubuntu.com/resolute/connect-proxy",
+      "publisher_verification_required": "GPG-verified connect-proxy_1.105-2build1.dsc against key 25E3FF2D7F469DBE7D0D4E50AFCFEC8E669CE1C2 and exact SHA-256 + byte match on .orig.tar.gz and .debian.tar.xz."
+    },
+    "git-lfs": {
+      "commit": "a662a6dbfedf706cfa9fc7a5b7bcc7ba2e2c8a65",
+      "git_url": "https://github.com/git-lfs/git-lfs.git",
+      "publisher_metadata": {
+        "gpg_key_sha256": "9dc7561bd58ee227248f10d12f4114ce51e909f64f245d76f6927c207b74b129",
+        "key_id": "86CD3297749375BCF8206715F54FE648088335A9",
+        "method": "gpg-verified-commit-and-tag"
+      },
+      "release_metadata_url": "https://github.com/git-lfs/git-lfs/releases/tag/v3.8.1",
+      "required_normalized_packet_member": "git-lfs.tar",
+      "source_archive_bytes": 20060160,
+      "source_archive_sha256": "87209fa8e7a56524760999dcec95c110416ad237274844d2a185130d7e126fd2",
+      "source_archive_url": "https://codeload.github.com/git-lfs/git-lfs/tar.gz/a662a6dbfedf706cfa9fc7a5b7bcc7ba2e2c8a65",
+      "tag": "v3.8.1"
+    },
+    "helm": {
+      "commit": "8346aaa55e7161f7c547212d0a87f01367976727",
+      "git_url": "https://github.com/helm/helm.git",
+      "publisher_metadata": {
+        "gpg_key_sha256": "e171593ac06a3d2114d1dd5fbf97baa084054a70218be52951ae31ea6706e163",
+        "key_id": "208DD36ED5BB3745A16743A4C7C6FBB5B91C1155",
+        "method": "gpg-verified-commit-and-tag"
+      },
+      "release_metadata_url": "https://github.com/helm/helm/releases/tag/v4.3.2",
+      "required_normalized_packet_member": "helm.tar",
+      "source_archive_bytes": 93849600,
+      "source_archive_sha256": "804a77e2e7e2955f39452901d13ffd6a6048a5c6573d1c7069b3176f4edb0fed",
+      "source_archive_url": "https://codeload.github.com/helm/helm/tar.gz/8346aaa55e7161f7c547212d0a87f01367976727",
+      "tag": "v4.3.2"
+    },
+    "kustomize": {
+      "commit": "6e4452f7b136fb9a261afe60830867a875183a71",
+      "git_url": "https://github.com/kubernetes-sigs/kustomize.git",
+      "publisher_metadata": {
+        "gpg_key_sha256": "6e8af687f60cf3f403151c8fb1b26e95e6f9e424ca60cc8f3787bd4466a3ef84",
+        "key_id": "968479A1AFF927E37D1A566BB5690EEEBB952194",
+        "method": "gpg-verified-commit"
+      },
+      "release_metadata_url": "https://github.com/kubernetes-sigs/kustomize/releases/tag/kustomize/v5.8.3",
+      "required_normalized_packet_member": "kustomize.tar",
+      "source_archive_bytes": 24719360,
+      "source_archive_sha256": "aa613d00c0ae1a4a61379c973fd3dbeb189c8de90b636ced1f2064b9f61ee000",
+      "source_archive_url": "https://codeload.github.com/kubernetes-sigs/kustomize/tar.gz/6e4452f7b136fb9a261afe60830867a875183a71",
+      "tag": "kustomize/v5.8.3"
+    }
+  },
+  "exact_total_requests": null,
+  "exact_total_transfer_bytes": null,
+  "go_corresponding_source_option": {
+    "bytes": 35153471,
+    "included_in_transfer_floor": false,
+    "publisher_metadata": "https://go.dev/dl/?mode=json",
+    "sha256": "73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099",
+    "url": "https://go.dev/dl/go1.27.4.src.tar.gz"
+  },
+  "go_graph": {
+    "known_patch_pins": [
+      {
+        "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/crypto@v0.59.0",
+        "module": "golang.org/x/crypto",
+        "module_archive_bytes": 2166031,
+        "module_archive_sha256": "b5cff645013a39d6b3348dce3c53eb452de71309f9a6831c5b12b3f8d6caf1d2",
+        "urls": [
+          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.info",
+          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.mod",
+          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip"
+        ],
+        "verified_h1": "h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+        "version": "v0.59.0"
+      },
+      {
+        "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0",
+        "module": "golang.org/x/net",
+        "module_archive_bytes": 1876204,
+        "module_archive_sha256": "50e869800f4921e910eb6550369f937c7187d130a7f7f78a26ef9b589a7071a6",
+        "urls": [
+          "https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.info",
+          "https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.mod",
+          "https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.zip"
+        ],
+        "verified_h1": "h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+        "version": "v0.62.0"
+      },
+      {
+        "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/text@v0.44.0",
+        "module": "golang.org/x/text",
+        "module_archive_bytes": 7338565,
+        "module_archive_sha256": "e51c60a7d121a493048b1638023983ce183bd5d70df1db495423ce1415663202",
+        "urls": [
+          "https://proxy.golang.org/golang.org/x/text/@v/v0.44.0.info",
+          "https://proxy.golang.org/golang.org/x/text/@v/v0.44.0.mod",
+          "https://proxy.golang.org/golang.org/x/text/@v/v0.44.0.zip"
+        ],
+        "verified_h1": "h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=",
+        "version": "v0.44.0"
+      },
+      {
+        "checksum_database_url": "https://sum.golang.org/lookup/go.opentelemetry.io/otel/sdk@v1.47.0",
+        "module": "go.opentelemetry.io/otel/sdk",
+        "module_archive_bytes": 185089,
+        "module_archive_sha256": "c01b323e4173c1700ee0352533bdc26816d1e4fa33fb15a0c24b35f9978c4918",
+        "urls": [
+          "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/@v/v1.47.0.info",
+          "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/@v/v1.47.0.mod",
+          "https://proxy.golang.org/go.opentelemetry.io/otel/sdk/@v/v1.47.0.zip"
+        ],
+        "verified_h1": "h1:zWXEr4j2lFefG87TU6Yg8a7ngfohIKFZHKp0Hf5hC6I=",
+        "version": "v1.47.0"
+      },
+      {
+        "checksum_database_url": "https://sum.golang.org/lookup/go.opentelemetry.io/otel/trace@v1.47.0",
+        "module": "go.opentelemetry.io/otel/trace",
+        "module_archive_bytes": 77902,
+        "module_archive_sha256": "dfffa6cb848954b5d3413007b6553ad3e508a9fc992a81ab4bd9026c236229be",
+        "urls": [
+          "https://proxy.golang.org/go.opentelemetry.io/otel/trace/@v/v1.47.0.info",
+          "https://proxy.golang.org/go.opentelemetry.io/otel/trace/@v/v1.47.0.mod",
+          "https://proxy.golang.org/go.opentelemetry.io/otel/trace/@v/v1.47.0.zip"
+        ],
+        "verified_h1": "h1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrFNWSrM=",
+        "version": "v1.47.0"
+      }
+    ],
+    "requires": "Complete per-binary vendoring snapshot, exact bytes and SHA-256, trusted sumdb signed records and go.mod/go.sum bindings, including replacement modules and each transitive module.",
+    "vendored_closure": {
+      "cached_zip_bytes": 434827362,
+      "cached_zip_objects": 455,
+      "per_binary_module_counts": {
+        "argocd": 694,
+        "git-lfs": 54,
+        "helm": 329,
+        "kustomize": 60
+      },
+      "status": "VERIFIED_AGAINST_SUMDB_AND_ZERO_OPENPGP"
+    }
+  },
+  "go_linux_amd64": {
+    "bytes": 70680823,
+    "cache_bytes_verified": true,
+    "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+    "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+    "version": "1.27.4"
+  },
+  "known_transfer_floor": {
+    "apk_bytes": 4194899,
+    "apk_objects": 20,
+    "approved_hosted_compute_minutes": null,
+    "authorized_additional_bytes": null,
+    "go_bytes": 70680823,
+    "go_objects": 1,
+    "kind_and_kubernetes_pinned_bytes": 381207729,
+    "kind_and_kubernetes_pinned_objects": 7,
+    "known_payload_bytes": 456083451,
+    "known_payload_objects": 28,
+    "strategy": "Use individually pinned Kubernetes amd64 binaries. Excludes kubeadm, node runtime closure, source and vendor inputs, scanner DBs and retransfers."
+  },
+  "kubernetes_kind": {
+    "kind_version": "0.33.0",
+    "known_objects": [
+      {
+        "bytes": 10530942,
+        "id": "kind-binary-proposed",
+        "license": "Apache-2.0",
+        "publisher_verification": {
+          "identity": "kubernetes-sigs/kind release v0.33.0",
+          "materials": {
+            "release_metadata": "9f750cb6b25e08775d5b3a94df65bfe4df0451c23116b8a71817df2073790b5c"
+          },
+          "method": "official-release-digest"
+        },
+        "sha256": "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d",
+        "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
+        "version": "v0.33.0"
+      },
+      {
+        "bytes": 59130018,
+        "id": "tool-kubectl",
+        "license": "Apache-2.0",
+        "publisher_verification": {
+          "identity": "Existing approved acquisition lock; no automatic reapproval",
+          "materials": {
+            "official_checksum_response": "fb4e08ae415fc8a17d7f25ea26881288a62836426156a8990ec4937b28e2b007",
+            "publisher_verification_inputs_approved": null,
+            "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
+          },
+          "method": "official-release-digest"
+        },
+        "sha256": "eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6",
+        "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubectl",
+        "version": "1.35.11"
+      },
+      {
+        "bytes": 87122082,
+        "id": "harness-kube-apiserver",
+        "license": "Apache-2.0",
+        "publisher_verification": {
+          "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+          "materials": {
+            "checksum_response": "088f6566f0887b06ca2769af03322710cf28762b056d9ef17ea8505d1ea7c75b",
+            "publisher_verification_inputs_approved": null,
+            "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
+          },
+          "method": "official-release-digest"
+        },
+        "sha256": "3998b421beaab9cba4ab8146f9e761ac371a76d974a0aa6334aaac1fe0b9957e",
+        "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-apiserver",
+        "version": "1.35.11"
+      },
+      {
+        "bytes": 73056418,
+        "id": "harness-kube-controller-manager",
+        "license": "Apache-2.0",
+        "publisher_verification": {
+          "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+          "materials": {
+            "checksum_response": "a386e657848e5835e7f74096626530148e08f77a53768c26dbb3f22cb9dda448",
+            "publisher_verification_inputs_approved": null,
+            "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
+          },
+          "method": "official-release-digest"
+        },
+        "sha256": "0874e38ed7d21d1fc4fabf9d8cad02f34ebf0481dc58e189a0f7b201efe9e7b8",
+        "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-controller-manager",
+        "version": "1.35.11"
+      },
+      {
+        "bytes": 48418978,
+        "id": "harness-kube-scheduler",
+        "license": "Apache-2.0",
+        "publisher_verification": {
+          "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+          "materials": {
+            "checksum_response": "1a1cba190853a9b64ded8e3b8089a09969ea2a7c59371986249fa8d854fedea8",
+            "publisher_verification_inputs_approved": null,
+            "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
+          },
+          "method": "official-release-digest"
+        },
+        "sha256": "93415ee8def0f0f82d4afa34f1429b143fe4e7429c5f14ffe9bd9e845ca6e2fd",
+        "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-scheduler",
+        "version": "1.35.11"
+      },
+      {
+        "bytes": 43954338,
+        "id": "harness-kube-proxy",
+        "license": "Apache-2.0",
+        "publisher_verification": {
+          "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+          "materials": {
+            "checksum_response": "955fc722af44f8177b5a09607b5f73bd2c3319d78f0fa0fbf7c3964e1bd4f936",
+            "publisher_verification_inputs_approved": null,
+            "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
+          },
+          "method": "official-release-digest"
+        },
+        "sha256": "4304c6665a19b2c40ef3187e8f6627511ed2f4ef4e2d2d57bf0860566070c1f5",
+        "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-proxy",
+        "version": "1.35.11"
+      },
+      {
+        "bytes": 58994953,
+        "id": "harness-kubelet",
+        "license": "Apache-2.0",
+        "publisher_verification": {
+          "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+          "materials": {
+            "checksum_response": "ed8285ddc0095cfa8482b5a42b2231c2246a3caed6c02c53cf87f8e03eb0c04f",
+            "publisher_verification_inputs_approved": null,
+            "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
+          },
+          "method": "official-release-digest"
+        },
+        "sha256": "17f0007724a6c3b1866a66483dd4e8f7e60199601ff346c7b0ce3923d1aaf4a2",
+        "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubelet",
+        "version": "1.35.11"
+      }
+    ],
+    "remaining": [
+      {
+        "bytes": 34566765,
+        "git_url": "https://github.com/containerd/containerd.git",
+        "id": "containerd",
+        "publisher_verification": "Verified upstream containerd-2.3.4-linux-amd64.tar.gz against official .sha256sum",
+        "release_metadata_url": "https://github.com/containerd/containerd/releases/tag/v2.3.4",
+        "sha256": "9d68969855fbf676cdb8ed758e420fb048d61f984f61de3e53eddfebe484d168",
+        "version": "v2.3.4"
+      },
+      {
+        "bytes": 12245392,
+        "git_url": "https://github.com/opencontainers/runc.git",
+        "id": "runc",
+        "publisher_verification": "Verified upstream runc.amd64 v1.4.3 against official runc.sha256sum",
+        "release_metadata_url": "https://github.com/opencontainers/runc/releases/tag/v1.4.3",
+        "sha256": "f6ae8efc0fa40079e1475e97cbe9d1bd3f106a28d6af78a11d9f1bd565515e60",
+        "version": "v1.4.3"
+      },
+      {
+        "bytes": 19263420,
+        "git_url": "https://github.com/kubernetes-sigs/cri-tools.git",
+        "id": "crictl",
+        "publisher_verification": "Verified upstream crictl-v1.36.0-linux-amd64.tar.gz against official .sha256",
+        "release_metadata_url": "https://github.com/kubernetes-sigs/cri-tools/releases/tag/v1.36.0",
+        "sha256": "83855e114566a8a8c44c548d515670f51de3a5e1da8b2effb59870e2f10c25a3",
+        "version": "v1.36.0"
+      },
+      {
+        "bytes": 55418181,
+        "git_url": "https://github.com/containernetworking/plugins.git",
+        "id": "cni_plugins",
+        "publisher_verification": "Verified upstream cni-plugins-linux-amd64-v1.9.1.tgz against official .sha256",
+        "release_metadata_url": "https://github.com/containernetworking/plugins/releases/tag/v1.9.1",
+        "sha256": "b98f74a0f8522f0a83867178729c1aa70f2158f90c45a2ca8fa791db1c76b303",
+        "version": "v1.9.1"
+      },
+      {
+        "bytes": 72560802,
+        "checksum_url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubeadm.sha256",
+        "id": "kubeadm",
+        "publisher_verification": "Verified Kubernetes v1.35.11 kubeadm against official kubeadm.sha256",
+        "sha256": "7071b814f9badee75b99482fbd75e6c79aa06a9a3013339660337a490eb4b98e",
+        "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubeadm"
+      },
+      {
+        "bytes": null,
+        "id": "node-base",
+        "publisher_verification": "Verified amd64 manifest digest from Docker Hub",
+        "registry": "docker.io/library/debian:trixie-slim",
+        "sha256": "docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
+      },
+      {
+        "bytes": null,
+        "id": "etcd",
+        "publisher_verification": "Verified amd64 manifest digest from registry.k8s.io",
+        "registry": "registry.k8s.io/etcd:3.6.6-0",
+        "sha256": "registry.k8s.io/etcd@sha256:60a30b5d81b2217555e2cfb9537f655b7ba97220b99c39ee2e162a7127225890"
+      },
+      {
+        "bytes": null,
+        "id": "pause",
+        "publisher_verification": "Verified amd64 manifest digest from registry.k8s.io",
+        "registry": "registry.k8s.io/pause:3.10.1",
+        "sha256": "registry.k8s.io/pause@sha256:278fb9dbcca9518083ad1e11276933a2e96f23de604a3a08cc3c80002767d24c"
+      },
+      {
+        "bytes": null,
+        "id": "coredns",
+        "publisher_verification": "Verified amd64 manifest digest from registry.k8s.io",
+        "registry": "registry.k8s.io/coredns/coredns:v1.13.1",
+        "sha256": "registry.k8s.io/coredns/coredns@sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6"
+      },
+      {
+        "bytes": null,
+        "id": "kindnet-and-bootstrap",
+        "kind_commit": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
+        "publisher_verification": "Exact selected kindnet and bootstrap closure pending",
+        "sha256": null,
+        "source_metadata_url": "https://github.com/kubernetes-sigs/kind/tree/407a9675e6d9af1200b5f57f9ca52ec6cdacce74"
+      },
+      {
+        "bytes": null,
+        "id": "signed-kind-node",
+        "publisher_verification": "Reviewed kind-node build revision and keyless signature plus materials-bound attestation required",
+        "registry": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node",
+        "sha256": null
+      }
+    ],
+    "upstream_1_35_node": "1.35.8 \u2014 below the required minimum",
+    "upstream_node_release_url": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+    "version": "1.35.11"
+  },
+  "remaining_hosted_transfers": [
+    "Run kind-node.yml to build/sign ghcr.io/sufiyannadeem/cloudforge-ai/kind-node (>=1.35.11) from locked deploy/release/argocd/kind-node-materials.lock.json",
+    "Upload staged 106-file controller build packet (435335589 bytes) as a GitHub release asset and pin its integer asset ID as hosted_packet.id",
+    "Fresh Trivy DB pull during hosted run and retained gate/acceptance evidence artifacts"
+  ],
+  "remaining_known_unacquired_payloads": {
+    "bytes": 0,
+    "objects": 0,
+    "scope": "All 14 Kind 1.35.11 binaries/sources and 4 OCI base/component digests pinned in deploy/release/argocd/kind-node-materials.lock.json; only hosted kind-node image build output and artifact upload remain."
+  },
+  "repository": {
+    "full_name": "sufiyannadeem/cloudforge-ai",
+    "id": "1376234949",
+    "visibility": "public",
+    "visibility_verified_via": "authenticated GitHub repository metadata"
+  },
+  "runner": {
+    "actual_required_minutes": null,
+    "architecture": "amd64",
+    "authorized_storage_or_paid_spend": null,
+    "label": "ubuntu-24.04",
+    "proposed_workflow_caps_runner_minutes": {
+      "controllers": 125,
+      "full": 530,
+      "publish": 575
+    },
+    "public_standard_spec": {
+      "ram_gb": 16,
+      "ssd_gb": 14,
+      "vcpus": 4
+    },
+    "required_peak_working_disk_bytes": null,
+    "retained_artifact_storage_bytes": null,
+    "standard_public_compute_eligible": true
+  },
+  "schema_version": 1,
+  "staged_controller_packet": {
+    "artifact_id": null,
+    "file_count": 106,
+    "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
+    "measured_stage_requests": {
+      "copyleft_runtime_sources_18_origins": {
+        "bytes": 61558257,
+        "requests": 36
+      },
+      "go_patch_pins_sumdb": {
+        "bytes": 11664869,
+        "requests": 20
+      },
+      "gpg_keys": {
+        "bytes": 153466,
+        "requests": 4
+      },
+      "stage2_apks_go_tools_connect": {
+        "bytes": 144591769,
+        "requests": 27
+      },
+      "wheels_14_packages": {
+        "bytes": 7969242,
+        "count": 14
+      }
+    },
+    "trivy_hardened_scan_sha256": "e8b43f7ca2e809f0504869c77befbcb83ea8deac563142d37d6de70aac8686e2",
+    "unpacked_bytes": 946110083,
+    "zip_bytes": 435335589,
+    "zip_sha256": "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5"
+  },
+  "status": "BLOCKED_INCOMPLETE_ACQUISITION_METADATA",
+  "ui": {
+    "bytes": 36343962,
+    "lockfile_url": "https://raw.githubusercontent.com/argoproj/argo-cd/b4accc482028fd529b3e4508ef9f28977b552b50/ui/pnpm-lock.yaml",
+    "official_builder_index": "docker.io/library/node:24.17.0@sha256:032e78d7e54e352129831743737e3a83171d9cc5b5896f411649c597ce0b11ea",
+    "publisher_verification": "Reproducible frozen-lockfile pnpm@12.3.4 production webpack build from commit b4accc482028fd529b3e4508ef9f28977b552b50 (412 files, index.html sha256 d4c4ac7426c5010e1187079577edfe226c9bc8ad5a93d3ac1104e572d75fe162, pnpm-lock.yaml sha256 2e20742b35e3f68d0bbdf073fb1cbece298144af9c6faec020b769793a178df7).",
+    "required_output": "ui/dist/app",
+    "sha256": "0b51ac3051fab3ce8fc12804ddec2681f13dec3b3b8d1a99a42d09f8c93db26d",
+    "source_commit": "b4accc482028fd529b3e4508ef9f28977b552b50"
+  }
+}

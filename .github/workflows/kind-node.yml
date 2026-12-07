@@ -1,0 +1,104 @@
+name: Kind Node 1.35.11 Build and Sign
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CHECKPOINT_DISABLE: '1'
+  AWS_EC2_METADATA_DISABLED: 'true'
+  AWS_SHARED_CREDENTIALS_FILE: /dev/null
+  AWS_CONFIG_FILE: /dev/null
+concurrency:
+  group: kind-node-1-35-11-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build-kind-node:
+    runs-on: ubuntu-24.04
+    environment: release-verification
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CI_CONTROLLER_ZERO_CASH_VERIFIED: ${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}
+      CI_KIND_MATERIALS_LOCK_SHA256: ${{ vars.CI_KIND_MATERIALS_LOCK_SHA256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reject ambient application/cloud credentials and source mismatch
+        run: python3 scripts/ci/guard-verification-environment.py
+      - name: Enforce zero-cash public runner, protected env and approved materials lock
+        run: python3 scripts/ci/kind_node_lock.py check-env
+      - name: Install hash-locked Python bootstrap dependencies
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/kind-venv"
+          "$RUNNER_TEMP/kind-venv/bin/python" -m pip install --only-binary=:all: --require-hashes \
+            -r services/aiops-service/requirements.lock -r tests/requirements-ci.lock
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.4
+      - name: Acquire and hash-verify Kind 1.35.11 build materials
+        run: |
+          "$RUNNER_TEMP/kind-venv/bin/python" scripts/ci/kind_node_lock.py acquire \
+            --lock deploy/release/argocd/kind-node-materials.lock.json \
+            --output "$RUNNER_TEMP/kind-materials"
+      - name: Build deterministic Kind 1.35.11 node image from verified materials and push by digest
+        id: build
+        run: |
+          set -euo pipefail
+          mat="$RUNNER_TEMP/kind-materials"
+          mkdir -p "$RUNNER_TEMP/kind-src" "$RUNNER_TEMP/k8s-src" "$RUNNER_TEMP/kind-bin"
+          tar --no-same-owner -xzf "$mat/kind_source" --strip-components=1 -C "$RUNNER_TEMP/kind-src"
+          tar --no-same-owner -xzf "$mat/kubernetes_source" --strip-components=1 -C "$RUNNER_TEMP/k8s-src"
+          cp "$mat/kind" "$RUNNER_TEMP/kind-bin/kind"
+          chmod 0700 "$RUNNER_TEMP/kind-bin/kind"
+          base_ref=$(jq -er '.images.node_base.digest' deploy/release/argocd/kind-node-materials.lock.json)
+          "$RUNNER_TEMP/kind-bin/kind" build node-image \
+            --base-image "$base_ref" \
+            --image "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node:1.35.11-${GITHUB_SHA}" \
+            "$RUNNER_TEMP/k8s-src"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node:1.35.11-${GITHUB_SHA}"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node:1.35.11-${GITHUB_SHA}")
+          echo "image=${digest}" >> "$GITHUB_OUTPUT"
+      - name: Generate kind-node/v1 predicate and kind-node.lock.json
+        env:
+          NODE_IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/kind-lock"
+          "$RUNNER_TEMP/kind-venv/bin/python" scripts/ci/kind_node_lock.py emit-lock \
+            --image "$NODE_IMAGE" \
+            --build-revision "$GITHUB_SHA" \
+            --materials-lock deploy/release/argocd/kind-node-materials.lock.json \
+            --lock-out "$RUNNER_TEMP/kind-lock/kind-node.lock.json" \
+            --predicate-out "$RUNNER_TEMP/kind-lock/kind-node-predicate.json"
+      - name: Keyless sign and attest kind-node image (kind-node/v1)
+        env:
+          NODE_IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "$NODE_IMAGE"
+          cosign attest --yes \
+            --predicate "$RUNNER_TEMP/kind-lock/kind-node-predicate.json" \
+            --type "https://github.com/sufiyannadeem/cloudforge-ai/attestations/kind-node/v1" \
+            "$NODE_IMAGE"
+          "$RUNNER_TEMP/kind-venv/bin/python" - <<'PY'
+          import os, runpy
+          mod = runpy.run_path('deploy/release/valkey-core/argocd_k8s_integration.py')
+          lock = mod['load_node'](os.environ['RUNNER_TEMP'] + '/kind-lock/kind-node.lock.json')
+          mod['authenticate_node'](lock)
+          print('Verified kind-node signature and kind-node/v1 attestation for', lock['image'])
+          PY
+      - name: Retain kind-node.lock.json for owner review and enrollment
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: kind-node-lock-1.35.11-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/kind-lock/kind-node.lock.json
+            ${{ runner.temp }}/kind-lock/kind-node-predicate.json
+          if-no-files-found: error
+          retention-days: 14

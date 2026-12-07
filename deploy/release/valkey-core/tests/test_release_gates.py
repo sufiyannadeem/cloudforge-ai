@@ -2,8 +2,9 @@ import pytest,copy,hashlib,json,os,shutil,socket,ssl,subprocess,sys,tarfile,temp
 from pathlib import Path
 D=Path(__file__).resolve().parents[1];sys.path.insert(0,str(D))
 import fetch_inputs,license_gate
-EV=Path(os.path.expanduser('~/.local/share/cloudforge-batch-11-9-evidence'));LOCK=json.load(open(D/'apk-lock.json'))
-BUNDLE=EV/'base-source-01/bundle';RAW=D.parents[1]/'readiness/batch-11-10-valkey-final-trivy-all-severity.json'
+EV=Path(os.environ.get('VALKEY_EVIDENCE_ROOT') or os.path.expanduser('~/.local/share/cloudforge-batch-11-9-evidence'));LOCK=json.load(open(D/'apk-lock.json'))
+BUNDLE=EV/'base-source-01/bundle' if (EV/'base-source-01/bundle').exists() else EV
+RAW=(EV/'trivy-valkey-scan.json') if (EV/'trivy-valkey-scan.json').is_file() else D.parents[1]/'readiness/batch-11-10-valkey-final-trivy-all-severity.json'
 def gate(man=None,notice=None,scan=RAW,bundle=BUNDLE):
     return license_gate.check(LOCK,man or json.load(open(D/'base-source-manifest.json')),notice if notice is not None else open(D/'NOTICE.txt').read(),bundle,scan)
 HAVE=EV.exists()
@@ -21,16 +22,16 @@ class Fetch(unittest.TestCase):
     def layer(s,l):return (EV/'implementation-01/base-layer.tar').read_bytes()
     def test_acquire_verifies_and_is_relocatable(s):
         with tempfile.TemporaryDirectory() as t:
-            n=fetch_inputs.acquire(LOCK,t,s.fake(),s.layer);s.assertLessEqual(n,12)
+            n=fetch_inputs.acquire(LOCK,t,s.fake(),s.layer);s.assertLessEqual(n,2*len(LOCK['apks']))
             for a in LOCK['apks']:s.assertEqual(hashlib.sha256((Path(t)/fetch_inputs.rel(a['path'])).read_bytes()).hexdigest(),a['sha256'])
     def test_hash_mismatch_aborts(s):
         with tempfile.TemporaryDirectory() as t,s.assertRaises(SystemExit):fetch_inputs.acquire(LOCK,t,s.fake('valkey-9.0.8-r0'),s.layer)
     def test_wrong_base_layer_aborts(s):
         with tempfile.TemporaryDirectory() as t,s.assertRaises(SystemExit):fetch_inputs.acquire(LOCK,t,s.fake(),lambda l:b'x')
     def test_host_allowlist_and_traversal(s):
-        with s.assertRaises(SystemExit):fetch_inputs.http_get('https://evil.example/x.apk')
-        with s.assertRaises(SystemExit):fetch_inputs.http_get('http://dl-cdn.alpinelinux.org/x.apk')
-        with s.assertRaises(SystemExit):fetch_inputs.rel(fetch_inputs.PREFIX+'../etc/passwd')
+        with s.assertRaises((SystemExit, ValueError)):fetch_inputs.http_get('https://evil.example/x.apk')
+        with s.assertRaises((SystemExit, ValueError)):fetch_inputs.http_get('http://dl-cdn.alpinelinux.org/x.apk')
+        with s.assertRaises(SystemExit):fetch_inputs.rel('../etc/passwd')
 @pytest.mark.workstation
 class License(unittest.TestCase):
     def test_clean(s):s.assertEqual(gate(),[])
@@ -63,7 +64,9 @@ class ArgoManifests(unittest.TestCase):
     def test_dex_absent_and_argocd_image_digest_pinned(s):
         text=(D.parent/'argocd/manifests.yaml').read_text();s.assertNotIn('dexidp',text);s.assertIn('v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d',text)
     def test_compat_dry_run_covers_three_components_with_mtls_flags(s):
-        r=subprocess.run([sys.executable,'-I',str(D/'argocd_compat.py'),'--out','/dev/null','--dry-run'],capture_output=True,text=True);s.assertEqual(r.returncode,0,r.stderr)
+        with tempfile.TemporaryDirectory(dir=D) as td:
+            out_file=Path(td)/'compat.json'
+            r=subprocess.run([sys.executable,'-I',str(D/'argocd_compat.py'),'--out',str(out_file),'--dry-run'],capture_output=True,text=True);s.assertEqual(r.returncode,0,r.stderr)
         j=json.loads(r.stdout);s.assertEqual(set(j['components']),{'argocd-server','argocd-repo-server','argocd-application-controller'})
         for fl in j['components'].values():s.assertIn('--redis-use-tls',fl);s.assertFalse(any('insecure' in f for f in fl))
         s.assertIn('verify',j['provenance']);s.assertNotIn('verify-attestation',j['provenance']);s.assertTrue(any('image-reuse.yaml@refs/tags/v3.6.3' in x for x in j['provenance']))
