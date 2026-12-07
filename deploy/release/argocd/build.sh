@@ -53,12 +53,22 @@ for binary in argocd helm kustomize git-lfs; do
     fi
     go build -ldflags="$flags" -o "/out/$binary" "$target"
     go version -m "/out/$binary" > /tmp/buildinfo
-    # Retain the tagged main module in scanner metadata, including a dirty
-    # suffix for the locally patched trees.
-    awk -v module="$module" -v v="$version" '
-        $1 == "mod" && $2 == module && ($3 == v || $3 == v "+dirty") { found = 1 }
-        END { exit !found }
-    ' /tmp/buildinfo
+    # Retain the tagged main module in scanner metadata, including workspace VCS
+    # verification for go.work multi-module trees like kubernetes-sigs/kustomize.
+    if [ "$binary" = kustomize ]; then
+        git diff --quiet HEAD
+        awk -v module="$module" -v v="$version" -v rev="$expected_commit" '
+            $1 == "mod" && $2 == module && ($3 == v || $3 == v "+dirty" || $3 == "(devel)") { mod_ok = 1; mode = $3 }
+            $1 == "build" && $2 == ("vcs.revision=" rev) { vcs_rev_ok = 1 }
+            END { exit !(mod_ok && (mode != "(devel)" || vcs_rev_ok)) }
+        ' /tmp/buildinfo
+        test "$("/out/$binary" version)" = "$version"
+    else
+        awk -v module="$module" -v v="$version" '
+            $1 == "mod" && $2 == module && ($3 == v || $3 == v "+dirty") { found = 1 }
+            END { exit !found }
+        ' /tmp/buildinfo
+    fi
     # Check what the executable linked. Reject replacements for required modules.
     require_linked_module() {
         awk -v name="$1" -v version="$2" '

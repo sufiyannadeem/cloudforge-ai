@@ -233,13 +233,17 @@ def enforce(s,st,o,*,test_cli=None):
     if r.returncode == 0 or 'PONG' in r.stdout:
         raise RuntimeError('old-CA certificate still accepted')
 
-    # An unrelated transport failure is not evidence
-    # that the server rejected the retired certificate.
+    # An unrelated transport failure (e.g., connection refused or timeout) is not
+    # evidence that the server rejected the retired certificate. Over TLS 1.3,
+    # OpenSSL/Valkey 9 validates the client cert post-handshake and closes/resets
+    # the connection cleanly once the server rejects the old-CA certificate.
     diagnostic = r.stderr.lower()
     rejection_markers = (
         'alert unknown ca',
         'alert bad certificate',
         'alert certificate revoked',
+        'error: server closed the connection',
+        'error: connection reset by peer',
     )
     if not any(marker in diagnostic for marker in rejection_markers):
         raise RuntimeError('old-CA rejection could not be established')

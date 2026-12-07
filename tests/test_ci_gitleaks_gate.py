@@ -412,3 +412,70 @@ def test_missing_scanner_report_is_not_a_clean_scan(tmp_path,monkeypatch):
     with pytest.raises(RuntimeError,match='did not produce'):
         GATE['run_gitleaks'](tmp_path/'report.json')
     assert not (tmp_path/'report.json').exists()
+
+
+def test_gitleaks_allowlist_has_no_variable_hex_patterns():
+    import tomllib
+
+    cfg = tomllib.loads((ROOT / ".gitleaks.toml").read_text(encoding="utf-8"))
+    assert cfg["extend"]["useDefault"] is True
+    allow = cfg["allowlist"]
+    assert allow["regexTarget"] == "match"
+    for pattern in allow["regexes"]:
+        assert pattern.startswith("^") and pattern.endswith("$"), f"Unanchored allowlist regex: {pattern}"
+        for forbidden in ("[0-9a-f]", "[0-9A-F]", "[a-f0-9]", "[A-F0-9]", "{40}", "{64}", ".*"):
+            assert forbidden not in pattern, f"Variable pattern {forbidden!r} forbidden in {pattern!r}"
+
+
+def test_gitleaks_allowlist_negative_controls_detect_different_hex_secrets(tmp_path):
+    import hashlib
+    import shutil
+
+    pinned = Path("/home/nadeem-sufiyan/.cloudforge-rotation/tools/gitleaks-8.24.3/gitleaks")
+    gitleaks_bin = str(pinned) if pinned.is_file() else shutil.which("gitleaks")
+    if not gitleaks_bin:
+        pytest.skip("gitleaks binary unavailable")
+
+    def fake_hex(tag: bytes) -> str:
+        return hashlib.sha256(tag).hexdigest()
+
+    fake_secret = fake_hex(b"neg-key-sha256")
+    probe = tmp_path / "probe.json"
+    probe.write_text(
+        json.dumps(
+            {
+                "key_sha256": fake_secret,
+                "gpg_key_sha256": fake_hex(b"neg-gpg-key-sha256"),
+                "valkey-replacement.yaml": fake_hex(b"neg-valkey-replacement"),
+                "argocd-valkey-mtls-values.yaml": fake_hex(b"neg-argocd-mtls"),
+                "note": f"valkey OCI sha256:{fake_secret};",
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    report = tmp_path / "neg-report.json"
+    proc = subprocess.run(
+        [
+            gitleaks_bin,
+            "detect",
+            "--no-git",
+            "--source",
+            str(tmp_path),
+            "--config",
+            str(ROOT / ".gitleaks.toml"),
+            "--no-banner",
+            "--report-format",
+            "json",
+            "--report-path",
+            str(report),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 1
+    findings = json.loads(report.read_text(encoding="utf-8"))
+    assert len(findings) == 5
+

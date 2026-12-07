@@ -6,20 +6,50 @@
   },
   "apks": [
     {
-      "Q1": "Q1I05gx2S9sTHg77/A+WuZaCWiHJo=",
-      "bytes": 1980117,
-      "id": "libcrypto3-3.5.9-r1",
-      "license": "Apache-2.0",
-      "path": "core-redis-acquisition-01/net/libcrypto3.apk",
-      "sha256": "042026082cc9bc7872d1baa81755c50efa70b05f03b5369fdc5f0a1303009720"
+      "Q1": "Q1Ka9nTpjodDZNtwcyx2biecwq7Lw=",
+      "aports_commit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+      "bytes": 504768,
+      "id": "busybox-1.37.0-r32",
+      "license": "GPL-2.0-only",
+      "origin": "busybox",
+      "path": "core-redis-acquisition-01/net/busybox.apk",
+      "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b"
     },
     {
-      "Q1": "Q1liSMx7iQMBbzF6s3hvx1ksKDoFw=",
-      "bytes": 382098,
-      "id": "libssl3-3.5.9-r1",
+      "Q1": "Q1viLH9/ClfO3oEZyBE2+wChHtF6M=",
+      "aports_commit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+      "bytes": 1565,
+      "id": "busybox-binsh-1.37.0-r32",
+      "license": "GPL-2.0-only",
+      "origin": "busybox",
+      "path": "core-redis-acquisition-01/net/busybox-binsh.apk",
+      "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b"
+    },
+    {
+      "Q1": "Q12DIotz1BRwXHvzuX/0smESEbadw=",
+      "bytes": 1981271,
+      "id": "libcrypto3-3.5.10-r0",
+      "license": "Apache-2.0",
+      "path": "core-redis-acquisition-01/net/libcrypto3.apk",
+      "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817"
+    },
+    {
+      "Q1": "Q1IFFMjb8Nw35w9C5uz7N2tpnl970=",
+      "bytes": 383411,
+      "id": "libssl3-3.5.10-r0",
       "license": "Apache-2.0",
       "path": "core-redis-acquisition-01/net/libssl3.apk",
-      "sha256": "18c5778cbe52e1991303f8531970b05d4e6e036ea08349322f7422f42a689dc7"
+      "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4"
+    },
+    {
+      "Q1": "Q1Fudj49vylaWnBGweFhD0ZXdEsBY=",
+      "aports_commit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+      "bytes": 4683,
+      "id": "ssl_client-1.37.0-r32",
+      "license": "GPL-2.0-only",
+      "origin": "busybox",
+      "path": "core-redis-acquisition-01/net/ssl_client.apk",
+      "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739"
     },
     {
       "Q1": "Q1NvowSH2eiOafFhR1RXiERHM9yL8=",

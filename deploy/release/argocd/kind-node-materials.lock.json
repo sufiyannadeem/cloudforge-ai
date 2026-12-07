@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "status": "COMPLETE_REVIEWED",
+  "platform": "linux-amd64",
+  "kubernetes_version": "1.35.11",
+  "kubernetes_commit": "42b327bab2956b1f7dc113805ac73065e6a7866e",
+  "kind_version": "v0.33.0",
+  "kind_commit": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
+  "artifacts": {
+    "kind": {
+      "version": "v0.33.0",
+      "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
+      "sha256": "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d",
+      "bytes": 10530942
+    },
+    "kubectl": {
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubectl",
+      "sha256": "eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6",
+      "bytes": 59130018
+    },
+    "kubelet": {
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubelet",
+      "sha256": "17f0007724a6c3b1866a66483dd4e8f7e60199601ff346c7b0ce3923d1aaf4a2",
+      "bytes": 58994953
+    },
+    "kube_apiserver": {
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-apiserver",
+      "sha256": "3998b421beaab9cba4ab8146f9e761ac371a76d974a0aa6334aaac1fe0b9957e",
+      "bytes": 87122082
+    },
+    "kube_controller_manager": {
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-controller-manager",
+      "sha256": "0874e38ed7d21d1fc4fabf9d8cad02f34ebf0481dc58e189a0f7b201efe9e7b8",
+      "bytes": 73056418
+    },
+    "kube_scheduler": {
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-scheduler",
+      "sha256": "93415ee8def0f0f82d4afa34f1429b143fe4e7429c5f14ffe9bd9e845ca6e2fd",
+      "bytes": 48418978
+    },
+    "kube_proxy": {
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kube-proxy",
+      "sha256": "4304c6665a19b2c40ef3187e8f6627511ed2f4ef4e2d2d57bf0860566070c1f5",
+      "bytes": 43954338
+    },
+    "kubeadm": {
+      "version": "1.35.11",
+      "url": "https://dl.k8s.io/release/v1.35.11/bin/linux/amd64/kubeadm",
+      "sha256": "7071b814f9badee75b99482fbd75e6c79aa06a9a3013339660337a490eb4b98e",
+      "bytes": 72560802
+    },
+    "containerd": {
+      "version": "v2.3.4",
+      "url": "https://github.com/containerd/containerd/releases/download/v2.3.4/containerd-2.3.4-linux-amd64.tar.gz",
+      "sha256": "9d68969855fbf676cdb8ed758e420fb048d61f984f61de3e53eddfebe484d168",
+      "bytes": 34566765
+    },
+    "runc": {
+      "version": "v1.4.3",
+      "url": "https://github.com/opencontainers/runc/releases/download/v1.4.3/runc.amd64",
+      "sha256": "f6ae8efc0fa40079e1475e97cbe9d1bd3f106a28d6af78a11d9f1bd565515e60",
+      "bytes": 12245392
+    },
+    "crictl": {
+      "version": "v1.36.0",
+      "url": "https://github.com/kubernetes-sigs/cri-tools/releases/download/v1.36.0/crictl-v1.36.0-linux-amd64.tar.gz",
+      "sha256": "83855e114566a8a8c44c548d515670f51de3a5e1da8b2effb59870e2f10c25a3",
+      "bytes": 19263420
+    },
+    "cni_plugins": {
+      "version": "v1.9.1",
+      "url": "https://github.com/containernetworking/plugins/releases/download/v1.9.1/cni-plugins-linux-amd64-v1.9.1.tgz",
+      "sha256": "b98f74a0f8522f0a83867178729c1aa70f2158f90c45a2ca8fa791db1c76b303",
+      "bytes": 55418181
+    },
+    "kind_source": {
+      "version": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
+      "url": "https://github.com/kubernetes-sigs/kind/archive/407a9675e6d9af1200b5f57f9ca52ec6cdacce74.tar.gz",
+      "sha256": "71b3931cf0a1029e5c7f4dc5ace3c1fb7e821dcfe56904a278e6c3ce3f4e76d2",
+      "bytes": 1953757
+    },
+    "kubernetes_source": {
+      "version": "42b327bab2956b1f7dc113805ac73065e6a7866e",
+      "url": "https://github.com/kubernetes/kubernetes/archive/42b327bab2956b1f7dc113805ac73065e6a7866e.tar.gz",
+      "sha256": "8944f64b7c942eb2937f0e72776b8b6945b7de92766d93441f3b4cf37d51bbdf",
+      "bytes": 38551222
+    }
+  },
+  "images": {
+    "node_base": {
+      "ref": "docker.io/library/debian:trixie-slim",
+      "digest": "docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
+    },
+    "etcd": {
+      "ref": "registry.k8s.io/etcd:3.6.6-0",
+      "digest": "registry.k8s.io/etcd@sha256:60a30b5d81b2217555e2cfb9537f655b7ba97220b99c39ee2e162a7127225890"
+    },
+    "pause": {
+      "ref": "registry.k8s.io/pause:3.10.1",
+      "digest": "registry.k8s.io/pause@sha256:278fb9dbcca9518083ad1e11276933a2e96f23de604a3a08cc3c80002767d24c"
+    },
+    "coredns": {
+      "ref": "registry.k8s.io/coredns/coredns:v1.13.1",
+      "digest": "registry.k8s.io/coredns/coredns@sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6"
+    }
+  }
+}

@@ -14,13 +14,14 @@ RUN --mount=type=bind,source=inputs/build-apks,target=/locked-apks \
     && /bin/sh /lock-build.sh \
     && mkdir /src/connect-proxy \
     && tar --no-same-owner -xf /locked/connect-proxy.tar -C /src/connect-proxy \
-    && cc -O2 -fPIE -pie -fstack-protector-strong -D_FORTIFY_SOURCE=3 \
+    && cc -O2 -fPIE -pie -fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 \
+       -DSOCKLEN_T=socklen_t '-D__sighandler_t=void(*)(int)' \
        -Wl,-z,relro,-z,now -o /out/connect-proxy /src/connect-proxy/connect.c
 
 FROM ${BASE_IMAGE} AS runtime
 RUN --mount=type=bind,source=inputs/apks,target=/locked-apks apk --no-network --no-cache --repositories-file /dev/null add /locked-apks/*.apk \
     && rm -f /etc/apk/repositories \
-    && addgroup -S -g 999 argocd \
+    && addgroup -S argocd \
     && adduser -S -D -u 999 -G argocd -h /home/argocd argocd \
     && mkdir -p /app/config/ssh /app/config/tls /app/config/gpg/source /app/config/gpg/keys \
     && chown 999:999 /app/config/gpg/keys \

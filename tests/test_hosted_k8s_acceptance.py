@@ -1,0 +1,364 @@
+"""Targeted regressions for Kind 1.35.11 node lock/build and hosted Kubernetes acceptance."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import io
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+KIND_MOD = runpy.run_path(str(ROOT / "scripts/ci/kind_node_lock.py"))
+ACC_MOD = runpy.run_path(str(ROOT / "scripts/ci/hosted_k8s_acceptance.py"))
+IT_MOD = runpy.run_path(str(ROOT / "deploy/release/valkey-core/argocd_k8s_integration.py"))
+
+PUB_CONTRACT = Path("/home/nadeem-sufiyan/.local/state/cloudforge/published-portfolio-717eb53d/artifacts/release-contract.json")
+PUB_BUNDLE = Path("/home/nadeem-sufiyan/.local/state/cloudforge/published-portfolio-717eb53d/artifacts/release-contract.sigstore.json")
+
+
+def _resolved_materials_lock() -> dict:
+    lock = json.loads((ROOT / "deploy/release/argocd/kind-node-materials.lock.json").read_text())
+    lock["status"] = "COMPLETE_REVIEWED"
+    for name, item in lock["artifacts"].items():
+        if item["sha256"] is None:
+            payload = f"synthetic-{name}".encode()
+            item["sha256"] = hashlib.sha256(payload).hexdigest()
+            item["bytes"] = len(payload)
+    for name, img in lock["images"].items():
+        if img["digest"] is None:
+            img["digest"] = f"{img['ref']}@sha256:{'a' * 64}"
+    return lock
+
+
+def test_checked_in_kind_materials_lock_is_complete_and_negative_status_fails_closed():
+    lock = json.loads((ROOT / "deploy/release/argocd/kind-node-materials.lock.json").read_text())
+    assert KIND_MOD["validate_materials_lock"](lock) == []
+    bad = copy.deepcopy(lock)
+    bad["status"] = "UNRESOLVED_INPUTS_REQUIRED"
+    with pytest.raises(ValueError, match="not ready"):
+        KIND_MOD["validate_materials_lock"](bad)
+
+
+@pytest.mark.parametrize("attack", ["version", "commit", "null_sha", "oversize", "null_img", "bad_url"])
+def test_kind_materials_validation_negative_controls(attack):
+    lock = _resolved_materials_lock()
+    if attack == "version":
+        lock["kubernetes_version"] = "1.35.8"
+    elif attack == "commit":
+        lock["kind_commit"] = "0" * 40
+    elif attack == "null_sha":
+        lock["artifacts"]["kubeadm"]["sha256"] = None
+    elif attack == "oversize":
+        lock["artifacts"]["kubeadm"]["bytes"] = 301 * 1024 * 1024
+    elif attack == "null_img":
+        lock["images"]["etcd"]["digest"] = None
+    elif attack == "bad_url":
+        lock["artifacts"]["kubeadm"]["url"] = "https://evil.invalid/kubeadm"
+    with pytest.raises(ValueError):
+        KIND_MOD["validate_materials_lock"](lock)
+
+
+def test_kind_lock_and_predicate_match_argocd_k8s_integration(tmp_path, monkeypatch):
+    lock = _resolved_materials_lock()
+    assert KIND_MOD["validate_materials_lock"](lock) == []
+    lock_file = tmp_path / "materials.json"
+    lock_file.write_text(json.dumps(lock))
+    mat_sha = hashlib.sha256(lock_file.read_bytes()).hexdigest()
+
+    # Mock acquire_materials
+    for k, item in lock["artifacts"].items():
+        if item["bytes"] < 64:
+            pass
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+
+    class FakeOpener:
+        def open(self, req, timeout=60):
+            for item in lock["artifacts"].values():
+                if item["url"] == req.full_url:
+                    return io.BytesIO(b"x" * item["bytes"])
+            raise AssertionError(f"Unexpected URL {req.full_url}")
+
+    # Test size/hash mismatch rejection on real payload vs 'x'*bytes
+    with pytest.raises(ValueError, match="hash mismatch"):
+        KIND_MOD["acquire_materials"](lock_file, tmp_path / "out", opener_fn=lambda: FakeOpener())
+
+    img = f"ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:{'b' * 64}"
+    node_lock = KIND_MOD["generate_kind_node_lock"](img, "1.35.11", "c" * 40, mat_sha)
+    nl_path = tmp_path / "kind-node.lock.json"
+    nl_path.write_text(json.dumps(node_lock))
+    loaded = IT_MOD["load_node"](nl_path)
+    assert loaded == node_lock
+    pred = KIND_MOD["build_kind_node_predicate"]("1.35.11", "c" * 40, mat_sha)
+    assert {"version": loaded["version"], **loaded["source"]} == pred
+
+
+def test_kind_and_acceptance_zero_cash_and_env_guards(monkeypatch, tmp_path):
+    lock = _resolved_materials_lock()
+    lock_file = tmp_path / "kind-node-materials.lock.json"
+    lock_file.write_text(json.dumps(lock))
+    monkeypatch.setitem(KIND_MOD["verify_zero_cash_and_env"].__globals__, "DEFAULT_MATERIALS_LOCK", lock_file)
+
+    env = {
+        "GITHUB_ACTIONS": "true",
+        "RUNNER_ENVIRONMENT": "github-hosted",
+        "GITHUB_REF": "refs/heads/main",
+        "GITHUB_REPOSITORY": "sufiyannadeem/cloudforge-ai",
+        "CI_CONTROLLER_ZERO_CASH_VERIFIED": "true",
+        "CI_KIND_MATERIALS_LOCK_SHA256": hashlib.sha256(lock_file.read_bytes()).hexdigest(),
+        "CI_ACQUISITION_APPROVED": "true",
+        "CI_CONTROLLER_ACQUISITION_APPROVED": "true",
+        "CI_ACQUISITION_LOCK_SHA256": "1" * 64,
+        "CI_CONTROLLER_ACQUISITION_LOCK_SHA256": "2" * 64,
+        "HOSTED_EXECUTION_LOCK_SHA256": "3" * 64,
+        "SEMANTIC_CANDIDATE_SHA256": "4" * 64,
+    }
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+
+    def good_api(path):
+        if path == "repos/sufiyannadeem/cloudforge-ai":
+            return {"private": False, "visibility": "public", "owner": {"login": "sufiyannadeem"}}
+        if path == "repos/sufiyannadeem/cloudforge-ai/environments/release-verification":
+            return {"can_admins_bypass": False, "protection_rules": [{"type": "required_reviewers", "reviewers": [{"id": 1}]}]}
+        raise AssertionError(path)
+
+    assert KIND_MOD["verify_zero_cash_and_env"](api_fn=good_api)["status"] == "ENV_OK"
+    assert ACC_MOD["verify_zero_cash_and_environment"](api_fn=good_api)["status"] == "ZERO_CASH_AND_ENV_VERIFIED"
+
+    # Negative controls: private repo, missing zero-cash var, admin bypass enabled
+    def private_api(path):
+        if path == "repos/sufiyannadeem/cloudforge-ai":
+            return {"private": True, "visibility": "private", "owner": {"login": "sufiyannadeem"}}
+        return good_api(path)
+
+    with pytest.raises(ValueError, match="public repository"):
+        ACC_MOD["verify_zero_cash_and_environment"](api_fn=private_api)
+
+    monkeypatch.setenv("CI_CONTROLLER_ZERO_CASH_VERIFIED", "false")
+    with pytest.raises(ValueError, match="CI_CONTROLLER_ZERO_CASH_VERIFIED"):
+        KIND_MOD["verify_zero_cash_and_env"](api_fn=good_api)
+    monkeypatch.setenv("CI_CONTROLLER_ZERO_CASH_VERIFIED", "true")
+
+    def bypass_api(path):
+        if path.endswith("release-verification"):
+            return {"can_admins_bypass": True, "protection_rules": [{"type": "required_reviewers", "reviewers": [{"id": 1}]}]}
+        return good_api(path)
+
+    with pytest.raises(ValueError, match="release-verification"):
+        ACC_MOD["verify_zero_cash_and_environment"](api_fn=bypass_api)
+
+
+def test_infra_only_reuse_delta_allows_infra_and_rejects_app_changes():
+    rel_sha = "717eb53d12afab4a69a0c2b278d073972e413f21"
+    head_sha = "a" * 40
+    assert ACC_MOD["verify_infra_only_reuse_delta"](rel_sha, rel_sha) == []
+
+    def infra_runner(cmd, **kwargs):
+        if "merge-base" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if "diff" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, ".github/workflows/hosted-k8s-acceptance.yml\nscripts/ci/kind_node_lock.py\n", "")
+        if "rev-parse" in cmd:
+            path = cmd[-1].split(":", 1)[1]
+            return subprocess.CompletedProcess(cmd, 0, hashlib.sha1(path.encode()).hexdigest() + "\n", "")
+        raise AssertionError(cmd)
+
+    assert len(ACC_MOD["verify_infra_only_reuse_delta"](rel_sha, head_sha, runner=infra_runner)) == 2
+
+    def tree_tamper_runner(cmd, **kwargs):
+        if "merge-base" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if "diff" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, ".github/workflows/hosted-k8s-acceptance.yml\n", "")
+        if "rev-parse" in cmd:
+            rev_arg = cmd[-1]
+            if rev_arg == f"{head_sha}:services/service-identity":
+                return subprocess.CompletedProcess(cmd, 0, "deadbeef" * 5 + "\n", "")
+            return subprocess.CompletedProcess(cmd, 0, "1" * 40 + "\n", "")
+        raise AssertionError(cmd)
+
+    with pytest.raises(ValueError, match="Transitive build-input tree modified"):
+        ACC_MOD["verify_infra_only_reuse_delta"](rel_sha, head_sha, runner=tree_tamper_runner)
+
+    def app_runner(cmd, **kwargs):
+        if "merge-base" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if "diff" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, ".github/workflows/hosted-k8s-acceptance.yml\ndeploy/recovery/Postgres.Dockerfile\n", "")
+        raise AssertionError(cmd)
+
+    with pytest.raises(ValueError, match="fresh release required"):
+        ACC_MOD["verify_infra_only_reuse_delta"](rel_sha, head_sha, runner=app_runner)
+
+    def non_ancestor_runner(cmd, **kwargs):
+        if "merge-base" in cmd:
+            return subprocess.CompletedProcess(cmd, 1, "", "")
+        raise AssertionError(cmd)
+
+    with pytest.raises(ValueError, match="not an ancestor"):
+        ACC_MOD["verify_infra_only_reuse_delta"](rel_sha, head_sha, runner=non_ancestor_runner)
+
+
+def test_reused_47772484905_release_verification_with_mocked_cosign_and_docker(monkeypatch):
+    if not PUB_CONTRACT.is_file():
+        pytest.skip("Published 47772484905/1 evidence directory unavailable")
+    contract = json.loads(PUB_CONTRACT.read_text())
+    monkeypatch.setenv("SEMANTIC_CANDIDATE_SHA256", "4ea4a11cd27f224235bb1ad0a864bd65a4e6786877d98eda174ce02672e7b835")
+
+    rel_mod_path = ROOT / "scripts/release-images.py"
+    orig_runpy = ACC_MOD["runpy"].run_path
+
+    def fake_run_path(path, *args, **kwargs):
+        mod = orig_runpy(path, *args, **kwargs)
+        if Path(path) == rel_mod_path:
+            monkeypatch.setitem(mod["verify_contract"].__globals__, "run", lambda *a: "")
+            monkeypatch.setitem(mod["verify_signed_image"].__globals__, "run", lambda *a: "")
+            monkeypatch.setitem(mod["verify_manifest"].__globals__, "verify_signed_image", lambda *a, **kw: None)
+        return mod
+
+    monkeypatch.setattr(ACC_MOD["runpy"], "run_path", fake_run_path)
+
+    def fake_api(path):
+        if path == "repos/sufiyannadeem/cloudforge-ai/actions/runs/47772484905/attempts/1":
+            return {
+                "head_sha": ACC_MOD["DEFAULT_RELEASE_REVISION"],
+                "head_branch": "main",
+                "event": "workflow_dispatch",
+                "path": ".github/workflows/release-images.yml",
+                "status": "completed",
+                "conclusion": "success",
+            }
+        raise AssertionError(path)
+
+    pulled = []
+
+    def fake_runner(cmd, **kwargs):
+        if cmd[:2] == ["docker", "pull"]:
+            pulled.append(cmd[3])
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            ref = cmd[3]
+            svc = ref.rsplit("/", 1)[1].split("@")[0]
+            if "{{.Id}}" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, contract["provenance"][svc]["image_id"] + "\n", "")
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"Env": []}), "")
+        if "merge-base" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if "diff" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, ".github/workflows/hosted-k8s-acceptance.yml\n", "")
+        if "rev-parse" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "a" * 40 + "\n", "")
+        raise AssertionError(cmd)
+
+    with pytest.raises(ValueError, match="config SHA256 mismatch"):
+        ACC_MOD["verify_reused_application_release"](
+            contract_path=PUB_CONTRACT,
+            bundle_path=PUB_BUNDLE,
+            release_revision=ACC_MOD["DEFAULT_RELEASE_REVISION"],
+            release_run_id="47772484905",
+            release_run_attempt="1",
+            contract_sha256=ACC_MOD["DEFAULT_RELEASE_CONTRACT_SHA256"],
+            profile="portfolio",
+            head_sha="f" * 40,
+            api_fn=fake_api,
+            runner=fake_runner,
+            verify_registry_pulls=True,
+        )
+    assert len(pulled) == 1
+
+    res = ACC_MOD["verify_reused_application_release"](
+        contract_path=PUB_CONTRACT,
+        bundle_path=PUB_BUNDLE,
+        release_revision=ACC_MOD["DEFAULT_RELEASE_REVISION"],
+        release_run_id="47772484905",
+        release_run_attempt="1",
+        contract_sha256=ACC_MOD["DEFAULT_RELEASE_CONTRACT_SHA256"],
+        profile="portfolio",
+        head_sha="f" * 40,
+        api_fn=fake_api,
+        runner=fake_runner,
+        verify_registry_pulls=False,
+    )
+    assert res["status"] == "REUSED_RELEASE_VERIFIED"
+    assert len(res["images"]) == 9
+
+
+def test_acceptance_summary_requires_gitops_mtls_and_four_capabilities():
+    rel = {"release_revision": "717eb53d" + "0" * 32, "head_sha": "717eb53d" + "0" * 32, "release_run": "47772484905/1", "contract_sha256": "a" * 64}
+    ctrl = {"kind_node_image": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:" + "b" * 64, "kind_node_version": "1.35.11"}
+    good_argo = {
+        "status": "PASS",
+        "checks": {
+            "authorized_project_rbac": True, "app_synced_healthy": True, "second_project_synced": True,
+            "cross_project_destination_denied": True, "second_commit_reconciled": True,
+            "positive_control_handshake": True, "neg:no_client_cert": True, "neg:rogue_ca_client_cert": True,
+            "neg:wrong_server_ca": True, "neg:hostname_mismatch": True, "neg:plaintext": True,
+            "positive_control_after_negatives": True,
+        },
+    }
+    caps = {k: True for k in ("ai_kubernetes_agent", "finops_cost_detective", "internal_devops_platform", "terraform_drift_detection", "postgres_tls_and_rbac", "negative_security_controls")}
+    summary = ACC_MOD["build_acceptance_summary"](release_info=rel, controller_info=ctrl, argocd_k8s_result=good_argo, tenant_checks={"status": "PASS"}, capability_checks=caps)
+    assert summary["status"] == "PASS" and summary["gitops_and_mtls"]["valkey_mtls_and_negatives_verified"] is True
+
+    bad_argo = copy.deepcopy(good_argo)
+    bad_argo["checks"]["neg:rogue_ca_client_cert"] = False
+    with pytest.raises(ValueError, match="GitOps/mTLS proofs"):
+        ACC_MOD["build_acceptance_summary"](release_info=rel, controller_info=ctrl, argocd_k8s_result=bad_argo, tenant_checks={"status": "PASS"}, capability_checks=caps)
+
+
+def test_enroll_execution_lock_fails_closed_when_inventory_blocked(tmp_path):
+    unpinned = json.loads((ROOT / "deploy/release/argocd/image-inputs.lock.json").read_text())
+    unpinned["hosted_packet"]["id"] = None
+    unpinned_path = tmp_path / "unpinned-image-inputs.lock.json"
+    unpinned_path.write_text(json.dumps(unpinned))
+    with pytest.raises(ValueError, match="hosted artifact ID"):
+        KIND_MOD["generate_hosted_execution_lock"](
+            profile="full",
+            image_lock_path=unpinned_path,
+            node_lock_path=ROOT / "deploy/release/argocd/kind-node-materials.lock.json",
+            inventory_path=ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json",
+            total_transfer_bytes=900_000_000,
+        )
+    img_lock = json.loads((ROOT / "deploy/release/argocd/image-inputs.lock.json").read_text())
+    img_lock["hosted_packet"]["id"] = 12345
+    img_lock["hosted_packet"]["bytes"] = 435335589
+    img_lock["hosted_packet"]["sha256"] = "a" * 64
+    il_path = tmp_path / "image-inputs.lock.json"
+    il_path.write_text(json.dumps(img_lock))
+    with pytest.raises(ValueError, match="COMPLETE_REVIEWED"):
+        KIND_MOD["generate_hosted_execution_lock"](
+            profile="full",
+            image_lock_path=il_path,
+            node_lock_path=ROOT / "deploy/release/argocd/kind-node-materials.lock.json",
+            inventory_path=ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json",
+            total_transfer_bytes=900_000_000,
+        )
+
+
+def test_workflows_structure_guards_and_no_app_rebuild():
+    for wf_name in ("kind-node.yml", "hosted-k8s-acceptance.yml"):
+        raw = (ROOT / ".github/workflows" / wf_name).read_text()
+        wf = yaml.load(raw, Loader=yaml.BaseLoader)
+        assert set(wf["on"]) == {"workflow_dispatch"}
+        assert wf["permissions"] == {"contents": "read"}
+        assert "persist-credentials: false" in raw
+        assert "docker/build-push-action" not in raw
+        assert "guard-verification-environment.py" in raw
+        assert "--only-binary=:all: --require-hashes" in raw
+        for job in wf["jobs"].values():
+            assert job["environment"] == "release-verification"
+            assert job["runs-on"] == "ubuntu-24.04"
+            for step in job.get("steps", []):
+                uses = step.get("uses", "")
+                if uses:
+                    assert "@" in uses and len(uses.split("@")[1].split()[0]) == 40
+
+    acc_wf = yaml.load((ROOT / ".github/workflows/hosted-k8s-acceptance.yml").read_text(), Loader=yaml.BaseLoader)
+    inputs = acc_wf["on"]["workflow_dispatch"]["inputs"]
+    assert inputs["release_revision"]["default"] == "717eb53d12afab4a69a0c2b278d073972e413f21"
+    assert inputs["release_run_id"]["default"] == "47772484905"
+    assert inputs["release_contract_sha256"]["default"] == "a1ab0a284f43e5115bf994cbe1890b171855632bb5dd2561335d875e22301414"

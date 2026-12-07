@@ -44,14 +44,14 @@ class Manifest(unittest.TestCase):
 class Image(unittest.TestCase):
     def test_lock_exact_and_no_stunnel(s):
         L=json.load(open(D/'apk-lock.json'));ids=sorted(a['id'] for a in L['apks'])
-        s.assertEqual(ids,['libcrypto3-3.5.9-r1','libssl3-3.5.9-r1','valkey-9.0.8-r0','valkey-cli-9.0.8-r0','valkey-tls-9.0.8-r0','zlib-1.4-r0'])
+        s.assertEqual(ids,['busybox-1.37.0-r32','busybox-binsh-1.37.0-r32','libcrypto3-3.5.10-r0','libssl3-3.5.10-r0','ssl_client-1.37.0-r32','valkey-9.0.8-r0','valkey-cli-9.0.8-r0','valkey-tls-9.0.8-r0','zlib-1.4-r0'])
         s.assertFalse(any('stunnel' in a['id'] or 'redis' in a['id'] for a in L['apks']))
     def test_reproducible_build_and_tamper(s):
         out=[]
         for _ in range(2):
-            with tempfile.TemporaryDirectory() as t:
+            with tempfile.TemporaryDirectory(dir=os.environ.get('VALKEY_EVIDENCE_ROOT')) as t:
                 r=subprocess.run([sys.executable,'-I',str(D/'build_image.py'),str(D/'apk-lock.json'),t+'/o'],capture_output=True,text=True,check=True);out.append(json.loads(r.stdout)['manifest_digest'])
-        s.assertEqual(out[0],out[1]);s.assertEqual(out[0],'sha256:f309f4c8ad4b79105c3396af6fc8195ffd672136c031a612eb37abf6128920b3')
+        s.assertEqual(out[0],out[1]);s.assertEqual(out[0],'sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6')
         L=json.load(open(D/'apk-lock.json'));L['apks'][0]['sha256']='0'*64
         with tempfile.TemporaryDirectory() as t:
             Path(t,'l.json').write_text(json.dumps(L));r=subprocess.run([sys.executable,'-I',str(D/'build_image.py'),t+'/l.json',t+'/o'],capture_output=True,text=True)

@@ -10,7 +10,14 @@ _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / 
 from secure_paths import operator_path, confined_file
 
 
-def validate_archive_member(member):
+BASE_ROOT_SYMLINKS = frozenset({
+    '/bin/busybox',
+    '/etc/ssl/cert.pem',
+    '/etc/ssl/certs',
+})
+
+
+def validate_archive_member(member, *, allow_root_symlinks=frozenset()):
     name = member.name.rstrip('/')
     parts = name.split('/')
 
@@ -31,6 +38,9 @@ def validate_archive_member(member):
 
     if member.issym() or member.islnk():
         target = member.linkname
+
+        if member.issym() and target in allow_root_symlinks:
+            return name
 
         need(
             bool(target)
@@ -55,10 +65,10 @@ def validate_archive_member(member):
 
     return name
 
-def validate_archive_tree(entries):
+def validate_archive_tree(entries, *, allow_root_symlinks=frozenset()):
     for name, (member, _) in entries.items():
         need(
-            validate_archive_member(member) == name,
+            validate_archive_member(member, allow_root_symlinks=allow_root_symlinks) == name,
             'archive member identity mismatch'
         )
 
@@ -140,7 +150,7 @@ def main(lockp,out):
         info,t,q1=load_apk(a['path'],a,key);rec_members=[];fdata={}
         for m in t.getmembers():
             if m.name.startswith('.'):continue
-            validate_archive_member(m)
+            validate_archive_member(m, allow_root_symlinks={'/bin/busybox'})
             rec_members.append(m);fdata[m.name]=t.extractfile(m).read() if m.isreg() else b''
             files[m.name.rstrip('/')]=(m,fdata[m.name])
         dbrecs[info['pkgname'][0]]=dbrecord(info,q1,a['bytes'],rec_members,fdata);names.add(info['pkgname'][0])
@@ -155,7 +165,7 @@ def main(lockp,out):
         def add(ti,data=b''):
             # Rebuild every entry from its validated name and the few fields the layer needs;
             # the source TarInfo (PAX data, owner names, link metadata) is never forwarded.
-            validate_archive_member(ti)
+            validate_archive_member(ti, allow_root_symlinks={'/bin/busybox'})
             out=tarfile.TarInfo(ti.name)
             out.type=ti.type;out.mode=ti.mode;out.mtime=SDE
             out.uid=ids.get(ti.uname,0) if ti.uname else 0;out.gid=ids.get(ti.gname,0) if ti.gname else 0
@@ -170,16 +180,16 @@ def main(lockp,out):
         for d in ('var/lib/valkey',):
             if d not in allp:
                 ti=tarfile.TarInfo(d);ti.type=tarfile.DIRTYPE;ti.mode=0o750;ti.uname='valkey';ti.gname='valkey';allp[d]=(ti,b'')
-        validate_archive_tree(allp)
+        validate_archive_tree(allp, allow_root_symlinks={'/bin/busybox'})
         combined = {}
         for member in btar.getmembers():
             if member.name in ('.', './'):
                 continue
-            name = validate_archive_member(member)
+            name = validate_archive_member(member, allow_root_symlinks=BASE_ROOT_SYMLINKS)
             need(name not in combined, 'duplicate base member')
             combined[name] = (member, b'')
         combined.update(allp)
-        validate_archive_tree(combined)
+        validate_archive_tree(combined, allow_root_symlinks=BASE_ROOT_SYMLINKS)
         for p in sorted(allp):
             ti,d=allp[p];ti.name=p;add(ti,d)
     lb=layer.getvalue();ld=sha(lb)

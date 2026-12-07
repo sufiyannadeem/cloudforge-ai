@@ -87,9 +87,10 @@ def compare(up,rend,pinned_image):
                 if r['spec']['template']['spec'].get(fld) and not u['spec']['template']['spec'].get(fld):v.append(f'{fld} enabled {k[1]}')
     return v
 def main(a):
-    up,auth,rm,rc=[operator_path(p,must_exist=True) for p in a[:4]];out=operator_path(a[4]);err=authenticate(up,auth);res={'gate':'argocd_manifests_authenticated_content','violations':[]}
+    out=operator_path(a[4]);err=authenticate(a[0],a[1]);res={'gate':'argocd_manifests_authenticated_content','violations':[]}
     if err:res['violations']=[err]
     else:
+        up,rm,rc=operator_path(a[0],must_exist=True),operator_path(a[2],must_exist=True),operator_path(a[3],must_exist=True)
         pinned=[l.split()[-1] for l in Path(rm).read_text().splitlines() if 'image:' in l and 'argocd:v3.6.3@sha256' in l][0]
         res['violations']=compare([d for d in yaml.safe_load_all(Path(up).read_text()) if d],[d for d in yaml.safe_load_all(Path(rm).read_text()) if d]+[d for d in yaml.safe_load_all(Path(rc).read_text()) if d],pinned)
     Path(out).write_text(json.dumps(res,indent=1));print(json.dumps(res));return 1 if res['violations'] else 0
