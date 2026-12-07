@@ -4,6 +4,14 @@ title = "CloudForge AI Gitleaks configuration"
 useDefault = true
 
 [allowlist]
-description = "Exact synthetic metric identifier, never an entire file"
+description = "Exact synthetic metric identifier and literal public SHA-256/license metadata, never variable hex or entire files"
 regexTarget = "match"
-regexes = ['''^key === "p95_latency_seconds"$''']
+regexes = [
+  '''^key === "p95_latency_seconds"$''',
+  '''^valkey-replacement\.yaml": "f2fac4023de67147a0d0c204c244ec11ef4789537b2d1636bcac9e033103dfd5"$''',
+  '''^argocd-valkey-mtls-values\.yaml": "adc74292f76bbf653d6f1e7ba29a76afda0ac1000805a400b56185e135313730"$''',
+  '''^valkey OCI sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6;$''',
+  '''^key_sha256": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f"$''',
+  '''^gpg_key_sha256": "(?:6e8af687f60cf3f403151c8fb1b26e95e6f9e424ca60cc8f3787bd4466a3ef84|9dc7561bd58ee227248f10d12f4114ce51e909f64f245d76f6927c207b74b129|e171593ac06a3d2114d1dd5fbf97baa084054a70218be52951ae31ea6706e163)"$''',
+  '''^gnupg-keyboxd": "GPL-3\.0-or-later"$''',
+]
