@@ -14,6 +14,8 @@ import sys
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
+WORKSPACE = runpy.run_path(str(ROOT / "scripts/review_workspace.py"))
+MAX_CONFINED_BYTES = WORKSPACE["MAX_JSON_BYTES"]
 DEFAULT_MATERIALS_LOCK = ROOT / "deploy/release/argocd/kind-node-materials.lock.json"
 EXPECTED_K8S_COMMIT = "42b327bab2956b1f7dc113805ac73065e6a7866e"
 EXPECTED_KIND_COMMIT = "407a9675e6d9af1200b5f57f9ca52ec6cdacce74"
@@ -21,6 +23,29 @@ MIN_K8S = (1, 35, 11)
 NODE_PREDICATE = "https://github.com/sufiyannadeem/cloudforge-ai/attestations/kind-node/v1"
 EXPECTED_OWNER = "sufiyannadeem"
 EXPECTED_REPO = "sufiyannadeem/cloudforge-ai"
+
+
+def _extra_roots() -> tuple[Path, ...]:
+    roots = [ROOT.resolve()]
+    rt = os.environ.get("RUNNER_TEMP", "").strip()
+    if rt:
+        roots.append(Path(rt).resolve())
+    return tuple(roots)
+
+
+def _read_confined_bytes(path: Path) -> bytes:
+    with WORKSPACE["open_review_file"](path, extra_roots=_extra_roots()) as stream:
+        data = stream.read(MAX_CONFINED_BYTES + 1)
+    if len(data) > MAX_CONFINED_BYTES:
+        raise ValueError(f"Input file exceeds {MAX_CONFINED_BYTES} byte limit")
+    return data
+
+
+def _write_confined_text(path: Path, content: str, *, overwrite: bool = False) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | (os.O_TRUNC if overwrite else os.O_EXCL)
+    fd = WORKSPACE["open_review_descriptor"](path, flags, extra_roots=_extra_roots())
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(content)
 
 REQUIRED_ARTIFACTS = (
     "kind",
@@ -172,7 +197,8 @@ def _make_opener(ctrl: dict):
 
 def acquire_materials(lock_path: Path, dest: Path, *, opener_fn=None) -> dict:
     """Download and hash-verify every pinned artifact in kind-node-materials.lock.json."""
-    lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    lock_bytes = _read_confined_bytes(lock_path)
+    lock = json.loads(lock_bytes.decode("utf-8"))
     validate_materials_lock(lock)
     dest = Path(os.path.abspath(dest))
     temp_root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
@@ -204,7 +230,7 @@ def acquire_materials(lock_path: Path, dest: Path, *, opener_fn=None) -> dict:
         os.chmod(target, 0o500 if name in ("kind", "kubectl", "kubelet", "kubeadm", "runc") else 0o400)
         verified[name] = item["sha256"]
 
-    materials_sha = hashlib.sha256(lock_path.read_bytes()).hexdigest()
+    materials_sha = hashlib.sha256(lock_bytes).hexdigest()
     receipt = {
         "materials_sha256": materials_sha,
         "kubernetes_version": lock["kubernetes_version"],
@@ -213,7 +239,7 @@ def acquire_materials(lock_path: Path, dest: Path, *, opener_fn=None) -> dict:
         "artifacts": verified,
         "images": {k: lock["images"][k]["digest"] for k in REQUIRED_IMAGES},
     }
-    (dest / "materials-receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _write_confined_text(dest / "materials-receipt.json", json.dumps(receipt, indent=2, sort_keys=True) + "\n")
     return receipt
 
 
@@ -263,10 +289,13 @@ def generate_hosted_execution_lock(
     rev = runpy.run_path(str(ROOT / "deploy/release/argocd/review_inputs.py"))
     if profile not in rev["RUNNER_MINUTES"]:
         raise ValueError(f"Unsupported execution profile: {profile}")
+    img_bytes = _read_confined_bytes(image_lock_path)
+    node_bytes = _read_confined_bytes(node_lock_path)
+    inv_bytes = _read_confined_bytes(inventory_path)
     img_lock = rev["load_lock"](image_lock_path)
     pkt = rev["artifact"](img_lock)
     unpacked_bytes = sum(entry["bytes"] for entry in img_lock["files"].values())
-    inv = json.loads(inventory_path.read_text(encoding="utf-8"))
+    inv = json.loads(inv_bytes.decode("utf-8"))
     if inv.get("status") != "COMPLETE_REVIEWED":
         raise ValueError("hosted-acquisition-inventory.json must be COMPLETE_REVIEWED before execution lock enrollment")
     k8s_it = runpy.run_path(str(ROOT / "deploy/release/valkey-core/argocd_k8s_integration.py"))
@@ -282,9 +311,9 @@ def generate_hosted_execution_lock(
         "packet_transfer_bytes": pkt["bytes"],
         "retained_artifact_bytes": int(retained_artifact_bytes),
         "minimum_free_disk_bytes": min_disk,
-        "image_lock_sha256": hashlib.sha256(image_lock_path.read_bytes()).hexdigest(),
-        "node_lock_sha256": hashlib.sha256(node_lock_path.read_bytes()).hexdigest(),
-        "inventory_sha256": hashlib.sha256(inventory_path.read_bytes()).hexdigest(),
+        "image_lock_sha256": hashlib.sha256(img_bytes).hexdigest(),
+        "node_lock_sha256": hashlib.sha256(node_bytes).hexdigest(),
+        "inventory_sha256": hashlib.sha256(inv_bytes).hexdigest(),
     }
 
 
@@ -315,13 +344,14 @@ def main() -> int:
     elif args.cmd == "acquire":
         print(json.dumps(acquire_materials(args.lock, args.output), sort_keys=True))
     elif args.cmd == "emit-lock":
-        lock = json.loads(args.materials_lock.read_text(encoding="utf-8"))
+        mat_bytes = _read_confined_bytes(args.materials_lock)
+        lock = json.loads(mat_bytes.decode("utf-8"))
         validate_materials_lock(lock)
-        mat_sha = hashlib.sha256(args.materials_lock.read_bytes()).hexdigest()
+        mat_sha = hashlib.sha256(mat_bytes).hexdigest()
         pred = build_kind_node_predicate(lock["kubernetes_version"], args.build_revision, mat_sha)
         node_lock = generate_kind_node_lock(args.image, lock["kubernetes_version"], args.build_revision, mat_sha)
-        args.predicate_out.write_text(json.dumps(pred, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        args.lock_out.write_text(json.dumps(node_lock, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        _write_confined_text(args.predicate_out, json.dumps(pred, indent=2, sort_keys=True) + "\n")
+        _write_confined_text(args.lock_out, json.dumps(node_lock, indent=2, sort_keys=True) + "\n")
         print(json.dumps(node_lock, sort_keys=True))
     elif args.cmd == "enroll-execution-lock":
         policy = generate_hosted_execution_lock(
@@ -331,8 +361,9 @@ def main() -> int:
             inventory_path=args.inventory,
             total_transfer_bytes=args.total_transfer_bytes,
         )
-        args.output.write_text(json.dumps(policy, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(json.dumps({"sha256": hashlib.sha256(args.output.read_bytes()).hexdigest(), "output": str(args.output)}, sort_keys=True))
+        _write_confined_text(args.output, json.dumps(policy, indent=2, sort_keys=True) + "\n", overwrite=True)
+        out_sha = hashlib.sha256(_read_confined_bytes(args.output)).hexdigest()
+        print(json.dumps({"sha256": out_sha, "output": str(args.output)}, sort_keys=True))
     return 0
 
 

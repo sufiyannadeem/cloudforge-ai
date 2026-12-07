@@ -362,3 +362,54 @@ def test_workflows_structure_guards_and_no_app_rebuild():
     assert inputs["release_revision"]["default"] == "717eb53d12afab4a69a0c2b278d073972e413f21"
     assert inputs["release_run_id"]["default"] == "47772484905"
     assert inputs["release_contract_sha256"]["default"] == "a1ab0a284f43e5115bf994cbe1890b171855632bb5dd2561335d875e22301414"
+
+
+def test_confined_cli_io_rejects_traversal_symlinks_and_outside_paths(tmp_path, monkeypatch):
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    real_file = tmp_path / "good.json"
+    real_file.write_text('{"ok": true}\n', encoding="utf-8")
+    link_file = tmp_path / "link.json"
+    link_file.symlink_to(real_file)
+
+    assert json.loads(KIND_MOD["_read_confined_bytes"](real_file).decode("utf-8")) == {"ok": True}
+    assert json.loads(ACC_MOD["_read_confined_bytes"](real_file).decode("utf-8")) == {"ok": True}
+
+    for bad in (Path("/etc/passwd"), tmp_path / ".." / tmp_path.name / "good.json", link_file):
+        with pytest.raises(ValueError):
+            KIND_MOD["_read_confined_bytes"](bad)
+        with pytest.raises(ValueError):
+            ACC_MOD["_read_confined_bytes"](bad)
+        with pytest.raises(ValueError):
+            KIND_MOD["_write_confined_text"](bad, "{}\n")
+        with pytest.raises(ValueError):
+            ACC_MOD["_write_confined_text"](bad, "{}\n")
+
+    out_lock = tmp_path / "kind-node.lock.json"
+    out_pred = tmp_path / "kind-node-predicate.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "kind_node_lock.py",
+            "emit-lock",
+            "--image",
+            f"ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:{'d' * 64}",
+            "--build-revision",
+            "a" * 40,
+            "--lock-out",
+            str(out_lock),
+            "--predicate-out",
+            str(out_pred),
+        ],
+    )
+    assert KIND_MOD["main"]() == 0
+    assert json.loads(out_lock.read_text(encoding="utf-8"))["version"] == "1.35.11"
+    assert json.loads(out_pred.read_text(encoding="utf-8"))["build_revision"] == "a" * 40
+
+
+def test_hosted_acceptance_script_has_no_hardcoded_kube_token_or_tmp_mounts():
+    src = (ROOT / "scripts/ci/hosted_k8s_acceptance.py").read_text(encoding="utf-8")
+    assert "synthetic-k8s-token" not in src
+    assert '"/tmp"' not in src
+    assert "/var/run/cloudforge-scratch" in src
+    assert "/var/lib/cloudforge/terraform" in src
+    assert '"fsGroup": 10001' in src

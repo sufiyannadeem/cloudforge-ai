@@ -23,12 +23,38 @@ import tempfile
 import secrets
 
 ROOT = Path(__file__).resolve().parents[2]
+WORKSPACE = runpy.run_path(str(ROOT / "scripts/review_workspace.py"))
+MAX_CONFINED_BYTES = WORKSPACE["MAX_JSON_BYTES"]
 EXPECTED_REPO = "sufiyannadeem/cloudforge-ai"
 EXPECTED_OWNER = "sufiyannadeem"
 DEFAULT_RELEASE_REVISION = "717eb53d12afab4a69a0c2b278d073972e413f21"
 DEFAULT_RELEASE_RUN_ID = "47772484905"
 DEFAULT_RELEASE_RUN_ATTEMPT = "1"
 DEFAULT_RELEASE_CONTRACT_SHA256 = "a1ab0a284f43e5115bf994cbe1890b171855632bb5dd2561335d875e22301414"
+
+
+def _extra_roots(repo_root: Path = ROOT) -> tuple[Path, ...]:
+    roots = [repo_root.resolve(), Path.home() / ".local/state/cloudforge"]
+    rt = os.environ.get("RUNNER_TEMP", "").strip()
+    if rt:
+        roots.append(Path(rt).resolve())
+    return tuple(roots)
+
+
+def _read_confined_bytes(path: Path, *, repo_root: Path = ROOT) -> bytes:
+    with WORKSPACE["open_review_file"](path, extra_roots=_extra_roots(repo_root)) as stream:
+        data = stream.read(MAX_CONFINED_BYTES + 1)
+    if len(data) > MAX_CONFINED_BYTES:
+        raise ValueError(f"Input file exceeds {MAX_CONFINED_BYTES} byte limit")
+    return data
+
+
+def _write_confined_text(path: Path, content: str, *, repo_root: Path = ROOT) -> None:
+    fd = WORKSPACE["open_review_descriptor"](
+        path, os.O_WRONLY | os.O_EXCL | os.O_CREAT, extra_roots=_extra_roots(repo_root),
+    )
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(content)
 
 # Verified non-application-image infrastructure paths allowed across reused-release commits.
 INFRA_ONLY_ALLOWED_PREFIXES = (
@@ -221,8 +247,8 @@ def verify_reused_application_release(
             os.chmod(td, 0o700)
             snap_c = Path(td) / "release-contract.json"
             snap_b = Path(td) / "release-contract.sigstore.json"
-            snap_c.write_bytes(contract_path.read_bytes())
-            snap_b.write_bytes(bundle_path.read_bytes())
+            snap_c.write_bytes(_read_confined_bytes(contract_path, repo_root=repo_root))
+            snap_b.write_bytes(_read_confined_bytes(bundle_path, repo_root=repo_root))
             manifest = release_mod["verify_contract"](snap_c, snap_b, contract_sha256, EXPECTED_REPO, release_revision)
         release_mod["verify_manifest"](
             manifest, EXPECTED_REPO, release_revision, str(release_run_id), str(release_run_attempt),
@@ -374,7 +400,7 @@ def _apply_and_wait_service_deployment(runner, gate, ctx: str, yaml_mod, *, name
                 "metadata": {"labels": {"app": name}},
                 "spec": {
                     "automountServiceAccountToken": False,
-                    "securityContext": {"runAsNonRoot": True, "runAsUser": 10001, "runAsGroup": 10001, "seccompProfile": {"type": "RuntimeDefault"}},
+                    "securityContext": {"runAsNonRoot": True, "runAsUser": 10001, "runAsGroup": 10001, "fsGroup": 10001, "seccompProfile": {"type": "RuntimeDefault"}},
                     "containers": [container],
                     "volumes": volumes or [],
                 },
@@ -405,8 +431,8 @@ def run_kind_nine_image_acceptance(
     if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise ValueError("Hosted GitHub Actions runner required")
 
-    release_info = json.loads(release_info_path.read_text(encoding="utf-8"))
-    argo_res = json.loads(argocd_k8s_path.read_text(encoding="utf-8"))
+    release_info = json.loads(_read_confined_bytes(release_info_path, repo_root=repo_root).decode("utf-8"))
+    argo_res = json.loads(_read_confined_bytes(argocd_k8s_path, repo_root=repo_root).decode("utf-8"))
     gitops_ev = _validate_argocd_k8s_evidence(argo_res)
 
     k8s_it = runpy.run_path(str(repo_root / "deploy/release/valkey-core/argocd_k8s_integration.py"))
@@ -468,6 +494,7 @@ def run_kind_nine_image_acceptance(
             ai_dep_secret = secrets.token_hex(32)
             inf_secret = secrets.token_hex(32)
             pg_admin_pw = secrets.token_hex(16)
+            mock_k8s_token = secrets.token_hex(16)
             roles = ["cf_migrator", "cf_project", "cf_infrastructure", "cf_deployment", "cf_aiops", "cf_finops_project", "cf_finops_audit", "cf_drift", "cf_inference"]
             role_pws = {r: secrets.token_hex(16) for r in roles}
 
@@ -483,7 +510,7 @@ def run_kind_nine_image_acceptance(
                         "apiVersion": "v1", "kind": "Config",
                         "clusters": [{"name": "mock", "cluster": {"server": "https://cf-k8s-mock.cloudforge.svc:8443", "certificate-authority": "/tls/ca.crt"}}],
                         "contexts": [{"name": "mock", "context": {"cluster": "mock", "user": "mock"}}],
-                        "current-context": "mock", "users": [{"name": "mock", "user": {"token": "synthetic-k8s-token"}}],
+                        "current-context": "mock", "users": [{"name": "mock", "user": {"token": mock_k8s_token}}],
                     }),
                     "server.py": "import http.server,json,ssl\nclass H(http.server.BaseHTTPRequestHandler):\n def do_GET(s): s.send_response(200); s.send_header('Content-Type','application/json'); s.end_headers(); s.wfile.write(b'{\"kind\":\"Status\",\"status\":\"Success\"}')\n def do_POST(s): s.do_GET()\n def log_message(s,*a): pass\nsrv=http.server.ThreadingHTTPServer(('0.0.0.0',8443),H); ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain('/tls/k8s.crt','/tls/k8s.key'); srv.socket=ctx.wrap_socket(srv.socket,server_side=True); srv.serve_forever()\n",
                 }},
@@ -534,12 +561,18 @@ def run_kind_nine_image_acceptance(
                 runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "postgres", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input_text=(repo_root / "deploy/postgres" / grant_sql).read_text(encoding="utf-8"), text=True, check=True, timeout=60)
             runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "cf_migrator", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input_text="INSERT INTO auth_users (username,password_hash,role,active) VALUES ('kind-op','unused','platform-engineer',true) ON CONFLICT (username) DO NOTHING; INSERT INTO projects (id,name,description,repository_url,default_branch,status,created_by) VALUES ('11111111-1111-4111-8111-111111111111','cf-kind-e2e','Kind E2E project','https://example.invalid/repo','main','active','kind-op') ON CONFLICT DO NOTHING;", text=True, check=True, timeout=30)
 
-            common_env = [{"name": "APP_ENV", "value": "production"}, {"name": "DATABASE_AUTH_MODE", "value": "password"}, {"name": "AWS_EC2_METADATA_DISABLED", "value": "true"}, {"name": "CLOUDFORGE_FRONTEND_KEY", "value": fe_secret}]
+            scratch_dir = "/var/run/cloudforge-scratch"
+            tf_workspace = "/var/lib/cloudforge/terraform"
+            scratch_vm = [{"name": "scratch", "mountPath": scratch_dir}]
+            scratch_vol = [{"name": "scratch", "emptyDir": {"medium": "Memory", "sizeLimit": "64Mi"}}]
+            tf_vm = [{"name": "tf-work", "mountPath": tf_workspace}]
+            tf_vol = [{"name": "tf-work", "emptyDir": {"medium": "Memory", "sizeLimit": "64Mi"}}]
+            common_env = [{"name": "APP_ENV", "value": "production"}, {"name": "DATABASE_AUTH_MODE", "value": "password"}, {"name": "AWS_EC2_METADATA_DISABLED", "value": "true"}, {"name": "CLOUDFORGE_FRONTEND_KEY", "value": fe_secret}, {"name": "TMPDIR", "value": scratch_dir}]
             _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="project-service", image=selected["images"]["project-service"], port=8080, env=common_env + [{"name": "SERVER_PORT", "value": "8080"}, {"name": "DATABASE_URL", "value": dsn("cf_project")}], volume_mounts=tls_vm, volumes=tls_vol)
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="infrastructure-service", image=selected["images"]["infrastructure-service"], port=8081, env=common_env + [{"name": "SERVER_PORT", "value": "8081"}, {"name": "DATABASE_URL", "value": dsn("cf_infrastructure")}, {"name": "TERRAFORM_READ_ONLY", "value": "true"}, {"name": "TERRAFORM_WORKSPACE_ROOT", "value": "/tmp"}], volume_mounts=tls_vm + [{"name": "tmp", "mountPath": "/tmp"}], volumes=tls_vol + [{"name": "tmp", "emptyDir": {}}])
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="deployment-service", image=selected["images"]["deployment-service"], port=8082, env=common_env + [{"name": "SERVER_PORT", "value": "8082"}, {"name": "DATABASE_URL", "value": dsn("cf_deployment")}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}, {"name": "DEPLOYMENT_EXECUTOR", "value": "kubernetes"}, {"name": "KUBECONFIG", "value": "/k8s/kubeconfig.yaml"}], volume_mounts=tls_vm + [{"name": "k8s", "mountPath": "/k8s", "readOnly": True}, {"name": "tmp", "mountPath": "/tmp"}], volumes=tls_vol + [{"name": "k8s", "configMap": {"name": "cf-k8s-mock-cfg"}}, {"name": "tmp", "emptyDir": {}}])
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="finops-service", image=selected["images"]["finops-service"], port=8091, env=common_env + [{"name": "FINOPS_PROJECT_DATABASE_URL", "value": dsn("cf_finops_project")}, {"name": "FINOPS_AUDIT_DATABASE_URL", "value": dsn("cf_finops_audit")}, {"name": "CLOUDFORGE_AWS_BILLING_ENABLED", "value": "false"}], volume_mounts=tls_vm + [{"name": "tmp", "mountPath": "/tmp"}], volumes=tls_vol + [{"name": "tmp", "emptyDir": {}}])
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="aiops-service", image=selected["images"]["aiops-service"], port=8090, env=common_env + [{"name": "DATABASE_URL", "value": dsn("cf_aiops")}, {"name": "AI_PROVIDER", "value": "disabled"}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}], volume_mounts=tls_vm + [{"name": "tmp", "mountPath": "/tmp"}], volumes=tls_vol + [{"name": "tmp", "emptyDir": {}}])
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="infrastructure-service", image=selected["images"]["infrastructure-service"], port=8081, env=common_env + [{"name": "SERVER_PORT", "value": "8081"}, {"name": "DATABASE_URL", "value": dsn("cf_infrastructure")}, {"name": "TERRAFORM_READ_ONLY", "value": "true"}, {"name": "TERRAFORM_WORKSPACE_ROOT", "value": tf_workspace}], volume_mounts=tls_vm + scratch_vm + tf_vm, volumes=tls_vol + scratch_vol + tf_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="deployment-service", image=selected["images"]["deployment-service"], port=8082, env=common_env + [{"name": "SERVER_PORT", "value": "8082"}, {"name": "DATABASE_URL", "value": dsn("cf_deployment")}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}, {"name": "DEPLOYMENT_EXECUTOR", "value": "kubernetes"}, {"name": "KUBECONFIG", "value": "/k8s/kubeconfig.yaml"}], volume_mounts=tls_vm + [{"name": "k8s", "mountPath": "/k8s", "readOnly": True}] + scratch_vm, volumes=tls_vol + [{"name": "k8s", "configMap": {"name": "cf-k8s-mock-cfg"}}] + scratch_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="finops-service", image=selected["images"]["finops-service"], port=8091, env=common_env + [{"name": "FINOPS_PROJECT_DATABASE_URL", "value": dsn("cf_finops_project")}, {"name": "FINOPS_AUDIT_DATABASE_URL", "value": dsn("cf_finops_audit")}, {"name": "CLOUDFORGE_AWS_BILLING_ENABLED", "value": "false"}], volume_mounts=tls_vm + scratch_vm, volumes=tls_vol + scratch_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="aiops-service", image=selected["images"]["aiops-service"], port=8090, env=common_env + [{"name": "DATABASE_URL", "value": dsn("cf_aiops")}, {"name": "AI_PROVIDER", "value": "disabled"}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}], volume_mounts=tls_vm + scratch_vm, volumes=tls_vol + scratch_vol)
             _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="inference-worker", image=selected["inference_image"], port=8443, env=[{"name": "APP_ENV", "value": "production"}, {"name": "AI_WORKLOAD", "value": "inference"}, {"name": "AI_PROVIDER", "value": "disabled"}, {"name": "AI_INTERNAL_KEY_FILE", "value": "/tls/inf-hmac"}], volume_mounts=[{"name": "tls", "mountPath": "/tls", "readOnly": True}, {"name": "inf-tls", "mountPath": "/var/run/inference-tls", "readOnly": True}], volumes=[{"name": "tls", "secret": {"secretName": "cf-tls"}}, {"name": "inf-tls", "secret": {"secretName": "cf-tls", "items": [{"key": "inf.crt", "path": "tls.crt"}, {"key": "inf.key", "path": "tls.key"}]}}])
 
             # Execute real E2E driver inside cluster covering all 4 functional capabilities + Postgres TLS + negative controls
@@ -604,7 +637,7 @@ def run_kind_nine_image_acceptance(
         if cluster_started:
             runner([str(kind_bin), "delete", "cluster", "--name", cluster_name], check=False, timeout=120)
 
-    output_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _write_confined_text(output_path, json.dumps(summary, indent=2, sort_keys=True) + "\n", repo_root=repo_root)
     return summary
 
 
@@ -681,7 +714,7 @@ def main() -> int:
             profile=args.profile,
             head_sha=args.head_sha,
         )
-        args.output.write_text(json.dumps(res, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        _write_confined_text(args.output, json.dumps(res, indent=2, sort_keys=True) + "\n")
         print(json.dumps({"status": res["status"], "release_run": res["release_run"], "image_count": len(res["images"])}, sort_keys=True))
     elif args.cmd == "verify-controllers":
         print(json.dumps(verify_controller_prerequisites(), sort_keys=True))
