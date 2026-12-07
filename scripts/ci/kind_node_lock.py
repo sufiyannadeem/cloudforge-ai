@@ -7,8 +7,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -63,7 +65,29 @@ REQUIRED_ARTIFACTS = (
     "kind_source",
     "kubernetes_source",
 )
-REQUIRED_IMAGES = ("node_base", "etcd", "pause", "coredns")
+REQUIRED_IMAGES = (
+    "node_base",
+    "kube_cross",
+    "go_runner",
+    "distroless_iptables",
+    "setcap",
+    "etcd",
+    "pause",
+    "coredns",
+)
+IMAGE_DIGEST_PREFIXES = {
+    "node_base": "docker.io/kindest/base@sha256:",
+    "kube_cross": "registry.k8s.io/build-image/kube-cross@sha256:",
+    "go_runner": "registry.k8s.io/build-image/go-runner@sha256:",
+    "distroless_iptables": "registry.k8s.io/build-image/distroless-iptables@sha256:",
+    "setcap": "registry.k8s.io/build-image/setcap@sha256:",
+    "etcd": "registry.k8s.io/etcd@sha256:",
+    "pause": "registry.k8s.io/pause@sha256:",
+    "coredns": "registry.k8s.io/coredns/coredns@sha256:",
+}
+TRANSITIVE_BUILD_IMAGES = ("kube_cross", "go_runner", "distroless_iptables", "setcap")
+K8S_PROMO_IDENTITY = "krel-trust@k8s-releng-prod.iam.gserviceaccount.com"
+K8S_PROMO_ISSUER = "https://accounts.google.com"
 
 
 def parse_k8s_version(version: str) -> tuple[int, int, int]:
@@ -129,8 +153,15 @@ def validate_materials_lock(lock: dict) -> list[str]:
     for name in REQUIRED_IMAGES:
         img = images[name]
         dig = img.get("digest")
+        ref = img.get("ref")
+        prefix = IMAGE_DIGEST_PREFIXES[name]
+        repo_prefix = prefix.split("@sha256:", 1)[0] + ":"
         if not isinstance(dig, str) or not re.fullmatch(r"[a-z0-9][a-z0-9.:/_-]*@sha256:[0-9a-f]{64}", dig):
             raise ValueError(f"Unresolved digest-pinned image for {name}")
+        if not dig.startswith(prefix):
+            raise ValueError(f"Unexpected repository digest for {name}: {dig}")
+        if not isinstance(ref, str) or not ref.startswith(repo_prefix) or ":" not in ref[len(repo_prefix) - 1:]:
+            raise ValueError(f"Unexpected tagged reference for {name}: {ref!r}")
     if total_bytes > 2 * 1024 * 1024 * 1024:
         raise ValueError("Kind materials total byte budget exceeded")
     return []
@@ -317,6 +348,182 @@ def generate_hosted_execution_lock(
     }
 
 
+def _extract_ref_tag(ref: str) -> str:
+    if ":" not in ref:
+        raise ValueError(f"Missing image tag in reference: {ref!r}")
+    tag = ref.rsplit(":", 1)[1]
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", tag):
+        raise ValueError(f"Invalid image tag in reference: {ref!r}")
+    return tag
+
+
+def _confined_temp_dir(path: Path) -> Path:
+    temp_root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    candidate = Path(os.path.abspath(path))
+    if any(p.is_symlink() for p in (candidate, *candidate.parents)):
+        raise ValueError(f"Symlink path not permitted under RUNNER_TEMP: {path}")
+    resolved = candidate.resolve(strict=True)
+    if not resolved.is_dir() or not resolved.is_relative_to(temp_root) or resolved == temp_root:
+        raise ValueError(f"Directory must exist inside RUNNER_TEMP: {path}")
+    return resolved
+
+
+def _verify_k8s_source_pins(k8s_src: Path, lock: dict) -> dict[str, str]:
+    cross_tag = _extract_ref_tag(lock["images"]["kube_cross"]["ref"])
+    cross_ver = _read_confined_bytes(k8s_src / "build/build-image/cross/VERSION").decode("utf-8").strip()
+    if cross_ver != cross_tag:
+        raise ValueError(f"Kubernetes kube-cross VERSION {cross_ver!r} != lock tag {cross_tag!r}")
+
+    common_sh = _read_confined_bytes(k8s_src / "build/common.sh").decode("utf-8")
+    expected_defaults = {
+        "__default_distroless_iptables_version": _extract_ref_tag(lock["images"]["distroless_iptables"]["ref"]),
+        "__default_go_runner_version": _extract_ref_tag(lock["images"]["go_runner"]["ref"]),
+        "__default_setcap_version": _extract_ref_tag(lock["images"]["setcap"]["ref"]),
+    }
+    for var_name, expected_val in expected_defaults.items():
+        m = re.search(rf"^readonly {var_name}=([^\s#]+)$", common_sh, flags=re.MULTILINE)
+        actual_val = m.group(1) if m else None
+        if actual_val != expected_val:
+            raise ValueError(f"Kubernetes {var_name}={actual_val!r} != lock tag {expected_val!r}")
+    return {"kube_cross": cross_tag, **expected_defaults}
+
+
+def build_env_overrides(lock: dict) -> dict[str, str]:
+    """Build exact digest-pinned environment overrides consumed by Kind and K8s Makefiles."""
+    imgs = lock["images"]
+    cross_tag = _extract_ref_tag(imgs["kube_cross"]["ref"])
+    cross_sha = imgs["kube_cross"]["digest"].split("@sha256:", 1)[1]
+    go_runner_dig = imgs["go_runner"]["digest"]
+    return {
+        "KIND_NODE_BASE_IMAGE": imgs["node_base"]["digest"],
+        "KUBE_CROSS_IMAGE": "registry.k8s.io/build-image/kube-cross",
+        "KUBE_CROSS_VERSION": f"{cross_tag}@sha256:{cross_sha}",
+        "KUBE_GORUNNER_IMAGE": go_runner_dig,
+        "KUBE_APISERVER_BASE_IMAGE": go_runner_dig,
+        "KUBE_CONTROLLER_MANAGER_BASE_IMAGE": go_runner_dig,
+        "KUBE_SCHEDULER_BASE_IMAGE": go_runner_dig,
+        "KUBECTL_BASE_IMAGE": go_runner_dig,
+        "KUBE_PROXY_BASE_IMAGE": imgs["distroless_iptables"]["digest"],
+        "KUBE_BUILD_SETCAP_IMAGE": imgs["setcap"]["digest"],
+        "KUBE_BUILD_PULL_LATEST_IMAGES": "n",
+    }
+
+
+def _digest_in_repo_digests(pinned_digest: str, repo_digests: list[str]) -> bool:
+    accepted = {pinned_digest}
+    if pinned_digest.startswith("docker.io/"):
+        accepted.add(pinned_digest.removeprefix("docker.io/"))
+    return any(entry in accepted for entry in repo_digests)
+
+
+def _verify_image_digest(digest_ref: str, *, runner) -> dict:
+    runner(["docker", "pull", "--platform", "linux/amd64", digest_ref], capture_output=True, text=True, check=True)
+    proc = runner(["docker", "image", "inspect", digest_ref, "--format", "{{json .}}"], capture_output=True, text=True, check=True)
+    meta = json.loads(proc.stdout)
+    if meta.get("Os") != "linux" or meta.get("Architecture") != "amd64":
+        raise ValueError(f"Unexpected platform {meta.get('Os')}/{meta.get('Architecture')} for {digest_ref}")
+    if not _digest_in_repo_digests(digest_ref, meta.get("RepoDigests") or []):
+        raise ValueError(f"Pulled image RepoDigests mismatch for {digest_ref}")
+    return meta
+
+
+def _verify_kind_base_contract(node_base: str, meta: dict, *, runner) -> None:
+    entrypoint = (meta.get("Config") or {}).get("Entrypoint")
+    if entrypoint != ["/usr/local/bin/entrypoint", "/sbin/init"]:
+        raise ValueError(f"Incompatible Kind base entrypoint {entrypoint!r} for {node_base}")
+    probe_script = (
+        "set -eu; "
+        "test -s /etc/containerd/config.toml; "
+        "grep -qE '^version = 2$' /etc/containerd/config.toml; "
+        "grep -q 'sandbox_image' /etc/containerd/config.toml; "
+        "test -x /usr/local/bin/entrypoint; "
+        "test -e /sbin/init; "
+        "for b in containerd ctr runc crictl; do command -v \"$b\" >/dev/null; done; "
+        "for p in host-local loopback portmap ptp; do test -x \"/opt/cni/bin/$p\"; done"
+    )
+    runner(["docker", "run", "--rm", "--entrypoint=/bin/sh", node_base, "-ec", probe_script], capture_output=True, text=True, check=True)
+
+
+def _verify_toolchain_and_arch(kind_bin: Path, kind_item: dict, expected_kind_ver: str, *, runner, host_arch: str | None) -> None:
+    arch = (host_arch if host_arch is not None else platform.machine()).lower()
+    if arch not in {"x86_64", "amd64"}:
+        raise ValueError(f"Unsupported host architecture for linux/amd64 Kind build: {arch}")
+    for cmd in (
+        ["docker", "buildx", "version"],
+        ["cosign", "version"],
+        ["tar", "--version"],
+        ["make", "--version"],
+        ["jq", "--version"],
+    ):
+        runner(cmd, capture_output=True, text=True, check=True)
+    docker_arch = runner(["docker", "info", "--format", "{{.Architecture}}"], capture_output=True, text=True, check=True).stdout.strip().lower()
+    if docker_arch not in {"x86_64", "amd64"}:
+        raise ValueError(f"Unsupported Docker daemon architecture: {docker_arch}")
+
+    digest = hashlib.sha256()
+    count = 0
+    with WORKSPACE["open_review_file"](kind_bin, extra_roots=_extra_roots()) as stream:
+        while True:
+            chunk = stream.read(65536)
+            if not chunk:
+                break
+            count += len(chunk)
+            if count > kind_item["bytes"]:
+                raise ValueError("kind binary exceeds pinned byte count")
+            digest.update(chunk)
+    if count != kind_item["bytes"] or digest.hexdigest() != kind_item["sha256"]:
+        raise ValueError("kind binary size/sha256 differs from materials lock")
+    kind_ver = runner([str(kind_bin), "version"], capture_output=True, text=True, check=True).stdout
+    if expected_kind_ver not in kind_ver:
+        raise ValueError(f"Unexpected kind version output: {kind_ver!r}")
+
+
+def preflight_kind_build(
+    *,
+    lock_path: Path,
+    materials_dir: Path,
+    k8s_src: Path,
+    env_out: Path | None = None,
+    runner=subprocess.run,
+    host_arch: str | None = None,
+) -> dict:
+    """Verify host arch, toolchain, K8s transitive refs, Cosign promo sigs, and Kind base contract."""
+    lock = json.loads(_read_confined_bytes(lock_path).decode("utf-8"))
+    validate_materials_lock(lock)
+    mat_dir = _confined_temp_dir(materials_dir)
+    k8s_dir = _confined_temp_dir(k8s_src)
+    _verify_toolchain_and_arch(mat_dir / "kind", lock["artifacts"]["kind"], lock["kind_version"], runner=runner, host_arch=host_arch)
+    source_pins = _verify_k8s_source_pins(k8s_dir, lock)
+
+    verified_images = {}
+    for name in ("node_base", *TRANSITIVE_BUILD_IMAGES):
+        digest_ref = lock["images"][name]["digest"]
+        meta = _verify_image_digest(digest_ref, runner=runner)
+        if name == "node_base":
+            _verify_kind_base_contract(digest_ref, meta, runner=runner)
+        else:
+            runner(
+                ["cosign", "verify", "--certificate-identity", K8S_PROMO_IDENTITY, "--certificate-oidc-issuer", K8S_PROMO_ISSUER, digest_ref],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        verified_images[name] = digest_ref
+
+    env_map = build_env_overrides(lock)
+    if env_out is not None:
+        env_lines = "".join(f"{k}={v}\n" for k, v in env_map.items())
+        _write_confined_text(env_out, env_lines, overwrite=True)
+    return {
+        "status": "PREFLIGHT_OK",
+        "kind_version": lock["kind_version"],
+        "kubernetes_version": lock["kubernetes_version"],
+        "source_pins": source_pins,
+        "verified_images": verified_images,
+        "env": env_map,
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -324,6 +531,11 @@ def main() -> int:
     p_acq = sub.add_parser("acquire")
     p_acq.add_argument("--lock", type=Path, default=DEFAULT_MATERIALS_LOCK)
     p_acq.add_argument("--output", type=Path, required=True)
+    p_pre = sub.add_parser("preflight")
+    p_pre.add_argument("--lock", type=Path, default=DEFAULT_MATERIALS_LOCK)
+    p_pre.add_argument("--materials-dir", type=Path, required=True)
+    p_pre.add_argument("--k8s-src", type=Path, required=True)
+    p_pre.add_argument("--env-out", type=Path, required=True)
     p_lock = sub.add_parser("emit-lock")
     p_lock.add_argument("--image", required=True)
     p_lock.add_argument("--build-revision", required=True)
@@ -343,6 +555,16 @@ def main() -> int:
         print(json.dumps(verify_zero_cash_and_env(), sort_keys=True))
     elif args.cmd == "acquire":
         print(json.dumps(acquire_materials(args.lock, args.output), sort_keys=True))
+    elif args.cmd == "preflight":
+        print(json.dumps(
+            preflight_kind_build(
+                lock_path=args.lock,
+                materials_dir=args.materials_dir,
+                k8s_src=args.k8s_src,
+                env_out=args.env_out,
+            ),
+            sort_keys=True,
+        ))
     elif args.cmd == "emit-lock":
         mat_bytes = _read_confined_bytes(args.materials_lock)
         lock = json.loads(mat_bytes.decode("utf-8"))

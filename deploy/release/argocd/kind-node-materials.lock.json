@@ -94,8 +94,24 @@
   },
   "images": {
     "node_base": {
-      "ref": "docker.io/library/debian:trixie-slim",
-      "digest": "docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
+      "ref": "docker.io/kindest/base:v20260820-69b56db7",
+      "digest": "docker.io/kindest/base@sha256:8098fa3cae05bc15d9c4b93a566d19e1f8e65a25e26ebeb993b6cb41142cf791"
+    },
+    "kube_cross": {
+      "ref": "registry.k8s.io/build-image/kube-cross:v1.35.0-go1.26.11-bullseye.0",
+      "digest": "registry.k8s.io/build-image/kube-cross@sha256:a54c536a10247803991f6c9a11f4750e2a67aa0ba1a16b3ccbd62a48bfb43f3d"
+    },
+    "go_runner": {
+      "ref": "registry.k8s.io/build-image/go-runner:v2.4.0-go1.26.11-bookworm.0",
+      "digest": "registry.k8s.io/build-image/go-runner@sha256:57e0d829219aa77891b2d642005406d05c9270ddac16e6401e2f07e8eba93e88"
+    },
+    "distroless_iptables": {
+      "ref": "registry.k8s.io/build-image/distroless-iptables:v0.9.10",
+      "digest": "registry.k8s.io/build-image/distroless-iptables@sha256:43ff42ea4559eb62fcbd15f42cb6bcc4c68c8b1e2b3c834d32343a3e8c6cdda6"
+    },
+    "setcap": {
+      "ref": "registry.k8s.io/build-image/setcap:bookworm-v1.0.6",
+      "digest": "registry.k8s.io/build-image/setcap@sha256:ec1a3ebf49f32f0f229f9891156f583d7d821a726af5df8db0e5217346c576e8"
     },
     "etcd": {
       "ref": "registry.k8s.io/etcd:3.6.6-0",
