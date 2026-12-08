@@ -1,0 +1,10 @@
+{
+  "image": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13",
+  "source": {
+    "build_revision": "9b832d5f72a2ab9bf365ad83f50503b0c5a26352",
+    "kind_commit": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
+    "kubernetes_commit": "42b327bab2956b1f7dc113805ac73065e6a7866e",
+    "materials_sha256": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5"
+  },
+  "version": "1.35.11"
+}
