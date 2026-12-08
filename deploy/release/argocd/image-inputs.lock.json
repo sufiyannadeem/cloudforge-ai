@@ -431,9 +431,9 @@
   "hosted_packet": {
     "artifact_name": "argocd-controller-inputs-717eb53d.zip",
     "bytes": 435335589,
-    "id": null,
+    "id": 850136074,
     "sha256": "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5",
-    "status": "STAGED_LOCALLY_PENDING_GITHUB_ARTIFACT_UPLOAD"
+    "status": "PINNED_RELEASE_ASSET_VERIFIED"
   },
   "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
   "schema_version": 1,
