@@ -413,3 +413,122 @@ def test_hosted_acceptance_script_has_no_hardcoded_kube_token_or_tmp_mounts():
     assert "/var/run/cloudforge-scratch" in src
     assert "/var/lib/cloudforge/terraform" in src
     assert '"fsGroup": 10001' in src
+
+
+def test_kind_materials_rejects_raw_os_node_base_and_missing_transitive_images():
+    lock = json.loads((ROOT / "deploy/release/argocd/kind-node-materials.lock.json").read_text(encoding="utf-8"))
+    assert lock["images"]["node_base"]["ref"] == "docker.io/kindest/base:v20260820-69b56db7"
+    for key in ("node_base", "kube_cross", "go_runner", "distroless_iptables", "setcap", "etcd", "pause", "coredns"):
+        assert "@sha256:" in lock["images"][key]["digest"]
+
+    bad_base = copy.deepcopy(lock)
+    bad_base["images"]["node_base"] = {
+        "ref": "docker.io/library/debian:trixie-slim",
+        "digest": f"docker.io/library/debian@sha256:{'a' * 64}",
+    }
+    with pytest.raises(ValueError, match="Unexpected repository digest"):
+        KIND_MOD["validate_materials_lock"](bad_base)
+
+    missing_cross = copy.deepcopy(lock)
+    del missing_cross["images"]["kube_cross"]
+    with pytest.raises(ValueError, match="images.kube_cross"):
+        KIND_MOD["validate_materials_lock"](missing_cross)
+
+
+def test_preflight_kind_build_verifies_contract_and_rejects_incompatibilities(tmp_path, monkeypatch):
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    lock = copy.deepcopy(json.loads((ROOT / "deploy/release/argocd/kind-node-materials.lock.json").read_text(encoding="utf-8")))
+    kind_bytes = b"fake-kind-binary-v0.33.0"
+    lock["artifacts"]["kind"]["bytes"] = len(kind_bytes)
+    lock["artifacts"]["kind"]["sha256"] = hashlib.sha256(kind_bytes).hexdigest()
+    lock_file = tmp_path / "materials.lock.json"
+    lock_file.write_text(json.dumps(lock), encoding="utf-8")
+
+    mat_dir = tmp_path / "materials"
+    mat_dir.mkdir()
+    kind_bin = mat_dir / "kind"
+    kind_bin.write_bytes(kind_bytes)
+
+    k8s_dir = tmp_path / "k8s-src"
+    (k8s_dir / "build/build-image/cross").mkdir(parents=True)
+    (k8s_dir / "build/build-image/cross/VERSION").write_text("v1.35.0-go1.26.11-bullseye.0\n", encoding="utf-8")
+    (k8s_dir / "build/common.sh").write_text(
+        "readonly __default_distroless_iptables_version=v0.9.10\n"
+        "readonly __default_go_runner_version=v2.4.0-go1.26.11-bookworm.0\n"
+        "readonly __default_setcap_version=bookworm-v1.0.6\n",
+        encoding="utf-8",
+    )
+    env_out = tmp_path / "kind-build.env"
+
+    node_base = lock["images"]["node_base"]["digest"]
+
+    def make_runner(
+        *,
+        daemon_arch="x86_64",
+        entrypoint=("/usr/local/bin/entrypoint", "/sbin/init"),
+        probe_fail=False,
+        cosign_fail=False,
+    ):
+        def fake_run(cmd, **kwargs):
+            if cmd[:2] == ["docker", "info"]:
+                return subprocess.CompletedProcess(cmd, 0, daemon_arch + "\n", "")
+            if cmd[:2] == ["docker", "pull"]:
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            if cmd[:3] == ["docker", "image", "inspect"]:
+                dig = cmd[3]
+                repo_dig = dig.removeprefix("docker.io/") if dig.startswith("docker.io/") else dig
+                meta = {
+                    "Os": "linux",
+                    "Architecture": "amd64",
+                    "RepoDigests": [repo_dig],
+                    "Config": {"Entrypoint": list(entrypoint) if entrypoint is not None else None},
+                }
+                return subprocess.CompletedProcess(cmd, 0, json.dumps(meta), "")
+            if cmd[:2] == ["docker", "run"]:
+                if probe_fail:
+                    raise subprocess.CalledProcessError(1, cmd, stderr="cat: /etc/containerd/config.toml: No such file or directory")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            if cmd[:2] == ["cosign", "verify"]:
+                if cosign_fail:
+                    raise subprocess.CalledProcessError(1, cmd, stderr="no matching signatures")
+                return subprocess.CompletedProcess(cmd, 0, "Verified OK\n", "")
+            if cmd[0] == str(kind_bin):
+                return subprocess.CompletedProcess(cmd, 0, "kind v0.33.0 go1.26 linux/amd64\n", "")
+            return subprocess.CompletedProcess(cmd, 0, "ok\n", "")
+
+        return fake_run
+
+    res = KIND_MOD["preflight_kind_build"](
+        lock_path=lock_file,
+        materials_dir=mat_dir,
+        k8s_src=k8s_dir,
+        env_out=env_out,
+        runner=make_runner(),
+        host_arch="x86_64",
+    )
+    assert res["status"] == "PREFLIGHT_OK"
+    env_text = env_out.read_text(encoding="utf-8")
+    assert f"KIND_NODE_BASE_IMAGE={node_base}" in env_text
+    assert "KUBE_CROSS_VERSION=v1.35.0-go1.26.11-bullseye.0@sha256:a54c536a10247803991f6c9a11f4750e2a67aa0ba1a16b3ccbd62a48bfb43f3d" in env_text
+    assert f"KUBE_GORUNNER_IMAGE={lock['images']['go_runner']['digest']}" in env_text
+    assert f"KUBE_PROXY_BASE_IMAGE={lock['images']['distroless_iptables']['digest']}" in env_text
+    assert f"KUBE_BUILD_SETCAP_IMAGE={lock['images']['setcap']['digest']}" in env_text
+    assert "KUBE_BUILD_PULL_LATEST_IMAGES=n" in env_text
+
+    # Negative controls: wrong arch, bad entrypoint, missing /etc/containerd/config.toml, bad cosign, K8s version drift, symlink.
+    with pytest.raises(ValueError, match="host architecture"):
+        KIND_MOD["preflight_kind_build"](lock_path=lock_file, materials_dir=mat_dir, k8s_src=k8s_dir, runner=make_runner(), host_arch="aarch64")
+    with pytest.raises(ValueError, match="Incompatible Kind base entrypoint"):
+        KIND_MOD["preflight_kind_build"](lock_path=lock_file, materials_dir=mat_dir, k8s_src=k8s_dir, runner=make_runner(entrypoint=None), host_arch="x86_64")
+    with pytest.raises(subprocess.CalledProcessError):
+        KIND_MOD["preflight_kind_build"](lock_path=lock_file, materials_dir=mat_dir, k8s_src=k8s_dir, runner=make_runner(probe_fail=True), host_arch="x86_64")
+    with pytest.raises(subprocess.CalledProcessError):
+        KIND_MOD["preflight_kind_build"](lock_path=lock_file, materials_dir=mat_dir, k8s_src=k8s_dir, runner=make_runner(cosign_fail=True), host_arch="x86_64")
+
+    (k8s_dir / "build/build-image/cross/VERSION").write_text("v1.35.0-go1.26.99-bullseye.0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="kube-cross VERSION"):
+        KIND_MOD["preflight_kind_build"](lock_path=lock_file, materials_dir=mat_dir, k8s_src=k8s_dir, runner=make_runner(), host_arch="x86_64")
+
+    wf_text = (ROOT / ".github/workflows/kind-node.yml").read_text(encoding="utf-8")
+    assert wf_text.index("kind_node_lock.py preflight") < wf_text.index("kind\" build node-image")
+    assert "--base-image \"$KIND_NODE_BASE_IMAGE\"" in wf_text

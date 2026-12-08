@@ -46,8 +46,7 @@ jobs:
           "$RUNNER_TEMP/kind-venv/bin/python" scripts/ci/kind_node_lock.py acquire \
             --lock deploy/release/argocd/kind-node-materials.lock.json \
             --output "$RUNNER_TEMP/kind-materials"
-      - name: Build deterministic Kind 1.35.11 node image from verified materials and push by digest
-        id: build
+      - name: Unpack verified sources and run Kind base/transitive preflight checks
         run: |
           set -euo pipefail
           mat="$RUNNER_TEMP/kind-materials"
@@ -56,14 +55,32 @@ jobs:
           tar --no-same-owner -xzf "$mat/kubernetes_source" --strip-components=1 -C "$RUNNER_TEMP/k8s-src"
           cp "$mat/kind" "$RUNNER_TEMP/kind-bin/kind"
           chmod 0700 "$RUNNER_TEMP/kind-bin/kind"
-          base_ref=$(jq -er '.images.node_base.digest' deploy/release/argocd/kind-node-materials.lock.json)
+          "$RUNNER_TEMP/kind-venv/bin/python" scripts/ci/kind_node_lock.py preflight \
+            --lock deploy/release/argocd/kind-node-materials.lock.json \
+            --materials-dir "$mat" \
+            --k8s-src "$RUNNER_TEMP/k8s-src" \
+            --env-out "$RUNNER_TEMP/kind-build.env"
+      - name: Build deterministic Kind 1.35.11 node image from verified materials and push by digest
+        id: build
+        run: |
+          set -euo pipefail
+          while IFS='=' read -r key val; do
+            [[ "$key" =~ ^[A-Z0-9_]+$ && "$val" =~ ^[a-zA-Z0-9.:/_@-]+$ ]] || {
+              echo "Invalid preflight env line: $key" >&2
+              exit 1
+            }
+            export "$key=$val"
+          done < "$RUNNER_TEMP/kind-build.env"
+          [ -n "${KIND_NODE_BASE_IMAGE:-}" ]
           "$RUNNER_TEMP/kind-bin/kind" build node-image \
-            --base-image "$base_ref" \
+            --base-image "$KIND_NODE_BASE_IMAGE" \
             --image "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node:1.35.11-${GITHUB_SHA}" \
             "$RUNNER_TEMP/k8s-src"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node:1.35.11-${GITHUB_SHA}"
-          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node:1.35.11-${GITHUB_SHA}")
+          repo_prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node@sha256:"
+          digest=$(docker inspect --format='{{json .RepoDigests}}' "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cloudforge-ai/kind-node:1.35.11-${GITHUB_SHA}" | jq -er --arg p "$repo_prefix" '.[] | select(startswith($p))' | head -n 1)
+          [ -n "$digest" ]
           echo "image=${digest}" >> "$GITHUB_OUTPUT"
       - name: Generate kind-node/v1 predicate and kind-node.lock.json
         env:
