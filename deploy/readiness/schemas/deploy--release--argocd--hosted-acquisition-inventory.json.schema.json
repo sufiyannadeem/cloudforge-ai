@@ -586,10 +586,12 @@
       "type": "object"
     },
     "exact_total_requests": {
-      "type": "null"
+      "type": "integer",
+      "minimum": 1
     },
     "exact_total_transfer_bytes": {
-      "type": "null"
+      "type": "integer",
+      "minimum": 1
     },
     "go_corresponding_source_option": {
       "additionalProperties": false,
@@ -1134,10 +1136,8 @@
       "additionalProperties": false,
       "properties": {
         "artifact_id": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": "integer",
+          "minimum": 1
         },
         "file_count": {
           "type": "integer"
@@ -1180,13 +1180,52 @@
       "additionalProperties": false,
       "properties": {
         "estimated_or_bounded_dynamic_transfers": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "nine_application_images_compressed_bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         },
         "exact_known_pinned_transfers": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "staged_controller_packet": {
+              "type": "object",
+              "properties": {
+                "artifact_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "exact_known_subtotal_bytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "exact_known_requests_min": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "exact_known_requests_max_capped": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         },
         "minimum_working_disk_bytes_analysis": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "controllers_quarantine_bytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "exact_known_concurrent_baseline_bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         },
         "runner_time_limits": {
           "type": "object"

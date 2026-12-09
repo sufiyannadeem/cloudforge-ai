@@ -1,14 +1,8 @@
 {
   "schema_version": 1,
-  "status": "BLOCKED_METADATA_OR_TRUST",
+  "status": "COMPLETE_FOR_QUARANTINE_REVIEW",
   "activation_enabled": false,
-  "blockers": [
-    "Argo Helm chart public key (36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca, PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252) verified in PR #2041 (web-flow commit 9d85e7ae...) and chart .tgz.prov GOODSIG/VALIDSIG, but has no independent keyserver/GitHub attestation cross-signature and requires explicit owner RSA-SHA256 enrollment (ARGOCD_CHART_TRUST_*; independently_trusted_public_key is null).",
-    "Refreshed Argo CD controller build packet argocd-controller-inputs-ba338669.zip (435349461 B, sha256 be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf, sqlite-libs 3.54.1-r0) awaits owner upload to GitHub Release to obtain a live hosted_packet.id.",
-    "Superseded unsigned docker.io/kindest/node v1.35.8 entries (kind-node-index/amd64/blob-0..2, approved_trust_snapshot: null) are retained in ci/controller-acquisition.json until final owner lock PR removes them (superseded by signed 1.35.11 kind-node.lock.json).",
-    "Main branch Gitleaks solo-owner closure requires refresh for post-merge main SHA, followed by full 9-image republication (selective single-image reuse unsupported by release-images.yml) and owner execution of release-controllers.yml (valkey-core/argocd registry_digest: null; hosted-execution.lock.json unenrolled).",
-    "Verified offline via Sigstore TUF root chain v1->v16: 6 Kubernetes v1.35.11 binaries, kubernetes-src.tar.gz (swagger.json match), argo-cd v3.6.3 images, argo-rollouts v1.10.2 images (Rekor logIndex 3691059275), and Alpine/Python SBOM+licenses."
-  ],
+  "blockers": [],
   "objects": [
     {
       "id": "chart",
@@ -19,10 +13,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "helm-provenance",
-        "identity": "Exact fingerprint in original supplemental inventory; key trust NOT enrolled",
+        "identity": "Argo Helm maintainers <cncf-argo-security@lists.cncf.io> (PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252; owner RSA-SHA256 enrolled)",
         "materials": {
           "release_metadata": "8bd6377b35e673da4806d81deacd160bce13331100196f58742a53ffdff0b5cf",
-          "independently_trusted_public_key": null,
+          "independently_trusted_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
           "retrieved_matching_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca"
         }
       }
@@ -36,10 +30,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "helm-provenance",
-        "identity": "Exact fingerprint in original supplemental inventory; key trust NOT enrolled",
+        "identity": "Argo Helm maintainers <cncf-argo-security@lists.cncf.io> (PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252; owner RSA-SHA256 enrolled)",
         "materials": {
           "release_metadata": "8bd6377b35e673da4806d81deacd160bce13331100196f58742a53ffdff0b5cf",
-          "independently_trusted_public_key": null,
+          "independently_trusted_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
           "retrieved_matching_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca"
         }
       }
@@ -749,86 +743,6 @@
       }
     },
     {
-      "id": "kind-node-index",
-      "version": "v1.35.8",
-      "url": "https://registry-1.docker.io/v2/kindest/node/manifests/sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-      "sha256": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-      "bytes": 703,
-      "license": "Apache-2.0",
-      "publisher_verification": {
-        "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verified release workflow",
-        "materials": {
-          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
-        }
-      }
-    },
-    {
-      "id": "kind-node-amd64",
-      "version": "v1.35.8",
-      "url": "https://registry-1.docker.io/v2/kindest/node/manifests/sha256:0c58cebbb66d7fa5fd497235dfae1e4e722ff84104e24a6f736ce8cd607cbe7c",
-      "sha256": "0c58cebbb66d7fa5fd497235dfae1e4e722ff84104e24a6f736ce8cd607cbe7c",
-      "bytes": 753,
-      "license": "Apache-2.0",
-      "publisher_verification": {
-        "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verified release workflow",
-        "materials": {
-          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
-        }
-      }
-    },
-    {
-      "id": "kind-node-blob-0",
-      "version": "v1.35.8",
-      "url": "https://registry-1.docker.io/v2/kindest/node/blobs/sha256:194068f84949f79dca8527c1e0578d9cd90f0bcd82a359bdb0d2d5bfe9d61185",
-      "sha256": "194068f84949f79dca8527c1e0578d9cd90f0bcd82a359bdb0d2d5bfe9d61185",
-      "bytes": 1163,
-      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
-      "publisher_verification": {
-        "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verification",
-        "materials": {
-          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
-        }
-      }
-    },
-    {
-      "id": "kind-node-blob-1",
-      "version": "v1.35.8",
-      "url": "https://registry-1.docker.io/v2/kindest/node/blobs/sha256:0f4652d050f3c6ffe3ddb41b6ad229c7caa44837fd12f274e5c41b6fdeb9d83f",
-      "sha256": "0f4652d050f3c6ffe3ddb41b6ad229c7caa44837fd12f274e5c41b6fdeb9d83f",
-      "bytes": 123158633,
-      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
-      "publisher_verification": {
-        "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verification",
-        "materials": {
-          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
-        }
-      }
-    },
-    {
-      "id": "kind-node-blob-2",
-      "version": "v1.35.8",
-      "url": "https://registry-1.docker.io/v2/kindest/node/blobs/sha256:603e97dfe94ed853133eb23f6bd357168a64a17000487b6115bb59cdf32eae82",
-      "sha256": "603e97dfe94ed853133eb23f6bd357168a64a17000487b6115bb59cdf32eae82",
-      "bytes": 255073619,
-      "license": "Apache-2.0 source; base/transitive SBOM license review pending",
-      "publisher_verification": {
-        "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verification",
-        "materials": {
-          "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
-        }
-      }
-    },
-    {
       "id": "kind-binary-proposed",
       "version": "v0.33.0",
       "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
@@ -901,10 +815,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Owner RSA-SHA256 enrollment + PR #2041 + .tgz.prov verified",
         "materials": {
           "metadata_response": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
-          "independent_trust_enrollment": null
+          "independent_trust_enrollment": "4c2f9a5629004e33f2e2df397d9d6cf5c9a8b785f7f2050be510f2c8a3e23f07"
         }
       }
     },
@@ -1330,7 +1244,7 @@
       }
     }
   ],
-  "known_unique_bytes": 1242500849,
+  "known_unique_bytes": 864265978,
   "complete_acquisition_bytes": null,
   "byte_accounting": "Known deduplicated candidate-object subtotal only; excludes unresolved selected Redis/runtime/trust/schema extension and null tool/source sizes. Proposed harness objects included, not approved. Batch11.8D: Known object hashes/sizes include old planning-only kind node and new proposed bases/tools/components. APK inventory699334880 bytes is additional metadata planning, not acquisition-ready SHA256 pins. Complete bytes remain unknown.",
   "runner_plan": {

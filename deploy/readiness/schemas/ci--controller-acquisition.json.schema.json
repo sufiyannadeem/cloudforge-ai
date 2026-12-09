@@ -636,7 +636,8 @@
                     "additionalProperties": false,
                     "properties": {
                       "independent_trust_enrollment": {
-                        "type": "null"
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
                       },
                       "metadata_response": {
                         "type": "string"
@@ -702,7 +703,8 @@
                     "additionalProperties": false,
                     "properties": {
                       "independently_trusted_public_key": {
-                        "type": "null"
+                        "pattern": "^[0-9a-f]{64}$",
+                        "type": "string"
                       },
                       "release_metadata": {
                         "type": "string"

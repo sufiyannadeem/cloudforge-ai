@@ -315,3 +315,38 @@ def test_registry_token_redirect_denied():
             request, None, 302, "redirect", {},
             "https://github.com/object"
         )
+
+
+def test_cosign_keyless_tarball_sha256_binding_enforced():
+    d = lock()
+    r = d["objects"][0]
+    r["url"] = (
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/"
+        "42b327bab2956b1f7dc113805ac73065e6a7866e/api/openapi-spec/swagger.json"
+    )
+    r["publisher_verification"] = {
+        "method": "cosign-keyless+tarball-sha256",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com",
+        "materials": {
+            "kubernetes_src_certificate": "a" * 64,
+            "kubernetes_src_sha256_file": "b" * 64,
+            "kubernetes_src_signature": "c" * 64,
+            "kubernetes_src_tar_gz": "d" * 64,
+            "release_metadata": "e" * 64,
+            "source_release_binding": "f" * 64,
+            "swagger_json_sha256": r["sha256"],
+            "verified_trusted_root": "1" * 64,
+        },
+    }
+    assert M["validate"](d) == 7
+
+    bad_missing = copy.deepcopy(d)
+    del bad_missing["objects"][0]["publisher_verification"]["materials"]["verified_trusted_root"]
+    with pytest.raises(ValueError, match="incomplete|mismatch"):
+        M["validate"](bad_missing)
+
+    bad_digest = copy.deepcopy(d)
+    bad_digest["objects"][0]["publisher_verification"]["materials"]["swagger_json_sha256"] = "2" * 64
+    with pytest.raises(ValueError, match="swagger_json_sha256"):
+        M["validate"](bad_digest)
+

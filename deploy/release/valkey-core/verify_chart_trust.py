@@ -160,10 +160,17 @@ def parse_prov_payload(prov_text: str) -> dict:
     parts = re.split(r"\r?\n\r?\n", header_split.lstrip("\r\n"), maxsplit=1)
     if len(parts) != 2:
         raise ValueError("Malformed PGP clearsigned Helm provenance payload")
-    payload = yaml.safe_load(parts[1])
-    if not isinstance(payload, dict) or not isinstance(payload.get("files"), dict):
+    unescaped = "\n".join(line[2:] if line.startswith("- ") else line for line in parts[1].splitlines())
+    unescaped = re.sub(r"(?m)^\.\.\.\s*$", "...\n---", unescaped)
+    docs = [doc for doc in yaml.safe_load_all(unescaped) if doc is not None]
+    merged: dict = {}
+    for doc in docs:
+        if not isinstance(doc, dict):
+            raise ValueError("Malformed YAML document in Helm provenance payload")
+        merged.update(doc)
+    if not isinstance(merged.get("files"), dict):
         raise ValueError("Helm provenance YAML lacks files checksum map")
-    return payload
+    return merged
 
 
 def verify_chart_provenance(
@@ -196,11 +203,13 @@ def verify_chart_provenance(
         imp = runner(["gpg", "--batch", "--import", str(key_path)], env=env, capture_output=True, text=True, timeout=30)
         if imp.returncode != 0:
             raise ValueError(f"Failed to import enrolled chart key: {imp.stderr.strip()}")
-        ver = runner(["gpg", "--batch", "--status-fd", "1", "--verify", str(chart_prov)], env=env, capture_output=True, text=True, timeout=30)
+        ver = runner(["gpg", "--batch", "--status-fd", "1", "--verify", str(chart_prov)], env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=30)
         if ver.returncode != 0:
-            raise ValueError(f"GPG verification failed on chart provenance: {ver.stderr.strip()}")
+            err_text = ver.stderr.decode("utf-8", errors="replace") if isinstance(ver.stderr, bytes) else (ver.stderr or "")
+            raise ValueError(f"GPG verification failed on chart provenance: {err_text.strip()}")
+        ver_stdout = ver.stdout.decode("utf-8", errors="replace") if isinstance(ver.stdout, bytes) else (ver.stdout or "")
         expected_fpr = stmt["pgp_fingerprint"]
-        if not any(line.startswith("[GNUPG:] VALIDSIG ") and expected_fpr in line for line in ver.stdout.splitlines()):
+        if not any(line.startswith("[GNUPG:] VALIDSIG ") and expected_fpr in line for line in ver_stdout.splitlines()):
             raise ValueError(f"Provenance VALIDSIG did not match enrolled fingerprint {expected_fpr}")
         if run_helm_verify:
             pubring = Path(gpghome) / "pubring.gpg"
@@ -214,7 +223,8 @@ def verify_chart_provenance(
     payload = parse_prov_payload(prov_bytes.decode("utf-8"))
     chart_filename = f"{stmt['chart_name']}-{stmt['chart_version']}.tgz"
     prov_sha = payload["files"].get(chart_filename)
-    if prov_sha != stmt["chart_sha256"]:
+    normalized_prov_sha = prov_sha[7:] if isinstance(prov_sha, str) and prov_sha.startswith("sha256:") else prov_sha
+    if normalized_prov_sha != stmt["chart_sha256"]:
         raise ValueError(f"Provenance payload digest {prov_sha!r} != chart sha256 {stmt['chart_sha256']!r}")
 
     return {
