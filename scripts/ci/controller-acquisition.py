@@ -153,6 +153,25 @@ class Redirect(urllib.request.HTTPRedirectHandler):
 
 
 
+ALLOWED_VERIFICATION_METHODS = frozenset({
+    'helm-provenance',
+    'cosign-keyless',
+    'cosign-keyless+tarball-sha256',
+    'upstream-source-bound',
+    'official-release-digest',
+})
+TARBALL_COSIGN_MATERIALS = frozenset({
+    'kubernetes_src_certificate',
+    'kubernetes_src_sha256_file',
+    'kubernetes_src_signature',
+    'kubernetes_src_tar_gz',
+    'release_metadata',
+    'source_release_binding',
+    'swagger_json_sha256',
+    'verified_trusted_root',
+})
+
+
 def validate(lock):
     if (lock.get('schema_version')!=1 or lock.get('activation_enabled') is not False
             or lock.get('status')!='COMPLETE_FOR_QUARANTINE_REVIEW' or lock.get('blockers')!=[]):
@@ -171,12 +190,16 @@ def validate(lock):
         checked_url(record['url'])
         verification=record['publisher_verification']
         if (set(verification)!={'method','identity','materials'}
-                or verification['method'] not in {'helm-provenance','cosign-keyless','upstream-source-bound','official-release-digest'}
+                or verification['method'] not in ALLOWED_VERIFICATION_METHODS
                 or not verification['identity'] or not verification['materials']):
             raise ValueError('Explicit publisher verification inputs required')
         for value in verification['materials'].values():
             if not isinstance(value,str) or not re.fullmatch('[0-9a-f]{64}',value) or value=='0'*64:
                 raise ValueError('Verification material hash missing')
+        if verification['method'] == 'cosign-keyless+tarball-sha256':
+            mats = verification['materials']
+            if not TARBALL_COSIGN_MATERIALS.issubset(mats) or mats['swagger_json_sha256'] != record['sha256']:
+                raise ValueError('Cosign tarball binding inputs incomplete or swagger_json_sha256 mismatch')
         if record['sha256'] in sizes and sizes[record['sha256']]!=record['bytes']:
             raise ValueError('Conflicting duplicate object size')
         ids.add(record['id']);sizes[record['sha256']]=record['bytes']

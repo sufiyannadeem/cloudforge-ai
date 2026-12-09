@@ -110,7 +110,50 @@ def test_chart_trust_fails_without_owner_signature_and_accepts_signed_enrollment
     with pytest.raises(ValueError, match="Untrusted signature"):
         CHART_MOD["verify_owner_chart_enrollment"](tampered_env, pub_bytes, pub_sha, "sufiyannadeem/cloudforge-ai")
 
-    # Reject fetch_and_verify while ci/controller-acquisition.json stays blocked
+    # Reject non-UTF8 salt notation bytes only when VALIDSIG still matches; malformed/non-UTF8 without VALIDSIG fails
+    def fake_gpg_salt(cmd, **kwargs):
+        if "--show-keys" in cmd or "--import" in cmd:
+            return fake_gpg(cmd, **kwargs)
+        if "--verify" in cmd:
+            assert kwargs.get("errors") == "replace"
+            raw = (
+                b"[GNUPG:] NOTATION_NAME salt@notations.openpgpjs.org\n"
+                b"[GNUPG:] NOTATION_DATA t\xfcBR\xd1\n"
+                + f"[GNUPG:] VALIDSIG {CHART_FPR} 2026-01-01 0 0 4 0 1 10 00 {CHART_FPR}\n".encode()
+            )
+            return subprocess.CompletedProcess(cmd, 0, raw.decode("utf-8", errors="replace"), "")
+        raise AssertionError(cmd)
+
+    dash_escaped_prov = (
+        "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\n"
+        "sources:\n- - https://github.com/argoproj/argo-cd\n...\n"
+        f"files:\n  argo-cd-10.20.0.tgz: sha256:{tgz_sha}\n"
+        "-----BEGIN PGP SIGNATURE-----\nfixture\n-----END PGP SIGNATURE-----\n"
+    )
+    prov_dash = tmp_path / "dash.tgz.prov"
+    prov_dash.write_text(dash_escaped_prov, encoding="utf-8")
+    stmt_dash = {
+        **stmt,
+        "provenance_sha256": hashlib.sha256(dash_escaped_prov.encode("utf-8")).hexdigest(),
+        "provenance_bytes": len(dash_escaped_prov.encode("utf-8")),
+    }
+    env_dash = _sign_chart_enrollment(priv, stmt_dash)
+    salt_receipt = CHART_MOD["verify_chart_provenance"](
+        chart, prov_dash, key,
+        enrollment_envelope=env_dash,
+        public_key_pem=pub_bytes,
+        public_key_sha256=pub_sha,
+        repository="sufiyannadeem/cloudforge-ai",
+        runner=fake_gpg_salt,
+    )
+    assert salt_receipt["status"] == "PASS"
+
+    # Reject fetch_and_verify when controller-acquisition lock is blocked
+    blocked_lock = tmp_path / "blocked-controller-acquisition.json"
+    blocked_lock.write_text(
+        json.dumps({"schema_version": 1, "status": "BLOCKED_METADATA_OR_TRUST", "activation_enabled": False, "blockers": ["synthetic"]}),
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match="incomplete"):
         CHART_MOD["fetch_and_verify"](
             tmp_path / "dl",
@@ -118,6 +161,7 @@ def test_chart_trust_fails_without_owner_signature_and_accepts_signed_enrollment
             public_key_pem=pub_bytes,
             public_key_sha256=pub_sha,
             repository="sufiyannadeem/cloudforge-ai",
+            acq_lock=blocked_lock,
         )
 
 

@@ -329,12 +329,16 @@ def test_enroll_execution_lock_fails_closed_when_inventory_blocked(tmp_path):
     img_lock["hosted_packet"]["sha256"] = "a" * 64
     il_path = tmp_path / "image-inputs.lock.json"
     il_path.write_text(json.dumps(img_lock))
+    blocked_inv = json.loads((ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json").read_text())
+    blocked_inv["status"] = "BLOCKED_INCOMPLETE_ACQUISITION_METADATA"
+    blocked_inv_path = tmp_path / "blocked-inventory.json"
+    blocked_inv_path.write_text(json.dumps(blocked_inv))
     with pytest.raises(ValueError, match="COMPLETE_REVIEWED"):
         KIND_MOD["generate_hosted_execution_lock"](
             profile="full",
             image_lock_path=il_path,
             node_lock_path=ROOT / "deploy/release/argocd/kind-node.lock.json",
-            inventory_path=ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json",
+            inventory_path=blocked_inv_path,
             total_transfer_bytes=900_000_000,
         )
 
