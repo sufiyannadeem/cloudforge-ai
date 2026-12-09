@@ -466,3 +466,116 @@ def test_workflows_contain_no_skip_directive_bypass(filename):
         assert job.get('if') in (None, 'always()'), name  # only the aggregate gates may use if: always()
         if job.get('if') == 'always()':
             assert name in ('ci-gate', 'security-summary')
+
+
+def test_controller_and_acceptance_workflows_env_contract(monkeypatch, tmp_path):
+    """Ensure release-controllers.yml and hosted-k8s-acceptance.yml map every validator-required var/secret and fail closed."""
+    import hashlib
+    import runpy
+
+    rc_wf = yaml.safe_load((REPO_ROOT / '.github/workflows/release-controllers.yml').read_text(encoding='utf-8'))
+    acc_wf = yaml.safe_load((REPO_ROOT / '.github/workflows/hosted-k8s-acceptance.yml').read_text(encoding='utf-8'))
+
+    build_job = rc_wf['jobs']['build-and-gate']
+    pub_job = rc_wf['jobs']['publish']
+    acc_job = acc_wf['jobs']['acceptance']
+
+    assert build_job['environment'] == 'release-verification'
+    assert acc_job['environment'] == 'release-verification'
+    assert "release-portfolio" in pub_job['environment'] and "release" in pub_job['environment']
+
+    expected_check_env_map = {
+        'GH_TOKEN': '${{ github.token }}',
+        'GITHUB_TOKEN': '${{ github.token }}',
+        'CI_ACQUISITION_APPROVED': '${{ vars.CI_ACQUISITION_APPROVED }}',
+        'CI_ACQUISITION_LOCK_SHA256': '${{ vars.CI_ACQUISITION_LOCK_SHA256 }}',
+        'CI_CONTROLLER_ACQUISITION_APPROVED': '${{ vars.CI_CONTROLLER_ACQUISITION_APPROVED }}',
+        'CI_CONTROLLER_ACQUISITION_LOCK_SHA256': '${{ vars.CI_CONTROLLER_ACQUISITION_LOCK_SHA256 }}',
+        'CI_CONTROLLER_ZERO_CASH_VERIFIED': '${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}',
+        'HOSTED_EXECUTION_LOCK_SHA256': '${{ vars.HOSTED_EXECUTION_LOCK_SHA256 }}',
+        'SEMANTIC_CANDIDATE_SHA256': '${{ vars.SEMANTIC_CANDIDATE_SHA256 }}',
+        'ARGOCD_CHART_TRUST_KEY_SHA256': '${{ vars.ARGOCD_CHART_TRUST_KEY_SHA256 }}',
+        'ARGOCD_CHART_TRUST_PUBLIC_KEY': '${{ vars.ARGOCD_CHART_TRUST_PUBLIC_KEY }}',
+        'ARGOCD_CHART_TRUST_ENROLLMENT': '${{ secrets.ARGOCD_CHART_TRUST_ENROLLMENT }}',
+    }
+    for k, expr in expected_check_env_map.items():
+        assert build_job['env'].get(k) == expr, f"release-controllers build-and-gate missing/mismatched env {k}"
+        assert acc_job['env'].get(k) == expr, f"hosted-k8s-acceptance missing/mismatched env {k}"
+
+    assert pub_job['env'].get('PORTFOLIO_PUBLICATION_PUBLIC_KEY') == '${{ vars.PORTFOLIO_PUBLICATION_PUBLIC_KEY }}'
+    assert pub_job['env'].get('PORTFOLIO_PUBLICATION_KEY_SHA256') == '${{ vars.PORTFOLIO_PUBLICATION_KEY_SHA256 }}'
+    assert pub_job['env'].get('CI_CONTROLLER_ZERO_CASH_VERIFIED') == '${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}'
+    assert pub_job['env'].get('ARGOCD_CHART_TRUST_KEY_SHA256') == '${{ vars.ARGOCD_CHART_TRUST_KEY_SHA256 }}'
+    assert pub_job['env'].get('ARGOCD_CHART_TRUST_PUBLIC_KEY') == '${{ vars.ARGOCD_CHART_TRUST_PUBLIC_KEY }}'
+    assert pub_job['env'].get('ARGOCD_CHART_TRUST_ENROLLMENT') == '${{ secrets.ARGOCD_CHART_TRUST_ENROLLMENT }}'
+    pub_step = next(s for s in pub_job['steps'] if 'release_controllers.py' in s.get('run', ''))
+    assert pub_step['env'].get('RELEASE_PUBLISH_APPROVED') == 'true'
+    assert pub_step['env'].get('GH_TOKEN') == '${{ github.token }}'
+    assert pub_step['env'].get('PORTFOLIO_PUBLICATION_APPROVAL') == '${{ secrets.PORTFOLIO_PUBLICATION_APPROVAL }}'
+
+    acc_mod = runpy.run_path(str(REPO_ROOT / 'scripts/ci/hosted_k8s_acceptance.py'))
+
+    def good_api(path):
+        if path == 'repos/sufiyannadeem/cloudforge-ai':
+            return {'private': False, 'visibility': 'public', 'owner': {'login': 'sufiyannadeem'}}
+        if path == 'repos/sufiyannadeem/cloudforge-ai/environments/release-verification':
+            return {'can_admins_bypass': False, 'protection_rules': [{'type': 'required_reviewers', 'reviewers': [{'id': 1}]}]}
+        raise AssertionError(path)
+
+    # Exercise check-env strictly with ONLY keys declared in build-and-gate YAML env
+    for wf_env_keys in (build_job['env'], acc_job['env']):
+        simulated = {
+            'GITHUB_ACTIONS': 'true',
+            'RUNNER_ENVIRONMENT': 'github-hosted',
+            'GITHUB_REF': 'refs/heads/main',
+            'GITHUB_REPOSITORY': 'sufiyannadeem/cloudforge-ai',
+        }
+        for key in wf_env_keys:
+            if key in ('CI_ACQUISITION_APPROVED', 'CI_CONTROLLER_ACQUISITION_APPROVED', 'CI_CONTROLLER_ZERO_CASH_VERIFIED'):
+                simulated[key] = 'true'
+            elif key.endswith('_SHA256'):
+                simulated[key] = 'a' * 64
+            else:
+                simulated[key] = 'populated'
+        for k, v in simulated.items():
+            monkeypatch.setenv(k, v)
+        assert acc_mod['verify_zero_cash_and_environment'](api_fn=good_api)['status'] == 'ZERO_CASH_AND_ENV_VERIFIED'
+
+    # Negative controls: missing/malformed SEMANTIC_CANDIDATE_SHA256 and other pins fail closed
+    for pin in ('SEMANTIC_CANDIDATE_SHA256', 'HOSTED_EXECUTION_LOCK_SHA256', 'CI_CONTROLLER_ACQUISITION_LOCK_SHA256'):
+        for bad in ('', 'short', 'g' * 64, '0' * 64):
+            monkeypatch.setenv(pin, bad)
+            with pytest.raises(ValueError, match=pin):
+                acc_mod['verify_zero_cash_and_environment'](api_fn=good_api)
+        monkeypatch.setenv(pin, 'a' * 64)
+
+    # Missing secrets in publish contract fail closed
+    ctrl_pub = runpy.run_path(str(REPO_ROOT / 'scripts/ci/release_controllers.py'))
+    chart_mod = runpy.run_path(str(REPO_ROOT / 'deploy/release/valkey-core/verify_chart_trust.py'))
+    with pytest.raises(ValueError, match='Owner-signed ARGOCD_CHART_TRUST'):
+        monkeypatch.delenv('ARGOCD_CHART_TRUST_ENROLLMENT', raising=False)
+        chart_mod['main'](['--quarantine-dir', str(tmp_path)])
+    assert 'verify_portfolio_approval' in runpy.run_path(str(REPO_ROOT / 'scripts/release-images.py'))
+    assert callable(ctrl_pub['publish_controllers'])
+
+    # Cross-revision semantic substitution rejection
+    rel_mod = runpy.run_path(str(REPO_ROOT / 'scripts/release-images.py'))
+    m1_sha = '1' * 40
+    m3_sha = '3' * 40
+    acq_sha = hashlib.sha256((REPO_ROOT / 'ci/integration-acquisition.json').read_bytes()).hexdigest()
+    binding = {
+        'candidate_sha256': 'a' * 64,
+        'preparation_source': m1_sha,
+        'acquisition_sha256': acq_sha,
+        'configuration_sha256': 'b' * 64,
+        'provenance_sha256': 'c' * 64,
+        'runtime_sha256': 'd' * 64,
+    }
+    monkeypatch.setenv('SEMANTIC_CANDIDATE_SHA256', 'a' * 64)
+    rel_mod['validate_semantic_binding'](binding, m1_sha)
+    with pytest.raises(ValueError, match='Semantic acquisition contract mismatch'):
+        rel_mod['validate_semantic_binding'](binding, m3_sha)
+    monkeypatch.setenv('SEMANTIC_CANDIDATE_SHA256', 'e' * 64)
+    with pytest.raises(ValueError, match='Semantic acquisition contract mismatch'):
+        rel_mod['validate_semantic_binding'](binding, m1_sha)
+
