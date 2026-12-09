@@ -144,8 +144,9 @@ def verify_execution_budget(approved_digest, profile, policy_path=EXECUTION_LOCK
         raise ValueError('Hosted packet size differs from the approved transfer budget')
     minimum_restore_bytes = policy['packet_transfer_bytes'] + sum(
         entry['bytes'] for entry in image_lock['files'].values())
-    if policy['minimum_free_disk_bytes'] < minimum_restore_bytes:
-        raise ValueError('Approved disk is smaller than concurrent archive and extracted inputs')
+    minimum_working_disk = max(minimum_restore_bytes, 8 * 1024 * 1024 * 1024)
+    if policy['minimum_free_disk_bytes'] < minimum_working_disk:
+        raise ValueError('Approved disk is smaller than concurrent build, extraction, Kind, and Trivy working requirements')
     return policy
 
 

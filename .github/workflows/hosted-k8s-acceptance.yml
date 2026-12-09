@@ -22,8 +22,25 @@ on:
         required: true
         type: string
         default: a1ab0a284f43e5115bf994cbe1890b171855632bb5dd2561335d875e22301414
+      controller_release_revision:
+        description: Exact 40-hex main commit SHA of the verified release-controllers.yml run
+        required: true
+        type: string
+      controller_release_run_id:
+        description: Verified release-controllers.yml run ID
+        required: true
+        type: string
+      controller_release_run_attempt:
+        description: Exact release-controllers.yml run attempt
+        required: true
+        type: string
+        default: '1'
+      controller_contract_sha256:
+        description: Independently verified SHA-256 of controller-contract.json
+        required: true
+        type: string
       publication_profile:
-        description: Profile used by the verified release run
+        description: Profile used by the verified release runs
         required: true
         type: choice
         options: [portfolio, enterprise]
@@ -77,6 +94,9 @@ jobs:
       CI_CONTROLLER_ZERO_CASH_VERIFIED: ${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}
       HOSTED_EXECUTION_LOCK_SHA256: ${{ vars.HOSTED_EXECUTION_LOCK_SHA256 }}
       SEMANTIC_CANDIDATE_SHA256: ${{ vars.SEMANTIC_CANDIDATE_SHA256 }}
+      ARGOCD_CHART_TRUST_KEY_SHA256: ${{ vars.ARGOCD_CHART_TRUST_KEY_SHA256 }}
+      ARGOCD_CHART_TRUST_PUBLIC_KEY: ${{ vars.ARGOCD_CHART_TRUST_PUBLIC_KEY }}
+      ARGOCD_CHART_TRUST_ENROLLMENT: ${{ secrets.ARGOCD_CHART_TRUST_ENROLLMENT }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -84,8 +104,12 @@ jobs:
           fetch-depth: 0
       - name: Reject ambient application/cloud credentials and source mismatch
         run: python3 scripts/ci/guard-verification-environment.py
-      - name: Enforce zero-cash hosted execution, protected env and controller pins
-        run: python3 scripts/ci/hosted_k8s_acceptance.py check-env
+      - name: Enforce zero-cash hosted execution, protected env, controller pins, and minimum 8 GiB free disk
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/hosted_k8s_acceptance.py check-env
+          avail=$(df -PB1 --output=avail "$RUNNER_TEMP" | tail -n1 | tr -d '[:space:]')
+          test "$avail" -ge 8589934592
       - name: Install hash-locked Python bootstrap dependencies (no unpinned installs)
         run: |
           python3.12 -m venv "$RUNNER_TEMP/k8s-venv"
@@ -111,23 +135,30 @@ jobs:
           GITHUB_SHA="$REL_REV" python3 scripts/ci/require-same-sha.py \
             --kind preparation --run-id "$PREP_ID" --attempt "$PREP_ATT" --preparation-source "$REL_REV"
           GITHUB_SHA="$REL_REV" python3 scripts/ci/require-main-security.py
-      - name: Download verified release contract without rebuilding application images
+      - name: Download verified 9-image application and signed controller release contracts (no rebuilds)
         env:
           REL_RUN: ${{ inputs.release_run_id }}
+          CTRL_RUN: ${{ inputs.controller_release_run_id }}
           PROFILE: ${{ inputs.publication_profile }}
         run: |
           set -euo pipefail
           artifact=immutable-release-images
           if [[ "$PROFILE" == portfolio ]]; then artifact=immutable-portfolio-images; fi
           gh run download "$REL_RUN" -R "$GITHUB_REPOSITORY" -n "$artifact" -D "$RUNNER_TEMP/release-contract"
-      - name: Authenticate reused 9-image release, infra-only commit delta, and pull exact GHCR digests
+          gh run download "$CTRL_RUN" -R "$GITHUB_REPOSITORY" -n immutable-controller-images -D "$RUNNER_TEMP/controller-contract"
+      - name: Authenticate reused 9-image release & signed controller digests and pull exact GHCR images
         env:
           REL_REV: ${{ inputs.release_revision }}
           REL_RUN: ${{ inputs.release_run_id }}
           REL_ATT: ${{ inputs.release_run_attempt }}
           CONTRACT_SHA: ${{ inputs.release_contract_sha256 }}
+          CTRL_REV: ${{ inputs.controller_release_revision }}
+          CTRL_RUN: ${{ inputs.controller_release_run_id }}
+          CTRL_ATT: ${{ inputs.controller_release_run_attempt }}
+          CTRL_SHA: ${{ inputs.controller_contract_sha256 }}
           PROFILE: ${{ inputs.publication_profile }}
         run: |
+          set -euo pipefail
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py verify-release \
             --contract "$RUNNER_TEMP/release-contract/artifacts/release-contract.json" \
@@ -138,58 +169,56 @@ jobs:
             --contract-sha256 "$CONTRACT_SHA" \
             --profile "$PROFILE" \
             --output "$RUNNER_TEMP/reused-release.json"
-      - name: Acquire checksum-pinned native tools and verify controller/execution locks
+          "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py verify-controller-release \
+            --contract "$RUNNER_TEMP/controller-contract/controller-artifacts/controller-contract.json" \
+            --bundle "$RUNNER_TEMP/controller-contract/controller-artifacts/controller-contract.sigstore.json" \
+            --controller-revision "$CTRL_REV" \
+            --controller-run-id "$CTRL_RUN" \
+            --controller-run-attempt "$CTRL_ATT" \
+            --contract-sha256 "$CTRL_SHA" \
+            --profile "$PROFILE" \
+            --output "$RUNNER_TEMP/signed-controllers.json"
+      - name: Acquire checksum-pinned native tools and verify controller/execution locks + owner chart trust
         run: |
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py native --output "$RUNNER_TEMP/native-inputs"
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-plan
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-quarantine --output "$RUNNER_TEMP/controller-quarantine"
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_chart_trust.py --quarantine-dir "$RUNNER_TEMP/controller-quarantine" --out "$RUNNER_TEMP/argo-chart-trust.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_chart_trust.py --quarantine-dir "$RUNNER_TEMP/controller-quarantine" --helm-verify --out "$RUNNER_TEMP/argo-chart-trust.json"
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py verify-controllers
-      - name: Restore reviewed Argo CD / Kind / kubectl packet and run upstream manifest & compat checks
+      - name: Restore Kind/kubectl/Go harness packet, authenticate upstream manifests & deploy render, and run Kind integration with signed GHCR controllers
+        env:
+          CTRL_REV: ${{ inputs.controller_release_revision }}
+          CTRL_SHA: ${{ inputs.controller_contract_sha256 }}
+          ARGO_INPUTS: ${{ runner.temp }}/argo-inputs
         run: |
           set -euo pipefail
           read -r art_id art_bytes art_sha < <("$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py . --artifact)
-          # hosted_packet.id is the integer GitHub release-asset ID of the byte-identical reviewed packet zip
-          # (Actions artifacts re-zip content, so they cannot satisfy the pinned archive size/sha256).
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$art_id" > "$RUNNER_TEMP/argo-packet.zip"
           test "$(stat -c %s "$RUNNER_TEMP/argo-packet.zip")" = "$art_bytes"
           printf '%s  %s\n' "$art_sha" "$RUNNER_TEMP/argo-packet.zip" | sha256sum --check
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py "$RUNNER_TEMP/argo-inputs" --restore "$RUNNER_TEMP/argo-packet.zip"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py "$ARGO_INPUTS" --restore "$RUNNER_TEMP/argo-packet.zip"
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/authenticate_upstream.py "$RUNNER_TEMP/argo-upstream"
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_argocd_manifests.py \
             "$RUNNER_TEMP/argo-upstream/install.yaml" "$RUNNER_TEMP/argo-upstream/auth.json" \
             deploy/release/argocd/manifests.yaml deploy/release/argocd/crds.yaml "$RUNNER_TEMP/argo-manifests-check.json"
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/argocd_compat.py --out "$RUNNER_TEMP/argo-compat.json"
-      - name: Build verified offline Valkey and Argo CD controller test images and run Kind integration
-        env:
-          ARGO_INPUTS: ${{ runner.temp }}/argo-inputs
-          VALKEY_EVIDENCE_ROOT: ${{ runner.temp }}/valkey-inputs
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/fetch_inputs.py \
-            deploy/release/valkey-core/apk-lock.json "$VALKEY_EVIDENCE_ROOT"
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/build_image.py \
-            deploy/release/valkey-core/apk-lock.json "$RUNNER_TEMP/valkey-oci"
-          skopeo copy "oci:$RUNNER_TEMP/valkey-oci:final" "docker-daemon:cloudforge-valkey-core:it"
-          loaded_base=$(docker load -i "$ARGO_INPUTS/alpine-base.tar" | awk '/Loaded image/{print $NF}' | tail -n1)
-          docker tag "$loaded_base" cloudforge-alpine:locked
-          rm -rf "$RUNNER_TEMP/argo-build-ctx"
-          mkdir -p "$RUNNER_TEMP/argo-build-ctx"
-          cp deploy/release/argocd/Dockerfile deploy/release/argocd/build.sh "$RUNNER_TEMP/argo-build-ctx/"
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py --source-commits "$ARGO_INPUTS" > "$RUNNER_TEMP/argo-build-ctx/source-commits.txt"
-          cp -al "$ARGO_INPUTS" "$RUNNER_TEMP/argo-build-ctx/inputs"
-          docker build -t cloudforge-argocd:it \
-            --build-arg BASE_IMAGE=cloudforge-alpine:locked "$RUNNER_TEMP/argo-build-ctx"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/render_argocd.py --deploy-render \
+            "$RUNNER_TEMP/argo-upstream" \
+            "$RUNNER_TEMP/controller-contract/controller-artifacts/controller-contract.json" \
+            "$RUNNER_TEMP/controller-contract/controller-artifacts/controller-contract.sigstore.json" \
+            "$CTRL_SHA" "$CTRL_REV" > "$RUNNER_TEMP/argo-deploy-rendered.yaml"
+          read -r valkey_ref argo_ref < <("$RUNNER_TEMP/k8s-venv/bin/python" -c "import json,os; d=json.load(open(os.environ['RUNNER_TEMP']+'/signed-controllers.json'))['controller_images']; print(d['valkey-core'], d['argocd'])")
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/argocd_k8s_integration.py \
             "$RUNNER_TEMP/argocd-k8s-integration.json" \
-            "cloudforge-valkey-core:it" \
-            "cloudforge-argocd:it"
+            "$valkey_ref" \
+            "$argo_ref"
       - name: Run 9-image tenant isolation, RBAC, network policy and 4-capability Kind acceptance
         run: |
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py run-acceptance \
             --release-info "$RUNNER_TEMP/reused-release.json" \
             --argocd-k8s "$RUNNER_TEMP/argocd-k8s-integration.json" \
             --kind-bin "$RUNNER_TEMP/argo-inputs/tools/kind" \
+            --controller-info "$RUNNER_TEMP/signed-controllers.json" \
             --output "$RUNNER_TEMP/acceptance-receipt.json"
       - name: Retain redacted Kubernetes acceptance evidence
         if: always()
@@ -198,6 +227,7 @@ jobs:
           name: hosted-k8s-acceptance-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/reused-release.json
+            ${{ runner.temp }}/signed-controllers.json
             ${{ runner.temp }}/argo-chart-trust.json
             ${{ runner.temp }}/argo-manifests-check.json
             ${{ runner.temp }}/argo-compat.json

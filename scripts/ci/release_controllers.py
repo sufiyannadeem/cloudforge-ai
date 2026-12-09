@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from secure_paths import operator_path, read_operator_bytes
 
 RELEASE_MOD_PATH = ROOT / "scripts/release-images.py"
-CHART_TRUST_PATH = ROOT / "deploy/release/argocd/chart-trust.json"
+CHART_TRUST_VERIFIER = ROOT / "deploy/release/valkey-core/verify_chart_trust.py"
 WORKFLOW_FILE = "release-controllers.yml"
 CONTROLLER_SERVICES = ("valkey-core", "argocd")
 
@@ -46,8 +46,8 @@ def verify_controller_artifact(folder: Path, service: str, revision: str, scan_p
         raise ValueError(f"Controller artifact binding mismatch for {service}")
 
     scan = json.loads(scan_path.read_bytes())
-    if not isinstance(scan.get("Results"), list) or scan.get("Metadata", {}).get("ImageID") != meta["image_id"]:
-        raise ValueError(f"Controller scan is not bound to exact image for {service}")
+    if not isinstance(scan.get("Results"), list) or not scan.get("Results") or scan.get("Metadata", {}).get("ImageID") != meta["image_id"]:
+        raise ValueError(f"Controller scan is missing Results or not bound to exact image for {service}")
     if any(
         item.get("Severity") in {"HIGH", "CRITICAL"}
         for result in scan.get("Results", [])
@@ -168,15 +168,32 @@ def publish_controllers(root: Path, revision: str, output: Path) -> None:
     )
 
     chart_receipt_path = root / "release-gates/raw/argocd-chart-trust.json"
-    if not chart_receipt_path.is_file():
+    if chart_receipt_path.is_symlink() or not chart_receipt_path.is_file():
         raise ValueError("Missing raw argocd-chart-trust.json evidence")
+    chart_mod = runpy.run_path(str(CHART_TRUST_VERIFIER))
+    chart_env_raw = os.environ.get("ARGOCD_CHART_TRUST_ENROLLMENT", "").strip()
+    chart_pub_raw = os.environ.get("ARGOCD_CHART_TRUST_PUBLIC_KEY", "").strip()
+    chart_pub_sha = os.environ.get("ARGOCD_CHART_TRUST_KEY_SHA256", "").strip()
+    if not chart_env_raw or not chart_pub_raw or not chart_pub_sha:
+        raise ValueError("Owner-signed ARGOCD_CHART_TRUST_* enrollment required for publish verification")
+    verified_chart_enrollment = chart_mod["verify_owner_chart_enrollment"](
+        json.loads(chart_env_raw),
+        chart_pub_raw.encode("utf-8"),
+        chart_pub_sha,
+        repository,
+    )
     chart_receipt = json.loads(chart_receipt_path.read_bytes())
+    stmt = verified_chart_enrollment["statement"]
     if (
         chart_receipt.get("gate") != "argocd_helm_chart_trust"
         or chart_receipt.get("status") != "PASS"
-        or chart_receipt.get("chart_trust_sha256") != _sha256_file(CHART_TRUST_PATH)
+        or chart_receipt.get("enrollment_sha256") != verified_chart_enrollment["enrollment_sha256"]
+        or chart_receipt.get("chart_sha256") != stmt["chart_sha256"]
+        or chart_receipt.get("provenance_sha256") != stmt["provenance_sha256"]
+        or chart_receipt.get("pgp_fingerprint") != stmt["pgp_fingerprint"]
+        or chart_receipt.get("pgp_key_sha256") != stmt["pgp_key_sha256"]
     ):
-        raise ValueError("Chart trust evidence does not match enrolled chart-trust.json")
+        raise ValueError("Chart trust evidence does not match owner-signed enrollment")
 
     _load_and_verify_docker_image(release_mod, valkey_archive, valkey_meta, valkey_scan)
     _load_and_verify_docker_image(release_mod, argo_archive, argo_meta, argo_scan)
@@ -219,6 +236,8 @@ def publish_controllers(root: Path, revision: str, output: Path) -> None:
         controller_images[service] = published_ref
 
         predicate_file = root / f"image-{service}" / "provenance.json"
+        if predicate_file.exists() or predicate_file.is_symlink():
+            raise ValueError(f"Refusing to overwrite pre-existing provenance file: {predicate_file}")
         predicate_file.write_text(json.dumps(predicate, sort_keys=True), encoding="utf-8")
         run_cmd("cosign", "sign", "--yes", published_ref)
         run_cmd("cosign", "attest", "--yes", "--type", release_mod["PREDICATE"], "--predicate", str(predicate_file), published_ref)
@@ -238,9 +257,12 @@ def publish_controllers(root: Path, revision: str, output: Path) -> None:
     )
 
     contract = root / "controller-contract.json"
+    bundle = root / "controller-contract.sigstore.json"
+    for p in (contract, bundle, output):
+        if p.exists() or p.is_symlink():
+            raise ValueError(f"Refusing to overwrite pre-existing or symlinked output: {p}")
     contract_text = json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n"
     contract.write_text(contract_text, encoding="utf-8")
-    bundle = root / "controller-contract.sigstore.json"
     run_cmd("cosign", "sign-blob", "--yes", "--bundle", str(bundle), str(contract))
     run_cmd(
         "cosign",

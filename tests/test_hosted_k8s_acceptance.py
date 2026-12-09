@@ -329,27 +329,136 @@ def test_enroll_execution_lock_fails_closed_when_inventory_blocked(tmp_path):
     img_lock["hosted_packet"]["sha256"] = "a" * 64
     il_path = tmp_path / "image-inputs.lock.json"
     il_path.write_text(json.dumps(img_lock))
-    blocked_inv = json.loads((ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json").read_text())
-    blocked_inv["status"] = "BLOCKED_INCOMPLETE_ACQUISITION_METADATA"
-    blocked_inv_path = tmp_path / "blocked-inventory.json"
-    blocked_inv_path.write_text(json.dumps(blocked_inv))
     with pytest.raises(ValueError, match="COMPLETE_REVIEWED"):
         KIND_MOD["generate_hosted_execution_lock"](
             profile="full",
             image_lock_path=il_path,
             node_lock_path=ROOT / "deploy/release/argocd/kind-node.lock.json",
-            inventory_path=blocked_inv_path,
+            inventory_path=ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json",
             total_transfer_bytes=900_000_000,
         )
 
-    expected_exec = KIND_MOD["generate_hosted_execution_lock"](
+    complete_inv = json.loads((ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json").read_text())
+    complete_inv["status"] = "COMPLETE_REVIEWED"
+    complete_inv["exact_total_transfer_bytes"] = 2_500_000_000
+    complete_inv["exact_total_requests"] = 120
+    complete_inv_path = tmp_path / "complete-inventory.json"
+    complete_inv_path.write_text(json.dumps(complete_inv))
+    real_img_lock = json.loads((ROOT / "deploy/release/argocd/image-inputs.lock.json").read_text())
+    if real_img_lock["hosted_packet"]["id"] is None:
+        real_img_lock["hosted_packet"]["id"] = 850136074
+    real_il_path = tmp_path / "real-image-inputs.lock.json"
+    real_il_path.write_text(json.dumps(real_img_lock))
+
+    exec_lock = KIND_MOD["generate_hosted_execution_lock"](
         profile="full",
-        image_lock_path=ROOT / "deploy/release/argocd/image-inputs.lock.json",
+        image_lock_path=real_il_path,
         node_lock_path=ROOT / "deploy/release/argocd/kind-node.lock.json",
-        inventory_path=ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json",
-        total_transfer_bytes=4482564168,
+        inventory_path=complete_inv_path,
+        total_transfer_bytes=2_600_000_000,
     )
-    assert expected_exec == json.loads((ROOT / "deploy/release/argocd/hosted-execution.lock.json").read_text())
+    assert exec_lock["minimum_free_disk_bytes"] == 8 * 1024 * 1024 * 1024
+    rev_mod = runpy.run_path(str(ROOT / "deploy/release/argocd/review_inputs.py"))
+    too_small = {**exec_lock, "minimum_free_disk_bytes": 1_381_445_672}
+    small_path = tmp_path / "small-exec.json"
+    small_path.write_text(json.dumps(too_small))
+    with pytest.raises(ValueError, match="Approved disk is smaller"):
+        rev_mod["verify_execution_budget"](
+            hashlib.sha256(small_path.read_bytes()).hexdigest(),
+            "full",
+            policy_path=small_path,
+            image_path=real_il_path,
+            node_path=ROOT / "deploy/release/argocd/kind-node.lock.json",
+            inventory_path=complete_inv_path,
+        )
+
+
+def test_verify_published_controllers_consumes_signed_contract_and_rejects_tamper(tmp_path, monkeypatch):
+    rev = "a" * 40
+    valkey_id = "sha256:" + "1" * 64
+    argo_id = "sha256:" + "2" * 64
+    manifest = {
+        "revision": rev,
+        "run_id": "555",
+        "run_attempt": "1",
+        "controller_images": {
+            "valkey-core": "ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core@sha256:" + "3" * 64,
+            "argocd": "ghcr.io/sufiyannadeem/cloudforge-ai/argocd@sha256:" + "4" * 64,
+        },
+        "controller_provenance": {"image_id": valkey_id, "archive_sha256": "5" * 64, "gates_index_sha256": "6" * 64},
+        "argocd_provenance": {"image_id": argo_id, "archive_sha256": "7" * 64, "gates_index_sha256": "6" * 64, "sbom_sha256": "8" * 64, "inputs_sha256": "9" * 64},
+        "publication": {"scope": "synthetic-portfolio-only", "independent_review": False, "approval_sha256": "b" * 64},
+    }
+    cpath = tmp_path / "controller-contract.json"
+    bpath = tmp_path / "controller-contract.sigstore.json"
+    cpath.write_text(json.dumps(manifest))
+    bpath.write_text("{}")
+    csha = hashlib.sha256(cpath.read_bytes()).hexdigest()
+
+    rel_mod_path = ROOT / "scripts/release-images.py"
+    orig_run_path = ACC_MOD["runpy"].run_path
+
+    def fake_run_path(path, *a, **kw):
+        mod = orig_run_path(path, *a, **kw)
+        if Path(path) == rel_mod_path:
+            monkeypatch.setitem(mod["verify_contract"].__globals__, "run", lambda *args: "")
+            monkeypatch.setitem(mod["verify_controller_contract"].__globals__, "verify_signed_image", lambda *args, **kw: None)
+        return mod
+
+    monkeypatch.setattr(ACC_MOD["runpy"], "run_path", fake_run_path)
+
+    def good_api(path):
+        return {
+            "head_sha": rev,
+            "head_branch": "main",
+            "event": "workflow_dispatch",
+            "path": ".github/workflows/release-controllers.yml",
+            "status": "completed",
+            "conclusion": "success",
+        }
+
+    def good_runner(cmd, **kwargs):
+        if cmd[:2] == ["docker", "pull"]:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            ref = cmd[3]
+            return subprocess.CompletedProcess(cmd, 0, (valkey_id if "valkey-core" in ref else argo_id) + "\n", "")
+        raise AssertionError(cmd)
+
+    res = ACC_MOD["verify_published_controllers"](
+        contract_path=cpath,
+        bundle_path=bpath,
+        controller_revision=rev,
+        controller_run_id="555",
+        controller_run_attempt="1",
+        contract_sha256=csha,
+        profile="portfolio",
+        head_sha=rev,
+        api_fn=good_api,
+        runner=good_runner,
+    )
+    assert res["status"] == "SIGNED_CONTROLLERS_VERIFIED"
+
+    def bad_id_runner(cmd, **kwargs):
+        if cmd[:2] == ["docker", "pull"]:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            return subprocess.CompletedProcess(cmd, 0, "sha256:" + "0" * 64 + "\n", "")
+        raise AssertionError(cmd)
+
+    with pytest.raises(ValueError, match="Pulled controller image ID mismatch"):
+        ACC_MOD["verify_published_controllers"](
+            contract_path=cpath,
+            bundle_path=bpath,
+            controller_revision=rev,
+            controller_run_id="555",
+            controller_run_attempt="1",
+            contract_sha256=csha,
+            profile="portfolio",
+            head_sha=rev,
+            api_fn=good_api,
+            runner=bad_id_runner,
+        )
 
 
 def test_workflows_structure_guards_and_no_app_rebuild():

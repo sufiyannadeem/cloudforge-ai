@@ -48,6 +48,9 @@ jobs:
       CI_CONTROLLER_ACQUISITION_LOCK_SHA256: ${{ vars.CI_CONTROLLER_ACQUISITION_LOCK_SHA256 }}
       CI_CONTROLLER_ZERO_CASH_VERIFIED: ${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}
       HOSTED_EXECUTION_LOCK_SHA256: ${{ vars.HOSTED_EXECUTION_LOCK_SHA256 }}
+      ARGOCD_CHART_TRUST_KEY_SHA256: ${{ vars.ARGOCD_CHART_TRUST_KEY_SHA256 }}
+      ARGOCD_CHART_TRUST_PUBLIC_KEY: ${{ vars.ARGOCD_CHART_TRUST_PUBLIC_KEY }}
+      ARGOCD_CHART_TRUST_ENROLLMENT: ${{ secrets.ARGOCD_CHART_TRUST_ENROLLMENT }}
       TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,8 +61,12 @@ jobs:
       - name: Guard verification environment and exact source SHA
         run: python3 scripts/ci/guard-verification-environment.py
 
-      - name: Enforce zero-cash hosted execution, protected env and controller pins
-        run: python3 scripts/ci/hosted_k8s_acceptance.py check-env
+      - name: Enforce zero-cash hosted execution, protected env, controller pins, and minimum 8 GiB free disk
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/hosted_k8s_acceptance.py check-env
+          avail=$(df -PB1 --output=avail "$RUNNER_TEMP" | tail -n1 | tr -d '[:space:]')
+          test "$avail" -ge 8589934592
 
       - name: Set up Python 3.12
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -85,19 +92,20 @@ jobs:
         with:
           cosign-release: v3.1.4
 
-      - name: Acquire pinned native tools and verify controller/execution locks
+      - name: Acquire pinned native tools and verify controller/execution locks (fail closed if blocked)
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py native --output "$RUNNER_TEMP/native-inputs"
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-plan
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py verify-controllers
 
-      - name: Verify owner-enrolled Argo Helm chart PGP trust
+      - name: Verify owner-authorized Argo Helm chart PGP provenance (--helm-verify)
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/chart-inputs"
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_chart_trust.py \
             --fetch-dir "$RUNNER_TEMP/chart-inputs" \
+            --helm-verify \
             --out "$RUNNER_TEMP/argocd-chart-trust.json"
 
       - name: Acquire Valkey inputs, restore Argo CD controller build packet, and fetch Alpine copyleft sources
@@ -136,7 +144,13 @@ jobs:
           cp -al "$ARGO_INPUTS" "$RUNNER_TEMP/argo-build-ctx/inputs"
 
           docker buildx create --driver docker-container --name cf-controller-repro --use
-          trap 'docker buildx rm cf-controller-repro >/dev/null 2>&1 || true' EXIT
+          cleanup() {
+            rm -f "$RUNNER_TEMP/argo-build1.tar" "$RUNNER_TEMP/argo-build2.tar"
+            docker rmi -f cloudforge-argocd:repro >/dev/null 2>&1 || true
+            docker buildx rm cf-controller-repro >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
           docker buildx build --no-cache \
             --build-context "cloudforge-alpine:locked=docker-image://cloudforge-alpine:locked" \
             --build-arg BASE_IMAGE=cloudforge-alpine:locked \
@@ -144,7 +158,6 @@ jobs:
             --output "type=docker,name=cloudforge-argocd:release,dest=$RUNNER_TEMP/argo-build1.tar,rewrite-timestamp=true" \
             "$RUNNER_TEMP/argo-build-ctx"
           docker load -i "$RUNNER_TEMP/argo-build1.tar"
-          argo_id1=$(docker image inspect cloudforge-argocd:release --format '{{.Id}}')
 
           docker buildx build --no-cache \
             --build-context "cloudforge-alpine:locked=docker-image://cloudforge-alpine:locked" \
@@ -153,8 +166,6 @@ jobs:
             --output "type=docker,name=cloudforge-argocd:repro,dest=$RUNNER_TEMP/argo-build2.tar,rewrite-timestamp=true" \
             "$RUNNER_TEMP/argo-build-ctx"
           docker load -i "$RUNNER_TEMP/argo-build2.tar"
-          argo_id2=$(docker image inspect cloudforge-argocd:repro --format '{{.Id}}')
-          test "$argo_id1" = "$argo_id2"
 
           "$RUNNER_TEMP/k8s-venv/bin/python" - <<'PYMETA'
           import hashlib, json, os, runpy, subprocess
@@ -181,14 +192,20 @@ jobs:
                   "layers": layers,
                   "archive_sha256": arc_sha,
               }, sort_keys=True), encoding="utf-8")
-          argo_id = json.loads((rt / "controller-artifacts/image-argocd/metadata.json").read_text())["image_id"]
+          argo_id1 = subprocess.check_output(["docker", "image", "inspect", "cloudforge-argocd:release", "--format", "{{.Id}}"], text=True).strip()
+          argo_id2 = subprocess.check_output(["docker", "image", "inspect", "cloudforge-argocd:repro", "--format", "{{.Id}}"], text=True).strip()
+          if argo_id1 != argo_id2:
+              raise SystemExit(f"Argo CD reproducibility build mismatch: {argo_id1} != {argo_id2}")
           inputs_sha = hashlib.sha256(Path("deploy/release/argocd/image-inputs.lock.json").read_bytes()).hexdigest()
           (rt / "argocd-build.json").write_text(json.dumps({
-              "image_id": argo_id,
-              "reproduced_image_id": argo_id,
+              "image_id": argo_id1,
+              "reproduced_image_id": argo_id2,
               "inputs_sha256": inputs_sha,
           }, sort_keys=True), encoding="utf-8")
           PYMETA
+
+      - name: Clear Trivy DB cache to guarantee fresh run vulnerability intelligence
+        run: rm -rf "$TRIVY_CACHE_DIR" && mkdir -p "$TRIVY_CACHE_DIR"
 
       - name: Scan Valkey-core image (vuln, secret, misconfig)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -240,12 +257,26 @@ jobs:
           format: cyclonedx
           output: ${{ runner.temp }}/argocd-sbom.json
 
-      - name: Run license, vulnerability-intelligence, Valkey runtime, manifest, compat, and Kind k8s gates
+      - name: Verify raw scan layer DiffIDs, redact reports, and run license/vuln-intel/Valkey/ArgoCD/Kind gates
         env:
           VALKEY_EVIDENCE_ROOT: ${{ runner.temp }}/valkey-inputs
           ARGO_INPUTS: ${{ runner.temp }}/argo-inputs
         run: |
           set -euo pipefail
+          "$RUNNER_TEMP/k8s-venv/bin/python" - <<'PYDIFF'
+          import json, os
+          from pathlib import Path
+          rt = Path(os.environ["RUNNER_TEMP"])
+          for svc, raw_name in (("valkey-core", "raw-valkey-core-scan.json"), ("argocd", "raw-argocd-image-scan.json")):
+              raw = json.loads((rt / raw_name).read_bytes())
+              meta = json.loads((rt / "controller-artifacts" / f"image-{svc}" / "metadata.json").read_bytes())
+              if raw.get("Metadata", {}).get("ImageID") != meta["image_id"]:
+                  raise SystemExit(f"Raw Trivy ImageID mismatch for {svc}")
+              diff_ids = raw.get("Metadata", {}).get("DiffIDs") or raw.get("Metadata", {}).get("ImageConfig", {}).get("rootfs", {}).get("diff_ids")
+              if diff_ids != meta["layers"]:
+                  raise SystemExit(f"Raw Trivy DiffIDs differ from saved layers for {svc}")
+          PYDIFF
+
           python3 -I scripts/redact-trivy-report.py "$RUNNER_TEMP/raw-valkey-core-scan.json" "$RUNNER_TEMP/valkey-core-scan.json"
           python3 -I scripts/redact-trivy-report.py "$RUNNER_TEMP/raw-argocd-image-scan.json" "$RUNNER_TEMP/argocd-image-scan.json"
           rm -f -- "$RUNNER_TEMP/raw-valkey-core-scan.json" "$RUNNER_TEMP/raw-argocd-image-scan.json"
@@ -320,10 +351,10 @@ jobs:
             --bundle "$gates_dir/release-gates.sigstore.json" \
             "$gates_dir/release-gates.json"
 
-      - name: Upload controller release candidate artifacts
+      - name: Upload run-bound controller release candidate artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.6.2
         with:
-          name: controller-release-candidate
+          name: controller-release-candidate-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/controller-artifacts/
           retention-days: 3
           if-no-files-found: error
@@ -346,6 +377,9 @@ jobs:
       PORTFOLIO_PUBLICATION_PUBLIC_KEY: ${{ vars.PORTFOLIO_PUBLICATION_PUBLIC_KEY }}
       PORTFOLIO_PUBLICATION_KEY_SHA256: ${{ vars.PORTFOLIO_PUBLICATION_KEY_SHA256 }}
       CI_CONTROLLER_ZERO_CASH_VERIFIED: ${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}
+      ARGOCD_CHART_TRUST_KEY_SHA256: ${{ vars.ARGOCD_CHART_TRUST_KEY_SHA256 }}
+      ARGOCD_CHART_TRUST_PUBLIC_KEY: ${{ vars.ARGOCD_CHART_TRUST_PUBLIC_KEY }}
+      ARGOCD_CHART_TRUST_ENROLLMENT: ${{ secrets.ARGOCD_CHART_TRUST_ENROLLMENT }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -364,10 +398,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci/require-main-security.py
 
-      - name: Download gated controller artifacts
+      - name: Download run-bound gated controller artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: controller-release-candidate
+          name: controller-release-candidate-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: controller-artifacts
 
       - name: Verify gates, push immutable digests, keyless-sign/attest images & controller contract

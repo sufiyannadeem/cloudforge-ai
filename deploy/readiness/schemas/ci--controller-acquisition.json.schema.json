@@ -10,16 +10,10 @@
       "additionalProperties": false,
       "properties": {
         "additional_hosted_compute_storage_budget": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": "null"
         },
         "additional_transfer_budget": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "type": "null"
         },
         "baseline_findings": {
           "type": "string"
@@ -240,10 +234,7 @@
       "type": "string"
     },
     "complete_acquisition_bytes": {
-      "type": [
-        "integer",
-        "null"
-      ]
+      "type": "null"
     },
     "derived_output_approval": {
       "additionalProperties": false,
@@ -303,7 +294,7 @@
                 "type": "string"
               },
               "license": {
-                "type": "string"
+                "type": "null"
               },
               "publisher_verification": {
                 "additionalProperties": false,
@@ -318,7 +309,7 @@
                         "type": "string"
                       },
                       "publisher_verification_inputs_approved": {
-                        "type": "string"
+                        "type": "null"
                       }
                     },
                     "required": [
@@ -381,7 +372,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "approved_trust_snapshot": {
-                        "type": "string"
+                        "type": "null"
                       },
                       "registry_index": {
                         "type": "string"
@@ -450,7 +441,7 @@
                         "type": "string"
                       },
                       "independent_root_enrollment": {
-                        "type": "string"
+                        "type": "null"
                       },
                       "release_metadata": {
                         "type": "string"
@@ -520,7 +511,7 @@
                         "type": "string"
                       },
                       "publisher_verification_inputs_approved": {
-                        "type": "string"
+                        "type": "null"
                       },
                       "release_metadata": {
                         "type": "string"
@@ -711,7 +702,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "independent_trust_enrollment": {
-                        "type": "string"
+                        "type": "null"
                       },
                       "metadata_response": {
                         "type": "string"
@@ -777,7 +768,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "independently_trusted_public_key": {
-                        "type": "string"
+                        "type": "null"
                       },
                       "release_metadata": {
                         "type": "string"
@@ -850,7 +841,7 @@
                         "type": "string"
                       },
                       "publisher_verification_inputs_approved": {
-                        "type": "string"
+                        "type": "null"
                       },
                       "release_metadata": {
                         "type": "string"
@@ -917,7 +908,7 @@
                     "additionalProperties": false,
                     "properties": {
                       "publisher_verification_inputs_approved": {
-                        "type": "string"
+                        "type": "null"
                       },
                       "release_metadata": {
                         "type": "string"
@@ -1240,6 +1231,6 @@
     "valkey_core_candidate",
     "verification_boundary"
   ],
-  "title": "controller-acquisition.json structural validation schema",
+  "title": "Historical controller-acquisition.json structural review schema",
   "type": "object"
 }

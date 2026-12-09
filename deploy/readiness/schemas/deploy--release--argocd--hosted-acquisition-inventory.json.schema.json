@@ -204,10 +204,10 @@
           "type": "object"
         },
         "base_archive_bytes": {
-          "type": "null"
+          "type": "integer"
         },
         "base_archive_sha256": {
-          "type": "null"
+          "type": "string"
         },
         "remaining_apk_payloads": {
           "items": {},
@@ -226,19 +226,16 @@
                     "type": "string"
                   },
                   "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "bash": {
-                        "type": "string"
-                      }
+                    "additionalProperties": {
+                      "type": "string"
                     },
-                    "required": [
-                      "bash"
-                    ],
                     "type": "object"
                   },
                   "source_payloads": {
-                    "type": "null"
+                    "type": [
+                      "array",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -258,1284 +255,14 @@
                   "aports_commit": {
                     "type": "string"
                   },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "brotli-libs": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "brotli-libs"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
+                  "version": {
+                    "type": "string"
                   }
                 },
                 "required": [
                   "apkbuild_url",
                   "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "c-ares": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "c-ares"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "ca-certificates": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "ca-certificates"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "gdbm": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "gdbm"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "git": {
-                        "type": "string"
-                      },
-                      "git-init-template": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "git",
-                      "git-init-template"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "gmp": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "gmp"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "gnupg-dirmngr": {
-                        "type": "string"
-                      },
-                      "gnupg-gpgconf": {
-                        "type": "string"
-                      },
-                      "gnupg-keyboxd": {
-                        "type": "string"
-                      },
-                      "gpg": {
-                        "type": "string"
-                      },
-                      "gpg-agent": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "gnupg-dirmngr",
-                      "gnupg-gpgconf",
-                      "gnupg-keyboxd",
-                      "gpg",
-                      "gpg-agent"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "gnutls": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "gnutls"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libassuan": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libassuan"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libbz2": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libbz2"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libcrypto3": {
-                        "type": "string"
-                      },
-                      "libssl3": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libcrypto3",
-                      "libssl3"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libcurl": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libcurl"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libedit": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libedit"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libexpat": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libexpat"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libffi": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libffi"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libgcrypt": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libgcrypt"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libgpg-error": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libgpg-error"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libidn2": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libidn2"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libksba": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libksba"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libldap": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libldap"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libncursesw": {
-                        "type": "string"
-                      },
-                      "ncurses-terminfo-base": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libncursesw",
-                      "ncurses-terminfo-base"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libpsl": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libpsl"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libsasl": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libsasl"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libtasn1": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libtasn1"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "libunistring": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "libunistring"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "nettle": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "nettle"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "nghttp2-libs": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "nghttp2-libs"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "npth": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "npth"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "openssh-client-common": {
-                        "type": "string"
-                      },
-                      "openssh-client-default": {
-                        "type": "string"
-                      },
-                      "openssh-keygen": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "openssh-client-common",
-                      "openssh-client-default",
-                      "openssh-keygen"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "p11-kit": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "p11-kit"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "pcre2": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "pcre2"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "pinentry": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "pinentry"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "readline": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "readline"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "sqlite-libs": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "sqlite-libs"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "tini": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "tini"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "tzdata": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "tzdata"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "zlib": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "zlib"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "apkbuild_url": {
-                    "type": "string"
-                  },
-                  "aports_commit": {
-                    "type": "string"
-                  },
-                  "runtime_packages": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "zstd-libs": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "zstd-libs"
-                    ],
-                    "type": "object"
-                  },
-                  "source_payloads": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "apkbuild_url",
-                  "aports_commit",
-                  "runtime_packages",
-                  "source_payloads"
+                  "version"
                 ],
                 "type": "object"
               }
@@ -1572,14 +299,22 @@
             "publisher_metadata": {
               "additionalProperties": false,
               "properties": {
+                "cosign_index": {
+                  "type": "string"
+                },
+                "gpg_key_sha256": {
+                  "type": "string"
+                },
                 "key_id": {
-                  "type": "null"
+                  "type": "string"
                 },
                 "method": {
                   "type": "string"
                 }
               },
               "required": [
+                "cosign_index",
+                "gpg_key_sha256",
                 "key_id",
                 "method"
               ],
@@ -1592,10 +327,10 @@
               "type": "string"
             },
             "source_archive_bytes": {
-              "type": "null"
+              "type": "integer"
             },
             "source_archive_sha256": {
-              "type": "null"
+              "type": "string"
             },
             "source_archive_url": {
               "type": "string"
@@ -1625,10 +360,10 @@
                 "additionalProperties": false,
                 "properties": {
                   "bytes": {
-                    "type": "null"
+                    "type": "integer"
                   },
                   "sha256": {
-                    "type": "null"
+                    "type": "string"
                   },
                   "url": {
                     "type": "string"
@@ -1669,6 +404,9 @@
             "publisher_metadata": {
               "additionalProperties": false,
               "properties": {
+                "gpg_key_sha256": {
+                  "type": "string"
+                },
                 "key_id": {
                   "type": "string"
                 },
@@ -1677,6 +415,7 @@
                 }
               },
               "required": [
+                "gpg_key_sha256",
                 "key_id",
                 "method"
               ],
@@ -1689,10 +428,10 @@
               "type": "string"
             },
             "source_archive_bytes": {
-              "type": "null"
+              "type": "integer"
             },
             "source_archive_sha256": {
-              "type": "null"
+              "type": "string"
             },
             "source_archive_url": {
               "type": "string"
@@ -1726,6 +465,9 @@
             "publisher_metadata": {
               "additionalProperties": false,
               "properties": {
+                "gpg_key_sha256": {
+                  "type": "string"
+                },
                 "key_id": {
                   "type": "string"
                 },
@@ -1734,6 +476,7 @@
                 }
               },
               "required": [
+                "gpg_key_sha256",
                 "key_id",
                 "method"
               ],
@@ -1746,10 +489,10 @@
               "type": "string"
             },
             "source_archive_bytes": {
-              "type": "null"
+              "type": "integer"
             },
             "source_archive_sha256": {
-              "type": "null"
+              "type": "string"
             },
             "source_archive_url": {
               "type": "string"
@@ -1783,6 +526,9 @@
             "publisher_metadata": {
               "additionalProperties": false,
               "properties": {
+                "gpg_key_sha256": {
+                  "type": "string"
+                },
                 "key_id": {
                   "type": "string"
                 },
@@ -1791,6 +537,7 @@
                 }
               },
               "required": [
+                "gpg_key_sha256",
                 "key_id",
                 "method"
               ],
@@ -1803,10 +550,10 @@
               "type": "string"
             },
             "source_archive_bytes": {
-              "type": "null"
+              "type": "integer"
             },
             "source_archive_sha256": {
-              "type": "null"
+              "type": "string"
             },
             "source_archive_url": {
               "type": "string"
@@ -1886,10 +633,10 @@
                 "type": "string"
               },
               "module_archive_bytes": {
-                "type": "null"
+                "type": "integer"
               },
               "module_archive_sha256": {
-                "type": "null"
+                "type": "string"
               },
               "urls": {
                 "items": {
@@ -1898,7 +645,7 @@
                 "type": "array"
               },
               "verified_h1": {
-                "type": "null"
+                "type": "string"
               },
               "version": {
                 "type": "string"
@@ -1919,6 +666,10 @@
         },
         "requires": {
           "type": "string"
+        },
+        "vendored_closure": {
+          "additionalProperties": true,
+          "type": "object"
         }
       },
       "required": [
@@ -2224,136 +975,7 @@
         },
         "remaining": {
           "items": {
-            "anyOf": [
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "bytes": {
-                    "type": "null"
-                  },
-                  "checksum_url": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "publisher_verification": {
-                    "type": "string"
-                  },
-                  "sha256": {
-                    "type": "null"
-                  },
-                  "url": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "bytes",
-                  "checksum_url",
-                  "id",
-                  "publisher_verification",
-                  "sha256",
-                  "url"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "bytes": {
-                    "type": "null"
-                  },
-                  "git_url": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "publisher_verification": {
-                    "type": "string"
-                  },
-                  "release_metadata_url": {
-                    "type": "string"
-                  },
-                  "sha256": {
-                    "type": "null"
-                  },
-                  "version": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "bytes",
-                  "git_url",
-                  "id",
-                  "publisher_verification",
-                  "release_metadata_url",
-                  "sha256",
-                  "version"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "bytes": {
-                    "type": "null"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "kind_commit": {
-                    "type": "string"
-                  },
-                  "publisher_verification": {
-                    "type": "string"
-                  },
-                  "sha256": {
-                    "type": "null"
-                  },
-                  "source_metadata_url": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "bytes",
-                  "id",
-                  "kind_commit",
-                  "publisher_verification",
-                  "sha256",
-                  "source_metadata_url"
-                ],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "bytes": {
-                    "type": "null"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "publisher_verification": {
-                    "type": "string"
-                  },
-                  "registry": {
-                    "type": "string"
-                  },
-                  "sha256": {
-                    "type": "null"
-                  }
-                },
-                "required": [
-                  "bytes",
-                  "id",
-                  "publisher_verification",
-                  "registry",
-                  "sha256"
-                ],
-                "type": "object"
-              }
-            ]
+            "type": "object"
           },
           "type": "array"
         },
@@ -2508,14 +1130,85 @@
     "schema_version": {
       "type": "integer"
     },
+    "staged_controller_packet": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "file_count": {
+          "type": "integer"
+        },
+        "license_inventory_sha256": {
+          "type": "string"
+        },
+        "measured_stage_requests": {
+          "type": "object"
+        },
+        "trivy_hardened_scan_sha256": {
+          "type": "string"
+        },
+        "unpacked_bytes": {
+          "type": "integer"
+        },
+        "zip_bytes": {
+          "type": "integer"
+        },
+        "zip_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "file_count",
+        "license_inventory_sha256",
+        "measured_stage_requests",
+        "trivy_hardened_scan_sha256",
+        "unpacked_bytes",
+        "zip_bytes",
+        "zip_sha256"
+      ],
+      "type": "object"
+    },
     "status": {
       "type": "string"
+    },
+    "transfer_and_disk_accounting": {
+      "additionalProperties": false,
+      "properties": {
+        "estimated_or_bounded_dynamic_transfers": {
+          "type": "object"
+        },
+        "exact_known_pinned_transfers": {
+          "type": "object"
+        },
+        "minimum_working_disk_bytes_analysis": {
+          "type": "object"
+        },
+        "runner_time_limits": {
+          "type": "object"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "exact_known_pinned_transfers",
+        "estimated_or_bounded_dynamic_transfers",
+        "runner_time_limits",
+        "minimum_working_disk_bytes_analysis",
+        "status"
+      ],
+      "type": "object"
     },
     "ui": {
       "additionalProperties": false,
       "properties": {
         "bytes": {
-          "type": "null"
+          "type": "integer"
         },
         "lockfile_url": {
           "type": "string"
@@ -2530,7 +1223,7 @@
           "type": "string"
         },
         "sha256": {
-          "type": "null"
+          "type": "string"
         },
         "source_commit": {
           "type": "string"
@@ -2564,9 +1257,11 @@
     "repository",
     "runner",
     "schema_version",
+    "staged_controller_packet",
     "status",
+    "transfer_and_disk_accounting",
     "ui"
   ],
-  "title": "Historical hosted-acquisition-inventory.json structural review schema",
+  "title": "hosted-acquisition-inventory.json structural review schema",
   "type": "object"
 }
