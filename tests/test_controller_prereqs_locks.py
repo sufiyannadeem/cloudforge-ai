@@ -52,6 +52,7 @@ def test_controller_acquisition_stays_blocked_with_rebound_valkey_hashes():
 
     assert ctrl_data["activation_enabled"] is False
     assert ctrl_data["status"] == "BLOCKED_METADATA_OR_TRUST"
+    assert len(ctrl_data["blockers"]) >= 5
     assert ctrl_data["valkey_core_candidate"]["image"]["registry_digest"] is None
     for rel, expected_sha in ctrl_data["valkey_core_candidate"]["files"].items():
         assert hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() == expected_sha
@@ -61,8 +62,12 @@ def test_controller_acquisition_stays_blocked_with_rebound_valkey_hashes():
         ctrl_mod["validate"](ctrl_data)
 
 
-def test_hosted_acquisition_inventory_records_verified_sources_and_stays_blocked():
-    inv = json.loads((ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json").read_text(encoding="utf-8"))
+def test_hosted_acquisition_inventory_validates_schema_and_stays_blocked():
+    inv_path = ROOT / "deploy/release/argocd/hosted-acquisition-inventory.json"
+    inv = json.loads(inv_path.read_text(encoding="utf-8"))
+    inv_schema = json.loads((ROOT / "deploy/readiness/schemas/deploy--release--argocd--hosted-acquisition-inventory.json.schema.json").read_text(encoding="utf-8"))
+    jsonschema.validate(inv, inv_schema)
+
     assert inv["status"] == "BLOCKED_INCOMPLETE_ACQUISITION_METADATA"
     assert inv["exact_total_transfer_bytes"] is None
     assert inv["exact_total_requests"] is None
@@ -74,4 +79,12 @@ def test_hosted_acquisition_inventory_records_verified_sources_and_stays_blocked
         assert isinstance(pin["module_archive_bytes"], int) and pin["module_archive_bytes"] > 0
         assert pin["verified_h1"].startswith("h1:")
     assert inv["ui"]["bytes"] > 0 and len(inv["ui"]["sha256"]) == 64
-    assert inv["staged_controller_packet"]["artifact_id"] is None
+    assert inv["staged_controller_packet"]["artifact_id"] == 850136074
+
+    acct = inv["transfer_and_disk_accounting"]
+    assert acct["exact_known_pinned_transfers"]["exact_known_subtotal_bytes"] == 2136586213
+    assert acct["estimated_or_bounded_dynamic_transfers"]["kind_node_squashed_oci_layers_bytes"] is None
+    assert acct["runner_time_limits"]["review_inputs_policy_minutes_full"] == 530
+    assert acct["runner_time_limits"]["actual_required_minutes"] is None
+    assert acct["minimum_working_disk_bytes_analysis"]["conservative_minimum_free_disk_bytes"] == 8589934592
+    assert not (ROOT / "deploy/release/argocd/hosted-execution.lock.json").exists()

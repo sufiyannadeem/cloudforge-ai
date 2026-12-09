@@ -3,7 +3,7 @@
 FROM python:3.12-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /opt/cloudforge
-RUN apk add --no-cache "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" "busybox>=1.37.0-r32" "busybox-binsh>=1.37.0-r32" "ssl_client>=1.37.0-r32"
+RUN apk add --no-cache "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" "busybox>=1.37.0-r32" "busybox-binsh>=1.37.0-r32" "ssl_client>=1.37.0-r32" "sqlite-libs>=3.54.1-r0"
 COPY services/security-runtime /opt/cloudforge/services/security-runtime
 COPY scripts/durable-release.py scripts/release-authorization.py scripts/release-images.py scripts/review_workspace.py scripts/review-scanner-dispositions.py /opt/cloudforge/scripts/
 USER 10001:10001

@@ -71,3 +71,14 @@ def test_busybox_remediation_preserves_openssl_pins_and_nonroot_runtime():
     # Base images stay digest-pinned.
     for name in ['services/aiops-service/Dockerfile.inference','services/security-runtime/Dockerfile','deploy/recovery/Postgres.Dockerfile','frontend/Dockerfile']:
         assert re.search(r'^FROM \S+@sha256:[0-9a-f]{64}',(ROOT/name).read_text(),re.M),name
+
+
+def test_python_alpine_runtimes_require_patched_sqlite_libs():
+    for name in [
+        'services/aiops-service/Dockerfile',
+        'services/aiops-service/Dockerfile.inference',
+        'services/finops-service/Dockerfile',
+        'services/security-runtime/Dockerfile',
+    ]:
+        text=(ROOT/name).read_text()
+        assert '"sqlite-libs>=3.54.1-r0"' in text,(name,'sqlite-libs')

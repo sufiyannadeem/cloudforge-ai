@@ -332,7 +332,7 @@ def generate_hosted_execution_lock(
     k8s_it = runpy.run_path(str(ROOT / "deploy/release/valkey-core/argocd_k8s_integration.py"))
     k8s_it["load_node"](node_lock_path)
 
-    min_disk = pkt["bytes"] + unpacked_bytes
+    min_disk = max(pkt["bytes"] + unpacked_bytes, 8 * 1024 * 1024 * 1024)
     return {
         "schema_version": 1,
         "profile": profile,

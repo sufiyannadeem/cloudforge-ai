@@ -59,6 +59,7 @@ def _write_confined_text(path: Path, content: str, *, repo_root: Path = ROOT) ->
 # Verified non-application-image infrastructure paths allowed across reused-release commits.
 INFRA_ONLY_ALLOWED_PREFIXES = (
     ".github/workflows/kind-node.yml",
+    ".github/workflows/release-controllers.yml",
     ".github/workflows/hosted-k8s-acceptance.yml",
     ".gitleaks.toml",
     "scripts/ci/",
@@ -285,6 +286,96 @@ def verify_reused_application_release(
     }
 
 
+def verify_published_controllers(
+    *,
+    contract_path: Path,
+    bundle_path: Path,
+    controller_revision: str,
+    controller_run_id: str,
+    controller_run_attempt: str,
+    contract_sha256: str,
+    profile: str,
+    head_sha: str,
+    repo_root: Path = ROOT,
+    api_fn=None,
+    runner=subprocess.run,
+    verify_registry_pulls: bool = True,
+) -> dict:
+    """Authenticate signed controller contract (valkey-core + argocd) from release-controllers.yml and pull exact digests."""
+    if profile not in {"portfolio", "enterprise"}:
+        raise ValueError(f"Unsupported publication profile: {profile}")
+    if not re.fullmatch(r"[0-9a-f]{40}", controller_revision or ""):
+        raise ValueError("Exact 40-hex controller_revision required")
+    if not re.fullmatch(r"[1-9][0-9]*", str(controller_run_id)) or not re.fullmatch(r"[1-9][0-9]*", str(controller_run_attempt)):
+        raise ValueError("Positive integer controller_run_id and controller_run_attempt required")
+    if not re.fullmatch(r"[0-9a-f]{64}", contract_sha256 or ""):
+        raise ValueError("Exact 64-hex controller contract_sha256 required")
+    if not re.fullmatch(r"[0-9a-f]{40}", head_sha or ""):
+        raise ValueError("Exact 40-hex head_sha required")
+
+    if controller_revision != head_sha:
+        anc = runner(
+            ["git", "-C", str(repo_root), "merge-base", "--is-ancestor", controller_revision, head_sha],
+            capture_output=True, text=True, check=False,
+        )
+        if anc.returncode != 0:
+            raise ValueError("Verified controller_revision is not an ancestor of current head_sha")
+
+    api_fn = api_fn or _gh_api
+    run_meta = api_fn(f"repos/{EXPECTED_REPO}/actions/runs/{controller_run_id}/attempts/{controller_run_attempt}")
+    if (
+        run_meta.get("head_sha") != controller_revision
+        or run_meta.get("head_branch") != "main"
+        or run_meta.get("event") != "workflow_dispatch"
+        or run_meta.get("path") != ".github/workflows/release-controllers.yml"
+        or run_meta.get("status") != "completed"
+        or run_meta.get("conclusion") != "success"
+    ):
+        raise ValueError(
+            f"Controller run {controller_run_id}/{controller_run_attempt} is not a successful main workflow_dispatch at {controller_revision}"
+        )
+
+    release_mod = runpy.run_path(str(repo_root / "scripts/release-images.py"))
+    with tempfile.TemporaryDirectory(prefix="cloudforge-ctrl-contract-") as td:
+        os.chmod(td, 0o700)
+        snap_c = Path(td) / "controller-contract.json"
+        snap_b = Path(td) / "controller-contract.sigstore.json"
+        snap_c.write_bytes(_read_confined_bytes(contract_path, repo_root=repo_root))
+        snap_b.write_bytes(_read_confined_bytes(bundle_path, repo_root=repo_root))
+        manifest = release_mod["verify_contract"](
+            snap_c, snap_b, contract_sha256, EXPECTED_REPO, controller_revision, workflow_file="release-controllers.yml"
+        )
+    release_mod["verify_controller_contract"](
+        manifest,
+        EXPECTED_REPO,
+        controller_revision,
+        str(controller_run_id),
+        str(controller_run_attempt),
+        workflow_file="release-controllers.yml",
+        portfolio=(profile == "portfolio"),
+    )
+
+    valkey_id = manifest["controller_provenance"]["image_id"]
+    argocd_id = manifest["argocd_provenance"]["image_id"]
+    if verify_registry_pulls:
+        for svc, expected_id in (("valkey-core", valkey_id), ("argocd", argocd_id)):
+            ref = manifest["controller_images"][svc]
+            runner(["docker", "pull", "--quiet", ref], check=True, capture_output=True, text=True, timeout=300)
+            pulled_id = runner(["docker", "image", "inspect", ref, "--format", "{{.Id}}"], check=True, capture_output=True, text=True).stdout.strip()
+            if pulled_id != expected_id:
+                raise ValueError(f"Pulled controller image ID mismatch for {svc}: {pulled_id} != {expected_id}")
+
+    return {
+        "status": "SIGNED_CONTROLLERS_VERIFIED",
+        "controller_revision": controller_revision,
+        "controller_run": f"{controller_run_id}/{controller_run_attempt}",
+        "contract_sha256": contract_sha256,
+        "controller_images": manifest["controller_images"],
+        "valkey_image_id": valkey_id,
+        "argocd_image_id": argocd_id,
+    }
+
+
 def verify_controller_prerequisites(*, repo_root: Path = ROOT) -> dict:
     """Coordinate controller locks through documented interfaces without weakening existing gates."""
     ctrl = runpy.run_path(str(repo_root / "scripts/ci/controller-acquisition.py"))
@@ -423,6 +514,7 @@ def run_kind_nine_image_acceptance(
     argocd_k8s_path: Path,
     kind_bin: Path,
     output_path: Path,
+    controller_info_path: Path | None = None,
     repo_root: Path = ROOT,
     runner=subprocess.run,
 ) -> dict:
@@ -442,6 +534,21 @@ def run_kind_nine_image_acceptance(
     tenant_mod = runpy.run_path(str(repo_root / "scripts/render-tenant-isolation.py"))
     acc_mod = runpy.run_path(str(repo_root / "scripts/verify-tenant-acceptance.py"))
     controller_info = {"kind_node_image": node["image"], "kind_node_version": node["version"]}
+    if controller_info_path is not None:
+        signed_ctrl = json.loads(_read_confined_bytes(controller_info_path, repo_root=repo_root).decode("utf-8"))
+        if signed_ctrl.get("status") != "SIGNED_CONTROLLERS_VERIFIED":
+            raise ValueError("Signed controller release verification required")
+        argo_ev = argo_res.get("evidence") or {}
+        if (
+            argo_ev.get("valkey_image_id") != signed_ctrl.get("valkey_image_id")
+            or argo_ev.get("argocd_image_id") != signed_ctrl.get("argocd_image_id")
+        ):
+            raise ValueError("argocd_k8s_integration did not execute against signed GHCR controller images")
+        controller_info.update({
+            "controller_release_run": signed_ctrl["controller_run"],
+            "controller_contract_sha256": signed_ctrl["contract_sha256"],
+            "controller_images": signed_ctrl["controller_images"],
+        })
 
     cluster_name = "cloudforge-9img-it"
     ctx = f"kind-{cluster_name}"
@@ -663,7 +770,7 @@ def build_acceptance_summary(
     }
     if set(capability_checks) != required_caps or not all(v is True for v in capability_checks.values()):
         raise ValueError(f"Incomplete or failed 4-capability E2E checks: {capability_checks}")
-    return {
+    summary = {
         "schema": "cloudforge.hosted_k8s_acceptance_receipt.v1",
         "status": "PASS",
         "release_revision": release_info["release_revision"],
@@ -677,6 +784,10 @@ def build_acceptance_summary(
         "tenant_checks": tenant_checks,
         "capability_checks": capability_checks,
     }
+    for extra in ("controller_release_run", "controller_contract_sha256", "controller_images"):
+        if extra in controller_info:
+            summary[extra] = controller_info[extra]
+    return summary
 
 
 def main() -> int:
@@ -693,11 +804,22 @@ def main() -> int:
     p_rel.add_argument("--profile", choices=("portfolio", "enterprise"), default="portfolio")
     p_rel.add_argument("--head-sha", default=os.environ.get("GITHUB_SHA", ""))
     p_rel.add_argument("--output", type=Path, required=True)
+    p_ctrl = sub.add_parser("verify-controller-release")
+    p_ctrl.add_argument("--contract", type=Path, required=True)
+    p_ctrl.add_argument("--bundle", type=Path, required=True)
+    p_ctrl.add_argument("--controller-revision", required=True)
+    p_ctrl.add_argument("--controller-run-id", required=True)
+    p_ctrl.add_argument("--controller-run-attempt", required=True)
+    p_ctrl.add_argument("--contract-sha256", required=True)
+    p_ctrl.add_argument("--profile", choices=("portfolio", "enterprise"), default="portfolio")
+    p_ctrl.add_argument("--head-sha", default=os.environ.get("GITHUB_SHA", ""))
+    p_ctrl.add_argument("--output", type=Path, required=True)
     sub.add_parser("verify-controllers")
     p_acc = sub.add_parser("run-acceptance")
     p_acc.add_argument("--release-info", type=Path, required=True)
     p_acc.add_argument("--argocd-k8s", type=Path, required=True)
     p_acc.add_argument("--kind-bin", type=Path, required=True)
+    p_acc.add_argument("--controller-info", type=Path)
     p_acc.add_argument("--output", type=Path, required=True)
     args = ap.parse_args()
 
@@ -716,6 +838,19 @@ def main() -> int:
         )
         _write_confined_text(args.output, json.dumps(res, indent=2, sort_keys=True) + "\n")
         print(json.dumps({"status": res["status"], "release_run": res["release_run"], "image_count": len(res["images"])}, sort_keys=True))
+    elif args.cmd == "verify-controller-release":
+        res = verify_published_controllers(
+            contract_path=args.contract,
+            bundle_path=args.bundle,
+            controller_revision=args.controller_revision,
+            controller_run_id=args.controller_run_id,
+            controller_run_attempt=args.controller_run_attempt,
+            contract_sha256=args.contract_sha256,
+            profile=args.profile,
+            head_sha=args.head_sha,
+        )
+        _write_confined_text(args.output, json.dumps(res, indent=2, sort_keys=True) + "\n")
+        print(json.dumps({"status": res["status"], "controller_run": res["controller_run"], "controller_images": res["controller_images"]}, sort_keys=True))
     elif args.cmd == "verify-controllers":
         print(json.dumps(verify_controller_prerequisites(), sort_keys=True))
     elif args.cmd == "run-acceptance":
@@ -724,6 +859,7 @@ def main() -> int:
             argocd_k8s_path=args.argocd_k8s,
             kind_bin=args.kind_bin,
             output_path=args.output,
+            controller_info_path=args.controller_info,
         )
         print(json.dumps({"status": res["status"], "release_run": res["release_run"]}, sort_keys=True))
     return 0

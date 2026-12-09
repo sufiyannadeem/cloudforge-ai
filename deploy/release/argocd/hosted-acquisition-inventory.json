@@ -1059,19 +1059,19 @@
         "sha256": "registry.k8s.io/coredns/coredns@sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6"
       },
       {
-        "bytes": null,
+        "bytes": 1953757,
         "id": "kindnet-and-bootstrap",
         "kind_commit": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
-        "publisher_verification": "Exact selected kindnet and bootstrap closure pending",
-        "sha256": null,
+        "publisher_verification": "Kind source tarball sha256 pinned in kind-node-materials.lock.json (kind_commit 407a9675); squashed kind-node image bytes unmeasured",
+        "sha256": "71b3931cf0a1029e5c7f4dc5ace3c1fb7e821dcfe56904a278e6c3ce3f4e76d2",
         "source_metadata_url": "https://github.com/kubernetes-sigs/kind/tree/407a9675e6d9af1200b5f57f9ca52ec6cdacce74"
       },
       {
         "bytes": null,
         "id": "signed-kind-node",
-        "publisher_verification": "Reviewed kind-node build revision and keyless signature plus materials-bound attestation required",
+        "publisher_verification": "Signed via kind-node.yml run 48046860473 and locked in deploy/release/argocd/kind-node.lock.json; compressed GHCR pull size unmeasured locally",
         "registry": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node",
-        "sha256": null
+        "sha256": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13"
       }
     ],
     "upstream_1_35_node": "1.35.8 \u2014 below the required minimum",
@@ -1079,9 +1079,10 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "Run kind-node.yml to build/sign ghcr.io/sufiyannadeem/cloudforge-ai/kind-node (>=1.35.11) from locked deploy/release/argocd/kind-node-materials.lock.json",
-    "Upload staged 106-file controller build packet (435335589 bytes) as a GitHub release asset and pin its integer asset ID as hosted_packet.id",
-    "Fresh Trivy DB pull during hosted run and retained gate/acceptance evidence artifacts"
+    "ENROLLED (pull size unmeasured): signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13 (contains 615767268 B pinned binaries + unmeasured base/component OCI layers)",
+    "ENROLLED: 106-file controller build packet pinned in deploy/release/argocd/image-inputs.lock.json (hosted_packet.id=850136074, 435335589 B zip, 946110083 B unpacked)",
+    "BLOCKED/UNAUTHENTICATED: ci/controller-acquisition.json (1242500849 B unique across 80 records) awaits independent Helm chart PGP auth, Sigstore TUF root chain, Kubernetes signatures, and python:3.12-alpine3.24 license closure",
+    "DYNAMIC/UNMEASURED: 9 application GHCR pulls (release-images.yml 47772484905), install.yaml (<=8000000 B cap), Trivy DB pull, and retained artifacts (<=67108864 B)"
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
@@ -1115,7 +1116,7 @@
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": null,
+    "artifact_id": 850136074,
     "file_count": 106,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
@@ -1146,6 +1147,86 @@
     "zip_sha256": "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5"
   },
   "status": "BLOCKED_INCOMPLETE_ACQUISITION_METADATA",
+  "transfer_and_disk_accounting": {
+    "estimated_or_bounded_dynamic_transfers": {
+      "chart_and_prov_bytes": 254031,
+      "kind_node_pinned_materials_bytes": 615767268,
+      "kind_node_squashed_oci_layers_bytes": null,
+      "nine_application_images_compressed_bytes": null,
+      "note": "Previous 4482564168 B / 207 requests figure mixed exact sizes with unverified OCI/Trivy estimates and a 6 MiB native cap omission; exact_total_transfer_bytes stays null until measured or manifest-pinned.",
+      "retained_artifacts_cap_bytes": 67108864,
+      "trivy_db_pull_bytes": null,
+      "upstream_install_yaml_cap_bytes": 8000000
+    },
+    "exact_known_pinned_transfers": {
+      "controllers_quarantine": {
+        "basis": "Exact unique object byte sum from ci/controller-acquisition.json; max includes <=1 redirect/object + <=4 auth.docker.io tokens",
+        "bytes": 1242500849,
+        "objects": 80,
+        "requests_max": 160,
+        "requests_min": 78,
+        "unique_sha256": 78
+      },
+      "exact_known_requests_max_capped": 233,
+      "exact_known_requests_min": 101,
+      "exact_known_subtotal_bytes": 2136586213,
+      "native_tools_and_schemas_cap": {
+        "basis": "Exact sum of limit_mib in ci/integration-acquisition.json (6 native tools=395 MiB + 5 HTTP schemas=30 MiB = 425 MiB = 445644800 B; vendored-lbc is local)",
+        "bytes": 445644800,
+        "http_schemas_cap_mib": 30,
+        "requests_max": 22,
+        "requests_min": 11,
+        "tools_cap_mib": 395
+      },
+      "staged_controller_packet": {
+        "asset_id": 850136074,
+        "basis": "Exact pinned zip size in deploy/release/argocd/image-inputs.lock.json",
+        "bytes": 435335589,
+        "requests_max": 2,
+        "requests_min": 1
+      },
+      "valkey_alpine_base_compressed": {
+        "basis": "Exact compressed blobs from alpine@sha256:f59abe... (611+3853673+9218+1022 B)",
+        "bytes": 3864524,
+        "requests_max": 6,
+        "requests_min": 2,
+        "uncompressed_layer_bytes": 8713728
+      },
+      "valkey_base_sources_manifest_files": {
+        "basis": "Exact extracted file sum from deploy/release/valkey-core/base-source-manifest.json (MAXREQ=25)",
+        "bytes": 4684349,
+        "files": 106,
+        "origins": 6,
+        "requests_max": 25
+      },
+      "valkey_core_apks": {
+        "apks": 9,
+        "basis": "Exact sum of 9 APKs in deploy/release/valkey-core/apk-lock.json (MAXREQ=40)",
+        "bytes": 4556102,
+        "requests_max": 18,
+        "requests_min": 9
+      }
+    },
+    "minimum_working_disk_bytes_analysis": {
+      "conservative_minimum_free_disk_bytes": 8589934592,
+      "controllers_quarantine_bytes": 1242500849,
+      "dynamic_concurrent_consumers": "BuildKit docker-container builder + dual reproducibility argocd builds, loaded argocd+valkey-core images + saved tars, kind-node + running Kind cluster, 9 loaded application GHCR images, Trivy cache + unpacked trivy.db, SBOM/scan/acceptance evidence <= 67108864 B",
+      "exact_known_concurrent_baseline_bytes": 3166928863,
+      "native_tools_and_schemas_cap_bytes": 445644800,
+      "packet_zip_plus_unpacked_bytes": 1381445672,
+      "repo_checkout_and_git_history_bytes": 79383363,
+      "valkey_inputs_and_sources_min_bytes": 17954179
+    },
+    "runner_time_limits": {
+      "actual_required_minutes": null,
+      "note": "530 is the static review_inputs.py policy cap for full profile, not a measured runtime.",
+      "review_inputs_policy_minutes_full": 530,
+      "workflow_timeout_minutes_acceptance": 120,
+      "workflow_timeout_minutes_release_controllers_build": 120,
+      "workflow_timeout_minutes_release_controllers_publish": 45
+    },
+    "status": "PARTIALLY_BOUNDED_DYNAMIC_SIZES_UNKNOWN"
+  },
   "ui": {
     "bytes": 36343962,
     "lockfile_url": "https://raw.githubusercontent.com/argoproj/argo-cd/b4accc482028fd529b3e4508ef9f28977b552b50/ui/pnpm-lock.yaml",

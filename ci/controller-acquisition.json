@@ -3,12 +3,12 @@
   "status": "BLOCKED_METADATA_OR_TRUST",
   "activation_enabled": false,
   "blockers": [
-    "Remediated offline in local worktree (pending merge to main): Argo CD Dockerfile GID 999 collision fixed (addgroup -S argocd), connect-proxy musl/GCC15 compile flags added, kustomize v5.8.3 VCS revision check fixed in build.sh; 7 HIGH Alpine CVEs fixed via busybox/busybox-binsh/ssl_client 1.37.0-r32 and libcrypto3/libssl3 3.5.10-r0 (both argocd and valkey-core Trivy scans = 0 HIGH / 0 CRITICAL).",
-    "Argo CD controller build packet (106 files, 946110083 unpacked bytes, 435335589 bytes zip, sha256 7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5) is staged locally with license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0, but hosted_packet.id remains null until uploaded as a GitHub Actions artifact.",
-    "Kind 1.35.11 materials (14 artifacts, 4 OCI digests) are now authenticated and locked in deploy/release/argocd/kind-node-materials.lock.json; signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:... image and kind-node.lock.json remain pending hosted kind-node.yml execution.",
-    "Valkey core and hardened Argo CD controller images have reproducible offline builds (valkey OCI sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6; argocd image sha256:75355884d58087f34996b43300932a5c4bc163617d7e02eb450065212e0f7907) with 0 HIGH/CRITICAL CVEs, pending GHCR publication/signing (registry_digest is null).",
-    "Chart public key fingerprint matched, but independent owner trust enrollment remains pending (independently_trusted_public_key is null).",
-    "hosted-execution.lock.json remains pending hosted packet artifact ID, signed kind-node.lock.json digest, and owner protected-environment hash enrollment."
+    "Argo Helm chart public key (36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca, PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252) lacks independent publisher authentication and explicit owner authorization (independently_trusted_public_key is null).",
+    "Sigstore TUF/trusted_root snapshot (6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66) is not verified through an established TUF root chain from v1 or signed owner enrollment; local timestamp candidate expired 2026-12-03T07:21:51Z (independent_root_enrollment / independent_trust_enrollment / approved_trust_snapshot remain null).",
+    "Kubernetes 1.35.11 binary entries (tool-kubectl, harness-kube-*, schema-kubernetes-openapi) record HTTPS checksums only; upstream publisher signatures are not enrolled (publisher_verification_inputs_approved is null).",
+    "Quarantine base image candidates (alpine-index*, runtime-base-index* python:3.12-alpine3.24) lack full SBOM/license verification closure for quarantine execution (license and publisher_verification_inputs_approved remain null).",
+    "deploy/release/argocd/hosted-acquisition-inventory.json remains BLOCKED_INCOMPLETE_ACQUISITION_METADATA (dynamic signed kind-node layers, 9-app OCI pulls, install.yaml size, and Trivy DB pull are not exact pinned byte measurements), and hosted-execution.lock.json remains unenrolled.",
+    "Valkey core and hardened Argo CD controller images remain unpublished pending live release-controllers.yml execution and owner publication approval (registry_digest is null)."
   ],
   "objects": [
     {
@@ -1424,9 +1424,9 @@
       "deploy/release/valkey-core/base-source-manifest.json": "3fa546431b1735e60aa124fc46b3fbe84b43d0a904733d9d0c998c2cb0009a68",
       "deploy/release/valkey-core/fetch_inputs.py": "4849158e9eadfd0335644f297ac725f88ecd3f5981a61c165bef46eae9d12d3e",
       "deploy/release/valkey-core/license_gate.py": "fe2c369b3c6c4b21ac059193878895dc59b7e0c621d1bf270f7f0066b5eaf860",
-      "deploy/release/valkey-core/gates.py": "5aea7218fcc6b759bf6952b760223f0aebe098081b2ccd13a942d541971937b5",
+      "deploy/release/valkey-core/gates.py": "0b50e7e883559c6b85b9eda7ed9147d1fe15660732b5d778b79ceedb55318a5b",
       "deploy/release/valkey-core/argocd_compat.py": "9215ac940e4a56a47c4ae04a509d2c6e8359ebbbad1c4d55507577c01ac06423",
-      "deploy/release/valkey-core/render_argocd.py": "79f75692a96b969b8898ffb51c5d431f2690e733395d78813b1074888b29a792",
+      "deploy/release/valkey-core/render_argocd.py": "ce9655646593ba5dc1f3bafaad81104cda536fa4d5942ccf58252a6f4f7aaa03",
       "deploy/release/argocd/crds.yaml": "274f9cf19bc17444630d994177e022e89053671b952589eb94fb3a3604deb498",
       "deploy/release/argocd/manifests.yaml": "74363b16a2b6a91dc504dba1143b903e1ec71f6f68f0e2baf13ebb233f9aaf86",
       "deploy/release/argocd/LOCK.json": "aa3b10f3f85e00e09ed1b939d3f0595e62be393d724c5ee04f2d95f90a1e5412",
