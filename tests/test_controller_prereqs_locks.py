@@ -65,7 +65,9 @@ def test_controller_acquisition_stays_blocked_with_rebound_valkey_hashes():
     assert by_id["tool-kubectl"]["publisher_verification"]["materials"]["signature_sha256"] == "8a7a60a5ae466334b810159235f7810b22a6e4d234236535c2e2d09a8b1cb6e8"
     assert by_id["harness-kubelet"]["publisher_verification"]["materials"]["certificate_sha256"] == "a343ee99b0ccd51dc95592ac62b33c935c41cb7d6307dc14199d7343abc72ca0"
     assert by_id["runtime-base-index"]["publisher_verification"]["materials"]["sbom_sha256"] == "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84"
-    assert by_id["schema-kubernetes-openapi"]["publisher_verification"]["materials"]["publisher_verification_inputs_approved"] is None
+    assert by_id["schema-kubernetes-openapi"]["publisher_verification"]["materials"]["kubernetes_src_tar_gz"] == "314fe22b01b62d3ff51cae58de4a877d37ad94d696a60f8c55c6045d1d995aae"
+    assert by_id["schema-kubernetes-openapi"]["publisher_verification"]["materials"]["swagger_json_sha256"] == "483500149ee52ce5753d75f5639101d985bb4f5e902cc05b1ba7627465d62446"
+    assert by_id["rollouts-index"]["publisher_verification"]["materials"]["approved_trust_snapshot"] == "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
 
     ctrl_mod = runpy.run_path(str(ROOT / "scripts/ci/controller-acquisition.py"))
     with pytest.raises(ValueError, match="incomplete"):

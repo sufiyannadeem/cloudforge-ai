@@ -17,7 +17,7 @@ def money(value):return str(value.quantize(D('.01'),rounding=ROUND_CEILING))
 
 def evaluate(config):
     credits=D(config['total_credits_usd']);allowance=D(config['allowance_usd']);reserve=D(config['reserve_usd'])
-    if credits!=D('194.68') or allowance!=credits-reserve or reserve!=D('50'):raise ValueError('Review a new budget instead of widening this envelope')
+    if credits!=D('194.53') or allowance!=credits-reserve or reserve!=D('50'):raise ValueError('Review a new budget instead of widening this envelope')
     rates=config['rates'];rows=[]
     for row in rates:
         rate=D(row['usd']);quantity=D(row['quantity'])

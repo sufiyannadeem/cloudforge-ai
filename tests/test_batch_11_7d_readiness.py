@@ -10,7 +10,7 @@ def fixture():
     change={'address':'aws_instance.fixture','type':'aws_instance','change':{'after':{'instance_type':'m7i-flex.large','ami':'ami-fixture'},'after_unknown':{}}}
     scope=hashlib.sha256(json.dumps({'type':change['type'],'after':change['change']['after']},sort_keys=True,separators=(',',':')).encode()).hexdigest()
     policy={'free_plan_required':True,'allow_plan_upgrade':False,'days':4,'account_id':'123456789012','resource_types':{'aws_instance':{'critical_fields':['instance_type','ami']}}}
-    evidence={'accountPlanType':'FREE','accountPlanStatus':'ACTIVE','accountId':policy['account_id'],'observed_at':now,'accountPlanExpirationEpoch':now+6*86400,'accountPlanRemainingCredits':{'amount':'194.68','unit':'USD'},'combined_total_usd':'115.31','all_costs_covered_by_eligible_credits':True,'external_cash_usd':'0.00','automatic_upgrade_excluded':True,'independent_witness_verified':True,'capacity_verified':True,'quotas':{'ec2_standard_vcpu':{'required':8,'available':8,'verified':True}},'features':{'aws_instance':{'eligible':True,'credit_eligible':True,'account_verified':True}},'free_tier_instance_types':['m7i-flex.large'],'resource_attestations':{change['address']:{'scope_sha256':scope,'account_verified':True}}}
+    evidence={'accountPlanType':'FREE','accountPlanStatus':'ACTIVE','accountId':policy['account_id'],'observed_at':now,'accountPlanExpirationEpoch':now+6*86400,'accountPlanRemainingCredits':{'amount':'194.53','unit':'USD'},'combined_total_usd':'115.31','all_costs_covered_by_eligible_credits':True,'external_cash_usd':'0.00','automatic_upgrade_excluded':True,'independent_witness_verified':True,'capacity_verified':True,'quotas':{'ec2_standard_vcpu':{'required':8,'available':8,'verified':True}},'features':{'aws_instance':{'eligible':True,'credit_eligible':True,'account_verified':True}},'free_tier_instance_types':['m7i-flex.large'],'resource_attestations':{change['address']:{'scope_sha256':scope,'account_verified':True}}}
     return {'resource_changes':[change]},evidence,policy,now
 
 
@@ -19,7 +19,7 @@ def test_synthetic_eligibility_is_never_execution_authority():
     assert result['status']=='ELIGIBLE_FOR_INDEPENDENT_REVIEW' and not result['execution_allowed']
 
 
-@pytest.mark.parametrize('key,value',[('accountPlanType','PAID'),('accountPlanStatus','EXPIRED'),('observed_at',0),('accountPlanExpirationEpoch',1001),('external_cash_usd','0.01'),('automatic_upgrade_excluded',False),('independent_witness_verified',False),('capacity_verified',False),('accountPlanRemainingCredits',{'amount':'150','unit':'USD'}),('combined_total_usd','144.69')])
+@pytest.mark.parametrize('key,value',[('accountPlanType','PAID'),('accountPlanStatus','EXPIRED'),('observed_at',0),('accountPlanExpirationEpoch',1001),('external_cash_usd','0.01'),('automatic_upgrade_excluded',False),('independent_witness_verified',False),('capacity_verified',False),('accountPlanRemainingCredits',{'amount':'150','unit':'USD'}),('combined_total_usd','144.54')])
 def test_missing_paid_stale_cash_quota_credit_or_identity_denies(key,value):
     p,e,policy,now=fixture();e[key]=value
     assert pre['assess'](p,e,policy,now)['status']=='NO-GO'

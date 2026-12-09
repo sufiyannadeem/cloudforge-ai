@@ -76,7 +76,7 @@ def test_five_day_budget():
     assert result['initial_planning_days']==4
     five=next(s for s in result['scenarios'] if s['period']=='5-day')
     assert five['combined_preserves_reserve']
-    assert result['allowance_usd']=='144.68'
+    assert result['allowance_usd']=='144.53'
 
 
 def test_revoked_before_registration_and_signed_scope_changes(tmp_path,keys):

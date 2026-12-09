@@ -1081,8 +1081,8 @@
   "remaining_hosted_transfers": [
     "MEASURED: signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13 = 378379570 B GHCR pull",
     "PENDING OWNER UPLOAD: refreshed 106-file argocd-controller-inputs-ba338669.zip (sqlite-libs 3.54.1-r0; 435349461 B zip, 946123958 B unpacked, hosted_packet.id=null)",
-    "BLOCKED/OWNER TRUST ONLY: ci/controller-acquisition.json resolved TUF root chain v1->v16, 6 K8s v1.35.11 binary sigs, and Alpine/Python SBOM+licenses; Argo Helm chart PGP 2B8F22F5... awaits explicit owner ARGOCD_CHART_TRUST_* enrollment",
-    "PENDING CODEX REMEDIATION: 9-app 717eb53d baseline measured at 720525003 B compressed GHCR pull; awaiting Codex remediated 9-image digests",
+    "BLOCKED/OWNER TRUST ONLY: ci/controller-acquisition.json resolved TUF root chain v1->v16, 6 K8s v1.35.11 binary sigs, kubernetes-src.tar.gz Cosign signature, argo-rollouts v1.10.2 Cosign signature, and Alpine/Python SBOM+licenses; Argo Helm chart PGP 2B8F22F5... awaits explicit owner ARGOCD_CHART_TRUST_* enrollment and unsigned v1.35.8 kind-node awaits final lock PR removal",
+    "READY FOR OWNER REPUBLICATION: ba338669 fixed sqlite-libs across runtime images (6/6 GHCR image-security jobs + Trivy 0.77.0 inference/wheels/Postgres passed); selective single-image reuse unsupported so release-images.yml will republish all 9 images (reusing batch-11-semantic-candidate-45577663106; 717eb53d baseline = 720525003 B)",
     "MEASURED/BOUNDED DYNAMIC: install.yaml = 2117024 B (within 8000000 B cap), trivy-db:2 = 153240537 B pull (1970471063 B unpacked), retained artifacts <= 67108864 B"
   ],
   "remaining_known_unacquired_payloads": {
@@ -1243,7 +1243,7 @@
       "upstream_install_yaml_cap_bytes": 8000000,
       "retained_artifacts_cap_bytes": 67108864,
       "controller_images_unpacked_upper_bound_bytes": 484098996,
-      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and 717eb53d 9-app baseline (720525003 B) are measured directly. exact_total_transfer_bytes stays null until Codex publishes remediated 9-app digests and hosted_packet.id is uploaded."
+      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and 717eb53d 9-app baseline (720525003 B) are measured directly. exact_total_transfer_bytes stays null until owner republishes remediated 9-app digests and uploads hosted_packet.id."
     },
     "minimum_working_disk_bytes_analysis": {
       "repo_checkout_and_git_history_bytes": 79383363,

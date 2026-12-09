@@ -27,7 +27,7 @@ def test_cost_has_no_inferred_authority_or_credit_guarantee():
     ten=next(s for s in result['scenarios'] if s['period']=='10-day')
     assert five['expected_preserves_reserve'] and five['stress_preserves_reserve']
     assert five['combined_preserves_reserve']
-    assert result['spend_envelope_usd']=='144.68'
+    assert result['spend_envelope_usd']=='144.53'
     assert not ten['expected_preserves_reserve'] and not ten['combined_preserves_reserve']
     for bad in ['NaN','-1','Infinity']:
         c=copy.deepcopy(data);c['rates'][0]['usd']=bad

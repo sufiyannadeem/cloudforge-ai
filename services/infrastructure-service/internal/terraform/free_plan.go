@@ -92,7 +92,7 @@ func validateFreePlanReceipt(planHash, region string) error {
 		return strconv.ParseInt(strings.ReplaceAll(value, ".", ""), 10, 64)
 	}
 	total, e := money(receipt.Total)
-	if e != nil || total > 14468 {
+	if e != nil || total > 14453 {
 		return deny
 	}
 	credits, e := money(receipt.Credits)

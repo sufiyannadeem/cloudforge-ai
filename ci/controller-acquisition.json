@@ -5,9 +5,9 @@
   "blockers": [
     "Argo Helm chart public key (36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca, PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252) verified in PR #2041 (web-flow commit 9d85e7ae...) and chart .tgz.prov GOODSIG/VALIDSIG, but has no independent keyserver/GitHub attestation cross-signature and requires explicit owner RSA-SHA256 enrollment (ARGOCD_CHART_TRUST_*; independently_trusted_public_key is null).",
     "Refreshed Argo CD controller build packet argocd-controller-inputs-ba338669.zip (435349461 B, sha256 be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf, sqlite-libs 3.54.1-r0) awaits owner upload to GitHub Release to obtain a live hosted_packet.id.",
-    "Kubernetes v1.35.11 binary signatures (6 binaries) are Fulcio+Cosign verified, whereas schema-kubernetes-openapi (commit 42b327bab...) comes from unsigned GitHub tag v1.35.11 (publisher_verification_inputs_approved remains null; pinned in existing integration-acquisition lock).",
-    "Historical candidate entries rollouts-* and kind-node v1.35.8 in ci/controller-acquisition.json retain approved_trust_snapshot: null (superseded for execution by signed 1.35.11 kind-node.lock.json).",
-    "Application 9-image release remediation (external, Codex) and controller publication (valkey-core/argocd registry_digest: null; hosted-execution.lock.json unenrolled) remain pending owner execution."
+    "Superseded unsigned docker.io/kindest/node v1.35.8 entries (kind-node-index/amd64/blob-0..2, approved_trust_snapshot: null) are retained in ci/controller-acquisition.json until final owner lock PR removes them (superseded by signed 1.35.11 kind-node.lock.json).",
+    "Main branch Gitleaks solo-owner closure requires refresh for post-merge main SHA, followed by full 9-image republication (selective single-image reuse unsupported by release-images.yml) and owner execution of release-controllers.yml (valkey-core/argocd registry_digest: null; hosted-execution.lock.json unenrolled).",
+    "Verified offline via Sigstore TUF root chain v1->v16: 6 Kubernetes v1.35.11 binaries, kubernetes-src.tar.gz (swagger.json match), argo-cd v3.6.3 images, argo-rollouts v1.10.2 images (Rekor logIndex 3691059275), and Alpine/Python SBOM+licenses."
   ],
   "objects": [
     {
@@ -112,12 +112,17 @@
       "bytes": 3846687,
       "license": "Apache-2.0",
       "publisher_verification": {
-        "method": "upstream-source-bound",
-        "identity": "kubernetes/kubernetes@v1.35.11 (42b327bab...; git tag unsigned on GitHub, pinned in integration-acquisition lock)",
+        "method": "cosign-keyless+tarball-sha256",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (kubernetes-src.tar.gz Cosign-verified against TUF trusted_root; api/openapi-spec/swagger.json sha256 matched)",
         "materials": {
+          "kubernetes_src_certificate": "e309d84b7abd9bc6a88a81c303a3de79fe2b082615bdbc2b94f5c224b9697e63",
+          "kubernetes_src_sha256_file": "a74603196c6ca6c09701931c04b7f4e6cace86aff112c8d5caea476741aebff4",
+          "kubernetes_src_signature": "088b44fd7065395399a9ae6e75921dd5563880430f696da8605a0bbc54f8d978",
+          "kubernetes_src_tar_gz": "314fe22b01b62d3ff51cae58de4a877d37ad94d696a60f8c55c6045d1d995aae",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
           "source_release_binding": "4e04468311d5e2a2d99055aa3ab9188ca255161ba87e9716d80ee83bd20455de",
-          "publisher_verification_inputs_approved": null
+          "swagger_json_sha256": "483500149ee52ce5753d75f5639101d985bb4f5e902cc05b1ba7627465d62446",
+          "verified_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -464,10 +469,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -480,10 +485,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -496,10 +501,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -512,10 +517,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -528,10 +533,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -544,10 +549,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -560,10 +565,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -576,10 +581,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -592,10 +597,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -608,10 +613,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -624,10 +629,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -640,10 +645,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -656,10 +661,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -672,10 +677,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -688,10 +693,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -704,10 +709,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -720,10 +725,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -736,10 +741,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },

@@ -839,24 +839,76 @@
                     "type": "string"
                   },
                   "materials": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "publisher_verification_inputs_approved": {
-                        "type": "null"
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "publisher_verification_inputs_approved": {
+                            "type": "null"
+                          },
+                          "release_metadata": {
+                            "type": "string"
+                          },
+                          "source_release_binding": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "publisher_verification_inputs_approved",
+                          "release_metadata",
+                          "source_release_binding"
+                        ],
+                        "type": "object"
                       },
-                      "release_metadata": {
-                        "type": "string"
-                      },
-                      "source_release_binding": {
-                        "type": "string"
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kubernetes_src_certificate": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "kubernetes_src_sha256_file": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "kubernetes_src_signature": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "kubernetes_src_tar_gz": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "release_metadata": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "source_release_binding": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "swagger_json_sha256": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "verified_trusted_root": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kubernetes_src_certificate",
+                          "kubernetes_src_sha256_file",
+                          "kubernetes_src_signature",
+                          "kubernetes_src_tar_gz",
+                          "release_metadata",
+                          "source_release_binding",
+                          "swagger_json_sha256",
+                          "verified_trusted_root"
+                        ],
+                        "type": "object"
                       }
-                    },
-                    "required": [
-                      "publisher_verification_inputs_approved",
-                      "release_metadata",
-                      "source_release_binding"
-                    ],
-                    "type": "object"
+                    ]
                   },
                   "method": {
                     "type": "string"

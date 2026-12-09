@@ -44,7 +44,7 @@ func TestProductionFreePlanPreflightRequiresAuthenticExactFreshEvidence(t *testi
 		checks[name] = true
 	}
 	now := time.Now().Unix()
-	receipt := map[string]any{"evidence_sha256": strings.Repeat("a", 64), "policy_sha256": strings.Repeat("b", 64), "status": "ELIGIBLE_FOR_INDEPENDENT_REVIEW", "scope": "eligibility-only", "plan_sha256": "fixture-plan", "account_id": "123456789012", "region": "eu-west-1", "plan_type": "FREE", "issued_at": now - 1, "expires_at": now + 100, "combined_total_usd": "120.00", "remaining_credits_usd": "194.68", "checks": checks}
+	receipt := map[string]any{"evidence_sha256": strings.Repeat("a", 64), "policy_sha256": strings.Repeat("b", 64), "status": "ELIGIBLE_FOR_INDEPENDENT_REVIEW", "scope": "eligibility-only", "plan_sha256": "fixture-plan", "account_id": "123456789012", "region": "eu-west-1", "plan_type": "FREE", "issued_at": now - 1, "expires_at": now + 100, "combined_total_usd": "120.00", "remaining_credits_usd": "194.53", "checks": checks}
 	write := func() {
 		raw, _ := json.Marshal(receipt)
 		hash := sha256.Sum256(raw)
