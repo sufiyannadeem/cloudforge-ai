@@ -1426,7 +1426,7 @@
       "deploy/release/valkey-core/license_gate.py": "fe2c369b3c6c4b21ac059193878895dc59b7e0c621d1bf270f7f0066b5eaf860",
       "deploy/release/valkey-core/gates.py": "0b50e7e883559c6b85b9eda7ed9147d1fe15660732b5d778b79ceedb55318a5b",
       "deploy/release/valkey-core/argocd_compat.py": "9215ac940e4a56a47c4ae04a509d2c6e8359ebbbad1c4d55507577c01ac06423",
-      "deploy/release/valkey-core/render_argocd.py": "3fb6fd3b27c5ebebc9267814c5d42f739a253bf9bc94504f4c396b7f6b2c48c1",
+      "deploy/release/valkey-core/render_argocd.py": "ce9655646593ba5dc1f3bafaad81104cda536fa4d5942ccf58252a6f4f7aaa03",
       "deploy/release/argocd/crds.yaml": "274f9cf19bc17444630d994177e022e89053671b952589eb94fb3a3604deb498",
       "deploy/release/argocd/manifests.yaml": "74363b16a2b6a91dc504dba1143b903e1ec71f6f68f0e2baf13ebb233f9aaf86",
       "deploy/release/argocd/LOCK.json": "aa3b10f3f85e00e09ed1b939d3f0595e62be393d724c5ee04f2d95f90a1e5412",

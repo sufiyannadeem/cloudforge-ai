@@ -12,12 +12,27 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-from secure_paths import operator_path, read_operator_bytes
+from review_workspace import checked_path, open_review_descriptor
+from secure_paths import operator_path
 
 RELEASE_MOD_PATH = ROOT / "scripts/release-images.py"
 CHART_TRUST_VERIFIER = ROOT / "deploy/release/valkey-core/verify_chart_trust.py"
 WORKFLOW_FILE = "release-controllers.yml"
 CONTROLLER_SERVICES = ("valkey-core", "argocd")
+
+
+def _extra_roots() -> tuple[Path, ...]:
+    roots = [ROOT.resolve()]
+    rt = os.environ.get("RUNNER_TEMP", "").strip()
+    if rt:
+        roots.append(Path(rt).resolve())
+    return tuple(roots)
+
+
+def _write_confined_text(path: Path, content: str) -> None:
+    fd = open_review_descriptor(path, os.O_WRONLY | os.O_EXCL | os.O_CREAT, extra_roots=_extra_roots())
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(content)
 
 
 def _sha256_file(path: Path) -> str:
@@ -118,6 +133,8 @@ def build_controller_contract(
 
 
 def publish_controllers(root: Path, revision: str, output: Path) -> None:
+    root = checked_path(root, extra_roots=_extra_roots())
+    output = checked_path(output, extra_roots=_extra_roots())
     if (
         os.getenv("GITHUB_ACTIONS") != "true"
         or os.getenv("GITHUB_EVENT_NAME") != "workflow_dispatch"
@@ -238,7 +255,7 @@ def publish_controllers(root: Path, revision: str, output: Path) -> None:
         predicate_file = root / f"image-{service}" / "provenance.json"
         if predicate_file.exists() or predicate_file.is_symlink():
             raise ValueError(f"Refusing to overwrite pre-existing provenance file: {predicate_file}")
-        predicate_file.write_text(json.dumps(predicate, sort_keys=True), encoding="utf-8")
+        _write_confined_text(predicate_file, json.dumps(predicate, sort_keys=True))
         run_cmd("cosign", "sign", "--yes", published_ref)
         run_cmd("cosign", "attest", "--yes", "--type", release_mod["PREDICATE"], "--predicate", str(predicate_file), published_ref)
 
@@ -262,7 +279,7 @@ def publish_controllers(root: Path, revision: str, output: Path) -> None:
         if p.exists() or p.is_symlink():
             raise ValueError(f"Refusing to overwrite pre-existing or symlinked output: {p}")
     contract_text = json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n"
-    contract.write_text(contract_text, encoding="utf-8")
+    _write_confined_text(contract, contract_text)
     run_cmd("cosign", "sign-blob", "--yes", "--bundle", str(bundle), str(contract))
     run_cmd(
         "cosign",
@@ -283,7 +300,7 @@ def publish_controllers(root: Path, revision: str, output: Path) -> None:
         str(bundle),
         str(contract),
     )
-    output.write_text(contract_text, encoding="utf-8")
+    _write_confined_text(output, contract_text)
 
 
 def main(argv=None):

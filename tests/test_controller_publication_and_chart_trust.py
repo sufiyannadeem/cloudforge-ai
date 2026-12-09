@@ -132,6 +132,8 @@ def test_workflows_hardening_disk_floor_and_signed_controller_consumption():
     assert "--only-binary=:all: --require-hashes" in rc_raw
     assert "8589934592" in rc_raw
     assert 'rm -rf "$TRIVY_CACHE_DIR"' in rc_raw
+    assert 'TRIVY_CACHE_DIR: ${{ runner.temp }}' not in rc_raw
+    assert 'TRIVY_CACHE_DIR=$RUNNER_TEMP/trivy-cache' in rc_raw
     for svc in REL_MOD["SERVICES"]:
         assert f"cloudforge-{svc}:release" not in rc_raw
     for job_name, job in rc_wf["jobs"].items():
@@ -242,3 +244,11 @@ def test_render_argocd_accepts_controller_only_contract(tmp_path, monkeypatch):
     assert calls == [("verify_contract", "release-controllers.yml"), ("verify_controller_contract", False)]
     assert "ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core@sha256:" + "2" * 64 in out
     assert "ghcr.io/sufiyannadeem/cloudforge-ai/argocd@sha256:" + "1" * 64 in out
+
+    # Reject path traversal outside approved workspace across CLI/module boundaries
+    with pytest.raises(ValueError, match="outside an approved workspace|traverse parent"):
+        renderer["deployment_manifest"]("unused", "/etc/passwd", "bundle", "a" * 64, rev)
+    with pytest.raises(ValueError, match="outside an approved workspace|traverse parent"):
+        CHART_MOD["_mkdir_confined"](tmp_path / ".." / "escape")
+    with pytest.raises(ValueError, match="outside an approved workspace|traverse parent"):
+        CTRL_PUB_MOD["publish_controllers"](tmp_path / ".." / "escape", rev, tmp_path / "out.json")

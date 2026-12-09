@@ -6,12 +6,23 @@
   6. Explicit non-root and RuntimeDefault seccomp pod security for four Argo workloads.
 Other upstream fields remain subject to equivalence verification.
 Usage: render_argocd.py UPSTREAM_DIR [--write]   (UPSTREAM_DIR = output of authenticate_upstream.py; default: verify committed == fresh render)"""
-import copy,hashlib,json,re,sys,yaml
+import copy,hashlib,json,os,re,sys,yaml
 from pathlib import Path
-D=Path(__file__).resolve().parent;OUT=D.parent/'argocd';sys.path.insert(0,str(D))
+D=Path(__file__).resolve().parent;OUT=D.parent/'argocd';sys.path.insert(0,str(D));sys.path.insert(0,str(D.parents[2]/'scripts'))
 from manifest_audit import audit
 from controller_resources import apply_resources
+from review_workspace import MAX_JSON_BYTES,checked_path,open_review_file
 from verify_argocd_manifests import authenticate
+def _extra_roots():
+    roots=(D.parents[2].resolve(),Path.home()/'.local/state/cloudforge')
+    rt=os.environ.get('RUNNER_TEMP','').strip()
+    return roots+(Path(rt).resolve(),) if rt else roots
+def _read_confined_bytes(path):
+    with open_review_file(path,extra_roots=_extra_roots()) as stream:
+        data=stream.read(MAX_JSON_BYTES+1)
+    if len(data)>MAX_JSON_BYTES:
+        raise ValueError('Input file exceeds byte limit')
+    return data
 IMAGE='quay.io/argoproj/argocd:v3.6.3';PINNED='quay.io/argoproj/argocd:v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d'
 CLUSTER_RBAC_REMOVED={'argocd-application-controller','argocd-applicationset-controller','argocd-server'}
 CA='/app/config/redis-tls/ca.crt'
@@ -66,12 +77,12 @@ def review(rest):
     v+=['dex object '+d['metadata']['name'] for d in yaml.safe_load_all(rest) if d and d['metadata']['name'].startswith('argocd-dex')]
     return v
 def render(updir):
-    updir=Path(updir);err=authenticate(updir/'install.yaml',updir/'auth.json')
+    updir=checked_path(updir,extra_roots=_extra_roots());err=authenticate(updir/'install.yaml',updir/'auth.json')
     if err:raise SystemExit('FAIL: '+err)
-    up=[d for d in yaml.safe_load_all((updir/'install.yaml').read_text()) if d]
+    up=[d for d in yaml.safe_load_all(_read_confined_bytes(updir/'install.yaml').decode('utf-8')) if d]
     crds=yaml.safe_dump_all(sorted([d for d in up if d['kind']=='CustomResourceDefinition'],key=lambda d:d['metadata']['name']),sort_keys=True)
     rest=yaml.safe_dump_all(patch(up,[d for d in yaml.safe_load_all((OUT/'valkey-replacement.yaml').read_text()) if d]),sort_keys=True)
-    return crds,rest,hashlib.sha256((updir/'install.yaml').read_bytes()).hexdigest()
+    return crds,rest,hashlib.sha256(_read_confined_bytes(updir/'install.yaml')).hexdigest()
 def main(a):
     crds,rest,ih=render(a[0]);v=review(rest)
     if v:print(json.dumps(v));return 1
@@ -85,15 +96,16 @@ def deployment_manifest(upstream_dir, contract, bundle, expected_sha, revision):
     import runpy
     repository='sufiyannadeem/cloudforge-ai'
     release=runpy.run_path(str(D.parents[2]/'scripts/release-images.py'))
+    contract_path=checked_path(contract,extra_roots=_extra_roots())
     controller_only=False
-    if Path(contract).is_file():
-        raw_obj=json.loads(Path(contract).read_bytes())
+    if contract_path.is_file():
+        raw_obj=json.loads(_read_confined_bytes(contract_path))
         controller_only=isinstance(raw_obj,dict) and 'images' not in raw_obj and set(raw_obj.get('controller_images',{}))=={'argocd','valkey-core'}
     if controller_only:
-        manifest=release['verify_contract'](contract,bundle,expected_sha,repository,revision,workflow_file='release-controllers.yml')
+        manifest=release['verify_contract'](str(contract_path),bundle,expected_sha,repository,revision,workflow_file='release-controllers.yml')
         release['verify_controller_contract'](manifest,repository,revision,manifest['run_id'],manifest['run_attempt'],portfolio=('publication' in manifest))
     else:
-        manifest=release['verify_contract'](contract,bundle,expected_sha,repository,revision)
+        manifest=release['verify_contract'](str(contract_path),bundle,expected_sha,repository,revision)
         release['verify_manifest'](manifest,repository,revision,manifest['run_id'],manifest['run_attempt'])
         if set(manifest.get('controller_images', {})) != {'argocd','valkey-core'}:
             raise ValueError('Authenticated controller release required; application-only release cannot authorize Argo controllers')

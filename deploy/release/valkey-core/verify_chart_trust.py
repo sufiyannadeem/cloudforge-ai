@@ -16,10 +16,42 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
+from review_workspace import checked_path, open_review_descriptor
 from secure_paths import operator_path
 
 ACQ_LOCK = ROOT / "ci/controller-acquisition.json"
 ALLOWED_REPOS = frozenset({"sufiyannadeem/cloudforge-ai"})
+
+
+def _extra_roots() -> tuple[Path, ...]:
+    roots = [ROOT.resolve()]
+    rt = os.environ.get("RUNNER_TEMP", "").strip()
+    if rt:
+        roots.append(Path(rt).resolve())
+    return tuple(roots)
+
+
+def _mkdir_confined(work_dir: Path) -> Path:
+    resolved = checked_path(work_dir, extra_roots=_extra_roots())
+    root_fd = os.open(resolved.anchor, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in resolved.parts[1:]:
+            try:
+                next_fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=root_fd)
+            except FileNotFoundError:
+                os.mkdir(part, mode=0o700, dir_fd=root_fd)
+                next_fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=root_fd)
+            os.close(root_fd)
+            root_fd = next_fd
+    finally:
+        os.close(root_fd)
+    return resolved
+
+
+def _write_confined_text(path: Path, content: str) -> None:
+    fd = open_review_descriptor(path, os.O_WRONLY | os.O_EXCL | os.O_CREAT, extra_roots=_extra_roots())
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(content)
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -213,7 +245,7 @@ def fetch_and_verify(
     lock = acq_mod["strict_json"](acq_lock.read_bytes())
     acq_mod["validate"](lock)
     by_id = {obj["id"]: obj for obj in lock["objects"]}
-    work_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = _mkdir_confined(work_dir)
     tgz_path = work_dir / f"{stmt['chart_name']}-{stmt['chart_version']}.tgz"
     prov_path = work_dir / f"{stmt['chart_name']}-{stmt['chart_version']}.tgz.prov"
     key_path = work_dir / "chart-key.asc"
@@ -251,11 +283,12 @@ def main(argv=None):
     envelope = json.loads(env_json)
 
     if args.quarantine_dir:
+        qdir = checked_path(args.quarantine_dir, extra_roots=_extra_roots())
         stmt = envelope.get("statement") or {}
         receipt = verify_chart_provenance(
-            args.quarantine_dir / str(stmt.get("chart_sha256", "")),
-            args.quarantine_dir / str(stmt.get("provenance_sha256", "")),
-            args.quarantine_dir / str(stmt.get("pgp_key_sha256", "")),
+            qdir / str(stmt.get("chart_sha256", "")),
+            qdir / str(stmt.get("provenance_sha256", "")),
+            qdir / str(stmt.get("pgp_key_sha256", "")),
             enrollment_envelope=envelope,
             public_key_pem=pub_pem.encode("utf-8"),
             public_key_sha256=pub_sha,
@@ -274,7 +307,7 @@ def main(argv=None):
 
     text = json.dumps(receipt, sort_keys=True, indent=2) + "\n"
     if args.out:
-        args.out.write_text(text, encoding="utf-8")
+        _write_confined_text(args.out, text)
     print(text, end="")
     return 0
 
