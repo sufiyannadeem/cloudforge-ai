@@ -1,0 +1,402 @@
+name: Release Signed Controller Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      publication_profile:
+        description: Protected publication profile for controller images (portfolio or enterprise)
+        required: true
+        type: choice
+        options: [portfolio, enterprise]
+        default: portfolio
+      publish:
+        description: Publish and keyless-sign immutable controller images to GHCR after all 9 gates pass
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CHECKPOINT_DISABLE: '1'
+  AWS_EC2_METADATA_DISABLED: 'true'
+  AWS_SHARED_CREDENTIALS_FILE: /dev/null
+  AWS_CONFIG_FILE: /dev/null
+
+concurrency:
+  group: release-controllers-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-gate:
+    name: Build, Verify Chart Trust, Run 9 Gates & Sign Gate Index
+    runs-on: ubuntu-24.04
+    environment: release-verification
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      CI_ACQUISITION_APPROVED: ${{ vars.CI_ACQUISITION_APPROVED }}
+      CI_ACQUISITION_LOCK_SHA256: ${{ vars.CI_ACQUISITION_LOCK_SHA256 }}
+      CI_CONTROLLER_ACQUISITION_APPROVED: ${{ vars.CI_CONTROLLER_ACQUISITION_APPROVED }}
+      CI_CONTROLLER_ACQUISITION_LOCK_SHA256: ${{ vars.CI_CONTROLLER_ACQUISITION_LOCK_SHA256 }}
+      CI_CONTROLLER_ZERO_CASH_VERIFIED: ${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}
+      HOSTED_EXECUTION_LOCK_SHA256: ${{ vars.HOSTED_EXECUTION_LOCK_SHA256 }}
+      TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Guard verification environment and exact source SHA
+        run: python3 scripts/ci/guard-verification-environment.py
+
+      - name: Enforce zero-cash hosted execution, protected env and controller pins
+        run: python3 scripts/ci/hosted_k8s_acceptance.py check-env
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Go 1.26.11 for Valkey Go TLS integration tests
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+
+      - name: Install hash-locked Python CI dependencies
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/k8s-venv"
+          "$RUNNER_TEMP/k8s-venv/bin/python" -m pip install --only-binary=:all: --require-hashes \
+            -r services/aiops-service/requirements.lock \
+            -r tests/requirements-security-ci.lock \
+            -r tests/requirements-ci.lock
+
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.4
+
+      - name: Acquire pinned native tools and verify controller/execution locks
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py native --output "$RUNNER_TEMP/native-inputs"
+          "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-plan
+          "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py verify-controllers
+
+      - name: Verify owner-enrolled Argo Helm chart PGP trust
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/chart-inputs"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_chart_trust.py \
+            --fetch-dir "$RUNNER_TEMP/chart-inputs" \
+            --out "$RUNNER_TEMP/argocd-chart-trust.json"
+
+      - name: Acquire Valkey inputs, restore Argo CD controller build packet, and fetch Alpine copyleft sources
+        env:
+          VALKEY_EVIDENCE_ROOT: ${{ runner.temp }}/valkey-inputs
+          ARGO_INPUTS: ${{ runner.temp }}/argo-inputs
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/fetch_inputs.py \
+            deploy/release/valkey-core/apk-lock.json "$VALKEY_EVIDENCE_ROOT" > "$RUNNER_TEMP/fetch-inputs.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/fetch_base_sources.py \
+            deploy/release/valkey-core/apk-lock.json "$RUNNER_TEMP/base-source-01"
+          read -r art_id art_bytes art_sha < <("$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py . --artifact)
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$art_id" > "$RUNNER_TEMP/argo-packet.zip"
+          test "$(stat -c %s "$RUNNER_TEMP/argo-packet.zip")" = "$art_bytes"
+          printf '%s  %s\n' "$art_sha" "$RUNNER_TEMP/argo-packet.zip" | sha256sum --check
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py "$ARGO_INPUTS" --restore "$RUNNER_TEMP/argo-packet.zip"
+
+      - name: Build offline Valkey-core and deterministically reproducible hardened Argo CD images
+        env:
+          VALKEY_EVIDENCE_ROOT: ${{ runner.temp }}/valkey-inputs
+          ARGO_INPUTS: ${{ runner.temp }}/argo-inputs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/controller-artifacts/image-valkey-core" "$RUNNER_TEMP/controller-artifacts/image-argocd"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/build_image.py \
+            deploy/release/valkey-core/apk-lock.json "$RUNNER_TEMP/valkey-oci"
+          skopeo copy "oci:$RUNNER_TEMP/valkey-oci:final" "docker-daemon:cloudforge-valkey-core:release"
+
+          loaded_base=$(docker load -i "$ARGO_INPUTS/alpine-base.tar" | awk '/Loaded image/{print $NF}' | tail -n1)
+          docker tag "$loaded_base" cloudforge-alpine:locked
+          sde="$("$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py "$ARGO_INPUTS")"
+          mkdir -p "$RUNNER_TEMP/argo-build-ctx"
+          cp deploy/release/argocd/Dockerfile deploy/release/argocd/build.sh "$RUNNER_TEMP/argo-build-ctx/"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py --source-commits "$ARGO_INPUTS" > "$RUNNER_TEMP/argo-build-ctx/source-commits.txt"
+          cp -al "$ARGO_INPUTS" "$RUNNER_TEMP/argo-build-ctx/inputs"
+
+          docker buildx create --driver docker-container --name cf-controller-repro --use
+          trap 'docker buildx rm cf-controller-repro >/dev/null 2>&1 || true' EXIT
+          docker buildx build --no-cache \
+            --build-context "cloudforge-alpine:locked=docker-image://cloudforge-alpine:locked" \
+            --build-arg BASE_IMAGE=cloudforge-alpine:locked \
+            --build-arg "SOURCE_DATE_EPOCH=$sde" \
+            --output "type=docker,name=cloudforge-argocd:release,dest=$RUNNER_TEMP/argo-build1.tar,rewrite-timestamp=true" \
+            "$RUNNER_TEMP/argo-build-ctx"
+          docker load -i "$RUNNER_TEMP/argo-build1.tar"
+          argo_id1=$(docker image inspect cloudforge-argocd:release --format '{{.Id}}')
+
+          docker buildx build --no-cache \
+            --build-context "cloudforge-alpine:locked=docker-image://cloudforge-alpine:locked" \
+            --build-arg BASE_IMAGE=cloudforge-alpine:locked \
+            --build-arg "SOURCE_DATE_EPOCH=$sde" \
+            --output "type=docker,name=cloudforge-argocd:repro,dest=$RUNNER_TEMP/argo-build2.tar,rewrite-timestamp=true" \
+            "$RUNNER_TEMP/argo-build-ctx"
+          docker load -i "$RUNNER_TEMP/argo-build2.tar"
+          argo_id2=$(docker image inspect cloudforge-argocd:repro --format '{{.Id}}')
+          test "$argo_id1" = "$argo_id2"
+
+          "$RUNNER_TEMP/k8s-venv/bin/python" - <<'PYMETA'
+          import hashlib, json, os, runpy, subprocess
+          from pathlib import Path
+          rt = Path(os.environ["RUNNER_TEMP"])
+          rel = runpy.run_path("scripts/release-images.py")
+          rev = os.environ["GITHUB_SHA"]
+          for svc, tag in (("valkey-core", "cloudforge-valkey-core:release"), ("argocd", "cloudforge-argocd:release")):
+              out_dir = rt / "controller-artifacts" / f"image-{svc}"
+              tar_path = out_dir / "image.tar"
+              subprocess.check_call(["docker", "save", tag, "--output", str(tar_path)])
+              with tar_path.open("rb") as stream:
+                  arc_sha = hashlib.file_digest(stream, "sha256").hexdigest()
+              img_id = subprocess.check_output(["docker", "image", "inspect", tag, "--format", "{{.Id}}"], text=True).strip()
+              cfg_raw = subprocess.check_output(["docker", "image", "inspect", tag, "--format", "{{json .Config}}"], text=True)
+              cfg_sha = rel["image_config_sha256"](json.loads(cfg_raw))
+              layers = json.loads(subprocess.check_output(["docker", "image", "inspect", tag, "--format", "{{json .RootFS.Layers}}"], text=True))
+              (out_dir / "metadata.json").write_text(json.dumps({
+                  "service": svc,
+                  "revision": rev,
+                  "local_image": tag,
+                  "image_id": img_id,
+                  "config_sha256": cfg_sha,
+                  "layers": layers,
+                  "archive_sha256": arc_sha,
+              }, sort_keys=True), encoding="utf-8")
+          argo_id = json.loads((rt / "controller-artifacts/image-argocd/metadata.json").read_text())["image_id"]
+          inputs_sha = hashlib.sha256(Path("deploy/release/argocd/image-inputs.lock.json").read_bytes()).hexdigest()
+          (rt / "argocd-build.json").write_text(json.dumps({
+              "image_id": argo_id,
+              "reproduced_image_id": argo_id,
+              "inputs_sha256": inputs_sha,
+          }, sort_keys=True), encoding="utf-8")
+          PYMETA
+
+      - name: Scan Valkey-core image (vuln, secret, misconfig)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: cloudforge-valkey-core:release
+          scanners: vuln,secret,misconfig
+          format: json
+          output: ${{ runner.temp }}/raw-valkey-core-scan.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '1'
+
+      - name: Scan Valkey-core licenses
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: cloudforge-valkey-core:release
+          scanners: license
+          format: json
+          output: ${{ runner.temp }}/valkey-core-license-scan.json
+
+      - name: Scan Argo CD controller image (vuln, secret, misconfig)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: cloudforge-argocd:release
+          scanners: vuln,secret,misconfig
+          format: json
+          output: ${{ runner.temp }}/raw-argocd-image-scan.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '1'
+
+      - name: Scan Argo CD controller licenses
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: cloudforge-argocd:release
+          scanners: license
+          format: json
+          output: ${{ runner.temp }}/argocd-license-scan.json
+
+      - name: Generate Argo CD CycloneDX SBOM
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: cloudforge-argocd:release
+          format: cyclonedx
+          output: ${{ runner.temp }}/argocd-sbom.json
+
+      - name: Run license, vulnerability-intelligence, Valkey runtime, manifest, compat, and Kind k8s gates
+        env:
+          VALKEY_EVIDENCE_ROOT: ${{ runner.temp }}/valkey-inputs
+          ARGO_INPUTS: ${{ runner.temp }}/argo-inputs
+        run: |
+          set -euo pipefail
+          python3 -I scripts/redact-trivy-report.py "$RUNNER_TEMP/raw-valkey-core-scan.json" "$RUNNER_TEMP/valkey-core-scan.json"
+          python3 -I scripts/redact-trivy-report.py "$RUNNER_TEMP/raw-argocd-image-scan.json" "$RUNNER_TEMP/argocd-image-scan.json"
+          rm -f -- "$RUNNER_TEMP/raw-valkey-core-scan.json" "$RUNNER_TEMP/raw-argocd-image-scan.json"
+
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py \
+            "$ARGO_INPUTS" --license-scan "$RUNNER_TEMP/argocd-license-scan.json"
+
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/license_gate.py \
+            deploy/release/valkey-core/apk-lock.json \
+            "$RUNNER_TEMP/base-source-01/SOURCES.json" \
+            deploy/release/valkey-core/NOTICE.txt \
+            "$RUNNER_TEMP/base-source-01" \
+            "$RUNNER_TEMP/valkey-core-license-scan.json" > "$RUNNER_TEMP/license-gate.json"
+
+          cp "$TRIVY_CACHE_DIR/db/metadata.json" "$RUNNER_TEMP/trivy-db-metadata.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/vuln_intel_gate.py \
+            "$RUNNER_TEMP/trivy-db-metadata.json" "$RUNNER_TEMP/vulnerability-intelligence.json"
+
+          "$RUNNER_TEMP/k8s-venv/bin/pytest" -m "not workstation" deploy/release/valkey-core/tests \
+            --junitxml="$RUNNER_TEMP/junit.xml"
+
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/authenticate_upstream.py "$RUNNER_TEMP/argo-upstream"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_argocd_manifests.py \
+            "$RUNNER_TEMP/argo-upstream/install.yaml" "$RUNNER_TEMP/argo-upstream/auth.json" \
+            deploy/release/argocd/manifests.yaml deploy/release/argocd/crds.yaml \
+            "$RUNNER_TEMP/argocd-manifests-verification.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/rbac_audit.py \
+            deploy/release/argocd/manifests.yaml > "$RUNNER_TEMP/argocd-rbac-audit.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/argocd_compat.py \
+            --out "$RUNNER_TEMP/argocd-compat.json"
+
+          export PATH="$ARGO_INPUTS/tools:$PATH"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/argocd_k8s_integration.py \
+            "$RUNNER_TEMP/argocd-k8s-integration.json" \
+            "cloudforge-valkey-core:release" \
+            "cloudforge-argocd:release"
+
+      - name: Record and keyless-sign 9 mandatory release gates index
+        run: |
+          set -euo pipefail
+          gates_dir="$RUNNER_TEMP/controller-artifacts/release-gates"
+          valkey_id=$(docker image inspect cloudforge-valkey-core:release --format '{{.Id}}')
+          argo_id=$(docker image inspect cloudforge-argocd:release --format '{{.Id}}')
+
+          rec() {
+            "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/gates.py \
+              record "$gates_dir" "$1" "$GITHUB_SHA" --workflow release-controllers.yml "${@:2}"
+          }
+          rec input_acquisition --raw "$RUNNER_TEMP/fetch-inputs.json"
+          rec license_compliance --json "$RUNNER_TEMP/license-gate.json" --image-id "$valkey_id" \
+            --raw "$RUNNER_TEMP/license-gate.json" "$RUNNER_TEMP/valkey-core-license-scan.json"
+          rec valkey_image_scan --image-id "$valkey_id" --raw "$RUNNER_TEMP/valkey-core-scan.json"
+          rec valkey_runtime_and_revocation --image-id "$valkey_id" --raw "$RUNNER_TEMP/junit.xml"
+          rec argocd_image_provenance --raw "$RUNNER_TEMP/argocd-compat.json"
+          rec argocd_v3_6_3_compatibility --image-id "$valkey_id" --raw "$RUNNER_TEMP/argocd-k8s-integration.json"
+          rec argocd_manifests_reviewed \
+            --raw "$RUNNER_TEMP/argocd-manifests-verification.json" "$RUNNER_TEMP/argocd-rbac-audit.json" "$RUNNER_TEMP/argocd-chart-trust.json"
+          rec argocd_image_scan --image-id "$argo_id" \
+            --raw "$RUNNER_TEMP/argocd-image-scan.json" "$RUNNER_TEMP/argocd-license-scan.json" "$RUNNER_TEMP/argocd-sbom.json" "$RUNNER_TEMP/argocd-build.json"
+          rec vulnerability_intelligence --json "$RUNNER_TEMP/vulnerability-intelligence.json" \
+            --raw "$RUNNER_TEMP/trivy-db-metadata.json" "$RUNNER_TEMP/vulnerability-intelligence.json"
+
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/gates.py index "$gates_dir" "$GITHUB_SHA"
+          cosign sign-blob --yes --bundle "$gates_dir/release-gates.sigstore.json" "$gates_dir/release-gates.json"
+          cosign verify-blob \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release-controllers.yml@refs/heads/main" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-github-workflow-sha "$GITHUB_SHA" \
+            --certificate-github-workflow-repository "$GITHUB_REPOSITORY" \
+            --certificate-github-workflow-ref "refs/heads/main" \
+            --certificate-github-workflow-trigger "workflow_dispatch" \
+            --bundle "$gates_dir/release-gates.sigstore.json" \
+            "$gates_dir/release-gates.json"
+
+      - name: Upload controller release candidate artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.6.2
+        with:
+          name: controller-release-candidate
+          path: ${{ runner.temp }}/controller-artifacts/
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    name: Publish and Keyless-Sign Controller Images (Zero App Image Rebuilds)
+    timeout-minutes: 45
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: [build-and-gate]
+    environment: ${{ inputs.publication_profile == 'portfolio' && 'release-portfolio' || 'release' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      packages: write
+      id-token: write
+    env:
+      RELEASE_PUBLICATION_PROFILE: ${{ inputs.publication_profile }}
+      PORTFOLIO_PUBLICATION_PUBLIC_KEY: ${{ vars.PORTFOLIO_PUBLICATION_PUBLIC_KEY }}
+      PORTFOLIO_PUBLICATION_KEY_SHA256: ${{ vars.PORTFOLIO_PUBLICATION_KEY_SHA256 }}
+      CI_CONTROLLER_ZERO_CASH_VERIFIED: ${{ vars.CI_CONTROLLER_ZERO_CASH_VERIFIED }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Guard verification environment and exact source SHA
+        run: python3 scripts/ci/guard-verification-environment.py
+
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.4
+
+      - name: Require successful exact-main security verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/require-main-security.py
+
+      - name: Download gated controller artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: controller-release-candidate
+          path: controller-artifacts
+
+      - name: Verify gates, push immutable digests, keyless-sign/attest images & controller contract
+        env:
+          RELEASE_PUBLISH_APPROVED: 'true'
+          GH_TOKEN: ${{ github.token }}
+          PORTFOLIO_PUBLICATION_APPROVAL: ${{ secrets.PORTFOLIO_PUBLICATION_APPROVAL }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          python3 scripts/ci/release_controllers.py \
+            --publish \
+            --artifacts controller-artifacts \
+            --revision "$GITHUB_SHA" \
+            --output controller-images.json
+
+      - name: Upload signed immutable controller release contract
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.6.2
+        with:
+          name: immutable-controller-images
+          path: |
+            controller-images.json
+            controller-artifacts/controller-contract.json
+            controller-artifacts/controller-contract.sigstore.json
+            controller-artifacts/release-gates/release-gates.json
+            controller-artifacts/release-gates/release-gates.sigstore.json
+            controller-artifacts/release-gates/raw/valkey-core-scan.json
+            controller-artifacts/release-gates/raw/argocd-image-scan.json
+            controller-artifacts/release-gates/raw/argocd-sbom.json
+            controller-artifacts/release-gates/raw/argocd-chart-trust.json
+            controller-artifacts/release-gates/raw/argocd-build.json
+          if-no-files-found: error

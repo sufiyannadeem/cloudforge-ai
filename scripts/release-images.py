@@ -79,10 +79,15 @@ def image_config_sha256(config):
     return hashlib.sha256(json.dumps(config, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def workflow_identity(repository):
+ALLOWED_WORKFLOWS = frozenset({'release-images.yml', 'release-controllers.yml'})
+
+
+def workflow_identity(repository, workflow_file='release-images.yml'):
     if not re.fullmatch(r'[a-z0-9_.-]+/[a-z0-9_.-]+', repository):
         raise ValueError('Invalid trusted repository')
-    return f'https://github.com/{repository}/.github/workflows/release-images.yml@refs/heads/main'
+    if workflow_file not in ALLOWED_WORKFLOWS:
+        raise ValueError('Unsupported release workflow identity')
+    return f'https://github.com/{repository}/.github/workflows/{workflow_file}@refs/heads/main'
 
 
 def provenance(meta, repository, revision, run_id, run_attempt):
@@ -146,6 +151,36 @@ def validate_semantic_binding(binding, revision=None, expected_candidate=None):
         raise ValueError('Semantic acquisition contract mismatch')
 
 
+def _validate_publication_claim(manifest, portfolio):
+    if 'publication' not in manifest:
+        return
+    approval = manifest['publication']
+    if (not portfolio or set(approval) != {'scope', 'independent_review', 'approval_sha256'}
+            or approval['scope'] != 'synthetic-portfolio-only' or approval['independent_review'] is not False
+            or not re.fullmatch(r'[0-9a-f]{64}', approval['approval_sha256'])):
+        raise ValueError('Portfolio contract is ineligible for enterprise image selection')
+
+
+def _verify_controller_images(manifest, repository, revision, run_id, run_attempt, options, workflow_file='release-images.yml'):
+    controller = manifest.get('controller_images')
+    if not isinstance(controller, dict) or set(controller) != CONTROLLER_IMAGES:
+        raise ValueError('Incomplete historical controller binding')
+    if any(not isinstance(ref, str) or not DIGEST.fullmatch(ref) for ref in controller.values()):
+        raise ValueError('Registry digest references required; tags/local IDs forbidden')
+    for service, key in (('valkey-core', 'controller_provenance'), ('argocd', 'argocd_provenance')):
+        evidence = manifest.get(key)
+        fields = ARGO_EVIDENCE if service == 'argocd' else CONTROLLER_EVIDENCE
+        if not isinstance(evidence, dict) or set(evidence) != fields:
+            raise ValueError('Controller provenance required for ' + service)
+        verify_signed_image(
+            manifest['controller_images'][service],
+            f'ghcr.io/{repository}/{service}',
+            controller_provenance(evidence, repository, revision, run_id, run_attempt, service, workflow_file=workflow_file),
+            options,
+            fields,
+        )
+
+
 def verify_manifest(manifest, repository, revision, run_id, run_attempt, *, portfolio=False):
     """Verify registry signatures, then only inspect cryptographically verified claims.
 
@@ -175,25 +210,35 @@ def verify_manifest(manifest, repository, revision, run_id, run_attempt, *, port
     historical = ('controller_images','controller_provenance','argocd_provenance')
     if not any(key in manifest for key in historical):
         return
-    controller = manifest.get('controller_images')
-    if not isinstance(controller,dict) or set(controller) != CONTROLLER_IMAGES:
-        raise ValueError('Incomplete historical controller binding')
-    for service, key in (('valkey-core','controller_provenance'),('argocd','argocd_provenance')):
-        evidence = manifest.get(key)
-        fields = ARGO_EVIDENCE if service == 'argocd' else CONTROLLER_EVIDENCE
-        if not isinstance(evidence,dict) or set(evidence) != fields:
-            raise ValueError('Controller provenance required for '+service)
-        verify_signed_image(manifest['controller_images'][service],f'ghcr.io/{repository}/{service}',
-            controller_provenance(evidence,repository,revision,run_id,run_attempt,service),options,fields)
+    _verify_controller_images(manifest, repository, revision, run_id, run_attempt, options)
 
 
-def controller_provenance(evidence, repository, revision, run_id, run_attempt, service='valkey-core'):
+def verify_controller_contract(manifest, repository, revision, run_id, run_attempt, *,
+                               workflow_file='release-controllers.yml', portfolio=False):
+    """Verify a controller-only signed release contract (valkey-core + argocd) bound to release-controllers.yml."""
+    _validate_publication_claim(manifest, portfolio)
+    if 'images' in manifest or 'provenance' in manifest:
+        raise ValueError('Controller-only contract must not carry application image mappings')
+    if (not isinstance(manifest, dict) or not re.fullmatch(r'[0-9a-f]{40}', revision)
+            or manifest.get('revision') != revision or manifest.get('run_id') != run_id
+            or manifest.get('run_attempt') != run_attempt):
+        raise ValueError('Controller release invocation mismatch')
+    identity = workflow_identity(repository, workflow_file)
+    options = ['--certificate-identity', identity, '--certificate-oidc-issuer', ISSUER,
+               '--certificate-github-workflow-sha', revision,
+               '--certificate-github-workflow-repository', repository,
+               '--certificate-github-workflow-ref', 'refs/heads/main',
+               '--certificate-github-workflow-trigger', 'workflow_dispatch']
+    _verify_controller_images(manifest, repository, revision, run_id, run_attempt, options, workflow_file=workflow_file)
+
+
+def controller_provenance(evidence, repository, revision, run_id, run_attempt, service='valkey-core', workflow_file='release-images.yml'):
     fields = ARGO_EVIDENCE if service == 'argocd' else CONTROLLER_EVIDENCE
     if (set(evidence) != fields or not re.fullmatch(r'sha256:[0-9a-f]{64}',evidence['image_id'])
             or any(not re.fullmatch(r'[0-9a-f]{64}',evidence[key]) for key in fields-{'image_id'})):
         raise ValueError('Invalid controller evidence')
     return {'service':service,'source':{'repository':repository,'revision':revision},
-            'workflow':{'identity':workflow_identity(repository),'run_id':run_id,'run_attempt':run_attempt},'artifact':evidence}
+            'workflow':{'identity':workflow_identity(repository, workflow_file),'run_id':run_id,'run_attempt':run_attempt},'artifact':evidence}
 
 
 def verify_signed_image(image, expected_name, expected, options, fields):
@@ -222,10 +267,10 @@ def verify_signed_image(image, expected_name, expected, options, fields):
     if not matched: raise ValueError('Signed provenance does not match the release')
 
 
-def verify_contract(contract, bundle, expected_sha256, repository, revision):
+def verify_contract(contract, bundle, expected_sha256, repository, revision, *, workflow_file='release-images.yml'):
     """Authenticate exact persisted contract bytes before consuming any mapping."""
     revision_argument(revision)
-    identity = workflow_identity(repository)
+    identity = workflow_identity(repository, workflow_file)
     if not isinstance(expected_sha256, str) or not re.fullmatch(r'[0-9a-f]{64}', expected_sha256):
         raise ValueError('Independently approved contract SHA256 required')
     raw = read_review_bytes(contract)
@@ -377,15 +422,16 @@ def _trivy_ts(v):
     return datetime.fromisoformat(v)
 
 
-def verify_release_gates(root, revision, repository=None, run_id=None, run_attempt=None, controller_image_id=None, argo_image_id=None):
+def verify_release_gates(root, revision, repository=None, run_id=None, run_attempt=None, controller_image_id=None, argo_image_id=None, *, workflow_file='release-images.yml'):
     """Publication is impossible unless the gate index is SIGNED by this repository's release workflow (keyless, pinned identity/ref/sha/trigger) and every gate is
     bound to the exact repository, workflow, run, attempt, revision and image id, with raw evidence present, re-hashed and re-evaluated here (self-reported PASS is not trusted)."""
     repository = repository or os.environ['GITHUB_REPOSITORY'].lower()
     run_id = run_id or os.environ['GITHUB_RUN_ID']; run_attempt = run_attempt or os.environ['GITHUB_RUN_ATTEMPT']
     base = Path(root)/'release-gates'
+    identity = workflow_identity(repository, workflow_file)
     try:
         index_file = base/'release-gates.json'; index = json.loads(index_file.read_bytes())
-        run('cosign','verify-blob','--certificate-identity',workflow_identity(repository),'--certificate-oidc-issuer',ISSUER,
+        run('cosign','verify-blob','--certificate-identity',identity,'--certificate-oidc-issuer',ISSUER,
             '--certificate-github-workflow-sha',revision,'--certificate-github-workflow-repository',repository,
             '--certificate-github-workflow-ref','refs/heads/main','--certificate-github-workflow-trigger','workflow_dispatch',
             '--bundle',str(base/GATE_BUNDLE),str(index_file))
@@ -393,7 +439,6 @@ def verify_release_gates(root, revision, repository=None, run_id=None, run_attem
     gates = index.get('gates')
     if index.get('revision') != revision or not isinstance(gates,dict) or set(gates) != set(REQUIRED_GATES):
         raise ValueError('Release gate set incomplete or for another revision')
-    identity = workflow_identity(repository)
     for name in REQUIRED_GATES:
         entry = gates[name]; evidence = base/str(entry.get('file',''))
         if '/' in str(entry.get('file','')) or not evidence.is_file() or hashlib.sha256(evidence.read_bytes()).hexdigest() != entry.get('sha256'):

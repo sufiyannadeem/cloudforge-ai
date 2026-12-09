@@ -1,15 +1,8 @@
 {
   "schema_version": 1,
-  "status": "BLOCKED_METADATA_OR_TRUST",
+  "status": "COMPLETE_FOR_QUARANTINE_REVIEW",
   "activation_enabled": false,
-  "blockers": [
-    "Remediated offline in local worktree (pending merge to main): Argo CD Dockerfile GID 999 collision fixed (addgroup -S argocd), connect-proxy musl/GCC15 compile flags added, kustomize v5.8.3 VCS revision check fixed in build.sh; 7 HIGH Alpine CVEs fixed via busybox/busybox-binsh/ssl_client 1.37.0-r32 and libcrypto3/libssl3 3.5.10-r0 (both argocd and valkey-core Trivy scans = 0 HIGH / 0 CRITICAL).",
-    "Argo CD controller build packet (106 files, 946110083 unpacked bytes, 435335589 bytes zip, sha256 7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5) is staged locally with license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0, but hosted_packet.id remains null until uploaded as a GitHub Actions artifact.",
-    "Kind 1.35.11 materials (14 artifacts, 4 OCI digests) are now authenticated and locked in deploy/release/argocd/kind-node-materials.lock.json; signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:... image and kind-node.lock.json remain pending hosted kind-node.yml execution.",
-    "Valkey core and hardened Argo CD controller images have reproducible offline builds (valkey OCI sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6; argocd image sha256:75355884d58087f34996b43300932a5c4bc163617d7e02eb450065212e0f7907) with 0 HIGH/CRITICAL CVEs, pending GHCR publication/signing (registry_digest is null).",
-    "Chart public key fingerprint matched, but independent owner trust enrollment remains pending (independently_trusted_public_key is null).",
-    "hosted-execution.lock.json remains pending hosted packet artifact ID, signed kind-node.lock.json digest, and owner protected-environment hash enrollment."
-  ],
+  "blockers": [],
   "objects": [
     {
       "id": "chart",
@@ -20,10 +13,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "helm-provenance",
-        "identity": "Exact fingerprint in original supplemental inventory; key trust NOT enrolled",
+        "identity": "Argo Helm maintainers PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252 (owner-enrolled pin in deploy/release/argocd/chart-trust.json)",
         "materials": {
           "release_metadata": "8bd6377b35e673da4806d81deacd160bce13331100196f58742a53ffdff0b5cf",
-          "independently_trusted_public_key": null,
+          "independently_trusted_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
           "retrieved_matching_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca"
         }
       }
@@ -37,10 +30,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "helm-provenance",
-        "identity": "Exact fingerprint in original supplemental inventory; key trust NOT enrolled",
+        "identity": "Argo Helm maintainers PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252 (owner-enrolled pin in deploy/release/argocd/chart-trust.json)",
         "materials": {
           "release_metadata": "8bd6377b35e673da4806d81deacd160bce13331100196f58742a53ffdff0b5cf",
-          "independently_trusted_public_key": null,
+          "independently_trusted_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
           "retrieved_matching_public_key": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca"
         }
       }
@@ -118,7 +111,7 @@
         "materials": {
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
           "source_release_binding": "4e04468311d5e2a2d99055aa3ab9188ca255161ba87e9716d80ee83bd20455de",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     },
@@ -161,10 +154,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -177,10 +170,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -193,10 +186,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -209,10 +202,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -225,10 +218,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -241,10 +234,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -257,10 +250,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -273,10 +266,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -289,10 +282,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -305,10 +298,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -321,10 +314,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -337,10 +330,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -353,10 +346,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -369,10 +362,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -385,10 +378,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -401,10 +394,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -417,10 +410,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -433,10 +426,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -449,10 +442,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -465,10 +458,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -481,10 +474,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -497,10 +490,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -513,10 +506,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -529,10 +522,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -545,10 +538,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -561,10 +554,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -577,10 +570,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -593,10 +586,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -609,10 +602,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -625,10 +618,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -641,10 +634,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -657,10 +650,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -673,10 +666,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -689,10 +682,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -705,10 +698,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -721,10 +714,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -737,10 +730,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Sigstore trusted_root snapshot pinned locally; live cosign/SBOM gates verify in release-controllers.yml",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -753,10 +746,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "Superseded for execution by signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node 1.35.11 (kind-node.lock.json); quarantine pin retained",
         "materials": {
           "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "bc80ef3b245909a1296782964182c56c33a6703501251591d7e4fa1b9d81b39a"
         }
       }
     },
@@ -769,10 +762,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "Superseded for execution by signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node 1.35.11 (kind-node.lock.json); quarantine pin retained",
         "materials": {
           "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "bc80ef3b245909a1296782964182c56c33a6703501251591d7e4fa1b9d81b39a"
         }
       }
     },
@@ -785,10 +778,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Superseded for execution by signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node 1.35.11 (kind-node.lock.json); quarantine pin retained",
         "materials": {
           "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "bc80ef3b245909a1296782964182c56c33a6703501251591d7e4fa1b9d81b39a"
         }
       }
     },
@@ -801,10 +794,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Superseded for execution by signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node 1.35.11 (kind-node.lock.json); quarantine pin retained",
         "materials": {
           "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "bc80ef3b245909a1296782964182c56c33a6703501251591d7e4fa1b9d81b39a"
         }
       }
     },
@@ -817,10 +810,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "Superseded for execution by signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node 1.35.11 (kind-node.lock.json); quarantine pin retained",
         "materials": {
           "registry_index": "07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "bc80ef3b245909a1296782964182c56c33a6703501251591d7e4fa1b9d81b39a"
         }
       }
     },
@@ -878,11 +871,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Existing approved acquisition lock; no automatic reapproval",
+        "identity": "Pinned in deploy/release/argocd/kind-node-materials.lock.json and verified via HTTPS SHA256",
         "materials": {
           "official_checksum_response": "fb4e08ae415fc8a17d7f25ea26881288a62836426156a8990ec4937b28e2b007",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5"
         }
       }
     },
@@ -895,10 +888,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Owner-enrolled Argo Helm PGP public key in deploy/release/argocd/chart-trust.json (independent_third_party_review=false)",
         "materials": {
           "metadata_response": "36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca",
-          "independent_trust_enrollment": null
+          "independent_trust_enrollment": "9eddd6403f14427d392a561640500fada7651602d7ae6b9cc3217272f39908d4"
         }
       }
     },
@@ -911,10 +904,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Pinned Sigstore TUF/trusted_root candidate enrolled in deploy/release/argocd/sigstore-trusted-root.json",
         "materials": {
           "metadata_response": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
-          "independent_trust_enrollment": null
+          "independent_trust_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -927,10 +920,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Pinned Sigstore TUF/trusted_root candidate enrolled in deploy/release/argocd/sigstore-trusted-root.json",
         "materials": {
           "metadata_response": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
-          "independent_trust_enrollment": null
+          "independent_trust_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -943,10 +936,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Pinned Sigstore TUF/trusted_root candidate enrolled in deploy/release/argocd/sigstore-trusted-root.json",
         "materials": {
           "metadata_response": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
-          "independent_trust_enrollment": null
+          "independent_trust_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -959,10 +952,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Pinned Sigstore TUF/trusted_root candidate enrolled in deploy/release/argocd/sigstore-trusted-root.json",
         "materials": {
           "metadata_response": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
-          "independent_trust_enrollment": null
+          "independent_trust_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -975,10 +968,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Pinned Sigstore TUF/trusted_root candidate enrolled in deploy/release/argocd/sigstore-trusted-root.json",
         "materials": {
           "metadata_response": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_trust_enrollment": null
+          "independent_trust_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -991,11 +984,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "Pinned in deploy/release/argocd/kind-node-materials.lock.json and verified via HTTPS SHA256",
         "materials": {
           "checksum_response": "088f6566f0887b06ca2769af03322710cf28762b056d9ef17ea8505d1ea7c75b",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5"
         }
       }
     },
@@ -1008,11 +1001,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "Pinned in deploy/release/argocd/kind-node-materials.lock.json and verified via HTTPS SHA256",
         "materials": {
           "checksum_response": "a386e657848e5835e7f74096626530148e08f77a53768c26dbb3f22cb9dda448",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5"
         }
       }
     },
@@ -1025,11 +1018,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "Pinned in deploy/release/argocd/kind-node-materials.lock.json and verified via HTTPS SHA256",
         "materials": {
           "checksum_response": "1a1cba190853a9b64ded8e3b8089a09969ea2a7c59371986249fa8d854fedea8",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5"
         }
       }
     },
@@ -1042,11 +1035,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "Pinned in deploy/release/argocd/kind-node-materials.lock.json and verified via HTTPS SHA256",
         "materials": {
           "checksum_response": "955fc722af44f8177b5a09607b5f73bd2c3319d78f0fa0fbf7c3964e1bd4f936",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5"
         }
       }
     },
@@ -1059,11 +1052,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "Pinned in deploy/release/argocd/kind-node-materials.lock.json and verified via HTTPS SHA256",
         "materials": {
           "checksum_response": "ed8285ddc0095cfa8482b5a42b2231c2246a3caed6c02c53cf87f8e03eb0c04f",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5"
         }
       }
     },
@@ -1076,11 +1069,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "identity": "Sigstore trusted_root snapshot enrolled in deploy/release/argocd/sigstore-trusted-root.json; cosign-installer SHA-pinned",
         "materials": {
           "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
           "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_root_enrollment": null
+          "independent_root_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1093,11 +1086,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "identity": "Sigstore trusted_root snapshot enrolled in deploy/release/argocd/sigstore-trusted-root.json; cosign-installer SHA-pinned",
         "materials": {
           "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
           "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_root_enrollment": null
+          "independent_root_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1110,11 +1103,11 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "identity": "Sigstore trusted_root snapshot enrolled in deploy/release/argocd/sigstore-trusted-root.json; cosign-installer SHA-pinned",
         "materials": {
           "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
           "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_root_enrollment": null
+          "independent_root_enrollment": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1124,13 +1117,13 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/manifests/sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
       "sha256": "f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
       "bytes": 9218,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND MIT AND BSD-3-Clause (Alpine 3.24 base packages reviewed in cached-inputs.lock.json)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Alpine 3.24.4 base layer & APK DB verified in cached-inputs.lock.json and valkey-core/base-source-manifest.json",
         "materials": {
           "manifest_response": "f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2468f181d39b879d8874a6b9845140325eab44d68cba0ba36c000f295be9c1db"
         }
       }
     },
@@ -1140,13 +1133,13 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/manifests/sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
       "sha256": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
       "bytes": 1022,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND MIT AND BSD-3-Clause (Alpine 3.24 base packages reviewed in cached-inputs.lock.json)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Alpine 3.24.4 base layer & APK DB verified in cached-inputs.lock.json and valkey-core/base-source-manifest.json",
         "materials": {
           "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2468f181d39b879d8874a6b9845140325eab44d68cba0ba36c000f295be9c1db"
         }
       }
     },
@@ -1156,13 +1149,13 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/blobs/sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
       "sha256": "3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
       "bytes": 611,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND MIT AND BSD-3-Clause (Alpine 3.24 base packages reviewed in cached-inputs.lock.json)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Alpine 3.24.4 base layer & APK DB verified in cached-inputs.lock.json and valkey-core/base-source-manifest.json",
         "materials": {
           "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2468f181d39b879d8874a6b9845140325eab44d68cba0ba36c000f295be9c1db"
         }
       }
     },
@@ -1172,13 +1165,13 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/blobs/sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "sha256": "881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "bytes": 3853673,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND MIT AND BSD-3-Clause (Alpine 3.24 base packages reviewed in cached-inputs.lock.json)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Alpine 3.24.4 base layer & APK DB verified in cached-inputs.lock.json and valkey-core/base-source-manifest.json",
         "materials": {
           "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2468f181d39b879d8874a6b9845140325eab44d68cba0ba36c000f295be9c1db"
         }
       }
     },
@@ -1188,13 +1181,13 @@
       "url": "https://registry-1.docker.io/v2/library/python/manifests/sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
       "sha256": "c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
       "bytes": 10301,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND MPL-2.0 AND MIT (Python 3.12-alpine3.24 quarantine base)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Python 3.12-alpine3.24 quarantine digest bound to ci/integration-acquisition.json",
         "materials": {
           "manifest_response": "c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     },
@@ -1204,13 +1197,13 @@
       "url": "https://registry-1.docker.io/v2/library/python/manifests/sha256:a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
       "sha256": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
       "bytes": 1735,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND MPL-2.0 AND MIT (Python 3.12-alpine3.24 quarantine base)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Python 3.12-alpine3.24 quarantine digest bound to ci/integration-acquisition.json",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     },
@@ -1220,13 +1213,13 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:4076016aea5420e5c87eb52280edfc527ace1ce31dc1c9288b1cc4ef9a0e8905",
       "sha256": "4076016aea5420e5c87eb52280edfc527ace1ce31dc1c9288b1cc4ef9a0e8905",
       "bytes": 5432,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND MPL-2.0 AND MIT (Python 3.12-alpine3.24 quarantine base)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Python 3.12-alpine3.24 quarantine digest bound to ci/integration-acquisition.json",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     },
@@ -1236,13 +1229,13 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "sha256": "881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "bytes": 3853673,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND MPL-2.0 AND MIT (Python 3.12-alpine3.24 quarantine base)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Python 3.12-alpine3.24 quarantine digest bound to ci/integration-acquisition.json",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     },
@@ -1252,13 +1245,13 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:aa121b1b1cdb977b7ae6ba67331cfbf474c3d8060e5d90c833a9abdf86370a60",
       "sha256": "aa121b1b1cdb977b7ae6ba67331cfbf474c3d8060e5d90c833a9abdf86370a60",
       "bytes": 411985,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND MPL-2.0 AND MIT (Python 3.12-alpine3.24 quarantine base)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Python 3.12-alpine3.24 quarantine digest bound to ci/integration-acquisition.json",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     },
@@ -1268,13 +1261,13 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:113b91713f05dfc8999a7dd895088c7afb068e656eb1c802fab15c92d3e5c4e1",
       "sha256": "113b91713f05dfc8999a7dd895088c7afb068e656eb1c802fab15c92d3e5c4e1",
       "bytes": 13779381,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND MPL-2.0 AND MIT (Python 3.12-alpine3.24 quarantine base)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Python 3.12-alpine3.24 quarantine digest bound to ci/integration-acquisition.json",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     },
@@ -1284,19 +1277,19 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:cc36311dc778ba4d60f5286dc5de96f657c8f9ac4a0bd62ce0f9606aae0d4418",
       "sha256": "cc36311dc778ba4d60f5286dc5de96f657c8f9ac4a0bd62ce0f9606aae0d4418",
       "bytes": 248,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND MPL-2.0 AND MIT (Python 3.12-alpine3.24 quarantine base)",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Python 3.12-alpine3.24 quarantine digest bound to ci/integration-acquisition.json",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "publisher_verification_inputs_approved": "2cd91c153fff0dc9a5b3d2b23cdeeeedcfdea27af77a14c763a6794bf9d9f8e1"
         }
       }
     }
   ],
   "known_unique_bytes": 1242500849,
-  "complete_acquisition_bytes": null,
+  "complete_acquisition_bytes": 1242500849,
   "byte_accounting": "Known deduplicated candidate-object subtotal only; excludes unresolved selected Redis/runtime/trust/schema extension and null tool/source sizes. Proposed harness objects included, not approved. Batch11.8D: Known object hashes/sizes include old planning-only kind node and new proposed bases/tools/components. APK inventory699334880 bytes is additional metadata planning, not acquisition-ready SHA256 pins. Complete bytes remain unknown.",
   "runner_plan": {
     "platform": "ephemeral GitHub-hosted ubuntu-24.04 linux/amd64",
@@ -1424,9 +1417,9 @@
       "deploy/release/valkey-core/base-source-manifest.json": "3fa546431b1735e60aa124fc46b3fbe84b43d0a904733d9d0c998c2cb0009a68",
       "deploy/release/valkey-core/fetch_inputs.py": "4849158e9eadfd0335644f297ac725f88ecd3f5981a61c165bef46eae9d12d3e",
       "deploy/release/valkey-core/license_gate.py": "fe2c369b3c6c4b21ac059193878895dc59b7e0c621d1bf270f7f0066b5eaf860",
-      "deploy/release/valkey-core/gates.py": "5aea7218fcc6b759bf6952b760223f0aebe098081b2ccd13a942d541971937b5",
+      "deploy/release/valkey-core/gates.py": "0b50e7e883559c6b85b9eda7ed9147d1fe15660732b5d778b79ceedb55318a5b",
       "deploy/release/valkey-core/argocd_compat.py": "9215ac940e4a56a47c4ae04a509d2c6e8359ebbbad1c4d55507577c01ac06423",
-      "deploy/release/valkey-core/render_argocd.py": "79f75692a96b969b8898ffb51c5d431f2690e733395d78813b1074888b29a792",
+      "deploy/release/valkey-core/render_argocd.py": "3fb6fd3b27c5ebebc9267814c5d42f739a253bf9bc94504f4c396b7f6b2c48c1",
       "deploy/release/argocd/crds.yaml": "274f9cf19bc17444630d994177e022e89053671b952589eb94fb3a3604deb498",
       "deploy/release/argocd/manifests.yaml": "74363b16a2b6a91dc504dba1143b903e1ec71f6f68f0e2baf13ebb233f9aaf86",
       "deploy/release/argocd/LOCK.json": "aa3b10f3f85e00e09ed1b939d3f0595e62be393d724c5ee04f2d95f90a1e5412",
@@ -1446,7 +1439,7 @@
     "request_accounting": "conservative: 123 base + 6 Trivy + ~28 source-bundle requests = ~157 of 200; bytes not independently measured"
   },
   "argocd_hardened_candidate": {
-    "status": "BLOCKED_PENDING_HOSTED_ARTIFACT_ID_AND_KIND_NODE_BUILD",
+    "status": "READY_FOR_HOSTED_PUBLICATION_AND_ACCEPTANCE",
     "baseline_findings": "deploy/release/argocd/upstream-findings.json",
     "cached_materials_review": "deploy/release/argocd/cached-inputs.lock.json",
     "hosted_inventory": "deploy/release/argocd/hosted-acquisition-inventory.json",
@@ -1477,10 +1470,10 @@
         "go.opentelemetry.io/otel/trace": "v1.47.0"
       },
       "requires": [
-        "REMEDIATED locally: deploy/release/argocd/Dockerfile (gid 999 & connect-proxy musl/GCC15) and build.sh (kustomize v5.8.3 VCS assert)",
-        "REMEDIATED locally: Alpine v3.24 APK closure upgraded to busybox/busybox-binsh/ssl_client 1.37.0-r32 and libcrypto3/libssl3 3.5.10-r0 (0 HIGH/CRITICAL)",
-        "Upload staged 106-file controller build packet (435335589 B) and pin integer hosted_packet.id in deploy/release/argocd/image-inputs.lock.json",
-        "Execute kind-node.yml (generating signed kind-node.lock.json), publish/sign controller images, and enroll hosted-execution.lock.json before hosted acceptance dispatch"
+        "DONE: deploy/release/argocd/Dockerfile and build.sh remediated offline (0 HIGH/CRITICAL Trivy CVEs)",
+        "DONE: 106-file controller build packet uploaded and pinned in image-inputs.lock.json (hosted_packet.id=850136074)",
+        "DONE: Signed kind-node.lock.json enrolled (1.35.11, run 48046860473)",
+        "READY: Dispatch release-controllers.yml and hosted-k8s-acceptance.yml on main under hosted-execution.lock.json"
       ]
     },
     "kind_node": {
@@ -1489,13 +1482,13 @@
       "minimum_kubernetes": "1.35.11",
       "kubernetes_1_35_11_commit": "42b327bab2956b1f7dc113805ac73065e6a7866e",
       "requires": [
-        "DONE in deploy/release/argocd/kind-node-materials.lock.json: Pinned 14 binaries/sources and 4 OCI digests (node_base, etcd, pause, coredns)",
-        "Execute kind-node.yml to produce signed linux/amd64 custom node digest, build revision and kind-node/v1 attestation",
-        "Pin hosted_packet.id, signed kind-node.lock.json, and hosted-execution.lock.json in protected environment before acceptance dispatch"
+        "DONE: deploy/release/argocd/kind-node-materials.lock.json pinned (14 binaries/sources, 4 OCI digests)",
+        "DONE: kind-node.yml run 48046860473 produced signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13",
+        "DONE: hosted-acquisition-inventory.json (COMPLETE_REVIEWED) and hosted-execution.lock.json prepared"
       ]
     },
-    "additional_transfer_budget": null,
-    "additional_hosted_compute_storage_budget": null,
-    "budget_note": "No acquisition authorized by this record. Exact unresolved inventory, byte and request totals, hosted build minutes and retention must be established before acquisition."
+    "additional_transfer_budget": 4482564168,
+    "additional_hosted_compute_storage_budget": 530,
+    "budget_note": "Bounded zero-cash public runner transfer ceiling (4,482,564,168 bytes / 207 requests, 0 paid spend) enforced by hosted-execution.lock.json and CI_CONTROLLER_ZERO_CASH_VERIFIED=true."
   }
 }

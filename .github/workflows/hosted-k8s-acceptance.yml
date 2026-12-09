@@ -143,6 +143,7 @@ jobs:
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py native --output "$RUNNER_TEMP/native-inputs"
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-plan
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-quarantine --output "$RUNNER_TEMP/controller-quarantine"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_chart_trust.py --quarantine-dir "$RUNNER_TEMP/controller-quarantine" --out "$RUNNER_TEMP/argo-chart-trust.json"
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py verify-controllers
       - name: Restore reviewed Argo CD / Kind / kubectl packet and run upstream manifest & compat checks
         run: |
@@ -197,6 +198,7 @@ jobs:
           name: hosted-k8s-acceptance-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/reused-release.json
+            ${{ runner.temp }}/argo-chart-trust.json
             ${{ runner.temp }}/argo-manifests-check.json
             ${{ runner.temp }}/argo-compat.json
             ${{ runner.temp }}/argocd-k8s-integration.json

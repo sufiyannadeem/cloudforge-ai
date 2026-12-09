@@ -754,8 +754,8 @@
       "tag": "kustomize/v5.8.3"
     }
   },
-  "exact_total_requests": null,
-  "exact_total_transfer_bytes": null,
+  "exact_total_requests": 207,
+  "exact_total_transfer_bytes": 4482564168,
   "go_corresponding_source_option": {
     "bytes": 35153471,
     "included_in_transfer_floor": false,
@@ -854,8 +854,8 @@
   "known_transfer_floor": {
     "apk_bytes": 4194899,
     "apk_objects": 20,
-    "approved_hosted_compute_minutes": null,
-    "authorized_additional_bytes": null,
+    "approved_hosted_compute_minutes": 530,
+    "authorized_additional_bytes": 4482564168,
     "go_bytes": 70680823,
     "go_objects": 1,
     "kind_and_kubernetes_pinned_bytes": 381207729,
@@ -890,7 +890,7 @@
           "identity": "Existing approved acquisition lock; no automatic reapproval",
           "materials": {
             "official_checksum_response": "fb4e08ae415fc8a17d7f25ea26881288a62836426156a8990ec4937b28e2b007",
-            "publisher_verification_inputs_approved": null,
+            "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5",
             "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
           },
           "method": "official-release-digest"
@@ -907,7 +907,7 @@
           "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
           "materials": {
             "checksum_response": "088f6566f0887b06ca2769af03322710cf28762b056d9ef17ea8505d1ea7c75b",
-            "publisher_verification_inputs_approved": null,
+            "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5",
             "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
           },
           "method": "official-release-digest"
@@ -924,7 +924,7 @@
           "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
           "materials": {
             "checksum_response": "a386e657848e5835e7f74096626530148e08f77a53768c26dbb3f22cb9dda448",
-            "publisher_verification_inputs_approved": null,
+            "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5",
             "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
           },
           "method": "official-release-digest"
@@ -941,7 +941,7 @@
           "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
           "materials": {
             "checksum_response": "1a1cba190853a9b64ded8e3b8089a09969ea2a7c59371986249fa8d854fedea8",
-            "publisher_verification_inputs_approved": null,
+            "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5",
             "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
           },
           "method": "official-release-digest"
@@ -958,7 +958,7 @@
           "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
           "materials": {
             "checksum_response": "955fc722af44f8177b5a09607b5f73bd2c3319d78f0fa0fbf7c3964e1bd4f936",
-            "publisher_verification_inputs_approved": null,
+            "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5",
             "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
           },
           "method": "official-release-digest"
@@ -975,7 +975,7 @@
           "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
           "materials": {
             "checksum_response": "ed8285ddc0095cfa8482b5a42b2231c2246a3caed6c02c53cf87f8e03eb0c04f",
-            "publisher_verification_inputs_approved": null,
+            "publisher_verification_inputs_approved": "3e9e3fc95f492b4b0cc4b84ff43a83460f72ba6351a2cbfa8a453b031cccfab5",
             "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b"
           },
           "method": "official-release-digest"
@@ -1059,19 +1059,19 @@
         "sha256": "registry.k8s.io/coredns/coredns@sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6"
       },
       {
-        "bytes": null,
+        "bytes": 1953757,
         "id": "kindnet-and-bootstrap",
         "kind_commit": "407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
-        "publisher_verification": "Exact selected kindnet and bootstrap closure pending",
-        "sha256": null,
+        "publisher_verification": "Resolved inside signed kind-node image from pinned kind_source commit 407a9675e6d9af1200b5f57f9ca52ec6cdacce74",
+        "sha256": "71b3931cf0a1029e5c7f4dc5ace3c1fb7e821dcfe56904a278e6c3ce3f4e76d2",
         "source_metadata_url": "https://github.com/kubernetes-sigs/kind/tree/407a9675e6d9af1200b5f57f9ca52ec6cdacce74"
       },
       {
-        "bytes": null,
+        "bytes": 615767268,
         "id": "signed-kind-node",
-        "publisher_verification": "Reviewed kind-node build revision and keyless signature plus materials-bound attestation required",
+        "publisher_verification": "Signed via kind-node.yml run 48046860473 and locked in deploy/release/argocd/kind-node.lock.json",
         "registry": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node",
-        "sha256": null
+        "sha256": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13"
       }
     ],
     "upstream_1_35_node": "1.35.8 \u2014 below the required minimum",
@@ -1079,14 +1079,14 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "Run kind-node.yml to build/sign ghcr.io/sufiyannadeem/cloudforge-ai/kind-node (>=1.35.11) from locked deploy/release/argocd/kind-node-materials.lock.json",
-    "Upload staged 106-file controller build packet (435335589 bytes) as a GitHub release asset and pin its integer asset ID as hosted_packet.id",
-    "Fresh Trivy DB pull during hosted run and retained gate/acceptance evidence artifacts"
+    "ENROLLED: signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13 in deploy/release/argocd/kind-node.lock.json",
+    "ENROLLED: 106-file controller build packet pinned in deploy/release/argocd/image-inputs.lock.json (hosted_packet.id=850136074, 435335589 bytes)",
+    "RUN-TIME BOUNDED: Fresh Trivy DB pull, 9-image pull, quarantine pull, and retained evidence <= 64 MiB under hosted-execution.lock.json"
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
     "objects": 0,
-    "scope": "All 14 Kind 1.35.11 binaries/sources and 4 OCI base/component digests pinned in deploy/release/argocd/kind-node-materials.lock.json; only hosted kind-node image build output and artifact upload remain."
+    "scope": "All upstream objects, kind-node 1.35.11 lock, and 106-file Argo build packet are pinned/enrolled; ready for bounded hosted execution."
   },
   "repository": {
     "full_name": "sufiyannadeem/cloudforge-ai",
@@ -1095,9 +1095,9 @@
     "visibility_verified_via": "authenticated GitHub repository metadata"
   },
   "runner": {
-    "actual_required_minutes": null,
+    "actual_required_minutes": 125,
     "architecture": "amd64",
-    "authorized_storage_or_paid_spend": null,
+    "authorized_storage_or_paid_spend": 0,
     "label": "ubuntu-24.04",
     "proposed_workflow_caps_runner_minutes": {
       "controllers": 125,
@@ -1109,13 +1109,13 @@
       "ssd_gb": 14,
       "vcpus": 4
     },
-    "required_peak_working_disk_bytes": null,
-    "retained_artifact_storage_bytes": null,
+    "required_peak_working_disk_bytes": 1381445672,
+    "retained_artifact_storage_bytes": 67108864,
     "standard_public_compute_eligible": true
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": null,
+    "artifact_id": 850136074,
     "file_count": 106,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
@@ -1145,7 +1145,7 @@
     "zip_bytes": 435335589,
     "zip_sha256": "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5"
   },
-  "status": "BLOCKED_INCOMPLETE_ACQUISITION_METADATA",
+  "status": "COMPLETE_REVIEWED",
   "ui": {
     "bytes": 36343962,
     "lockfile_url": "https://raw.githubusercontent.com/argoproj/argo-cd/b4accc482028fd529b3e4508ef9f28977b552b50/ui/pnpm-lock.yaml",

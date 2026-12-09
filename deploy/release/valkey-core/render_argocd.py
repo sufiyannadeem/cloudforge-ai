@@ -85,10 +85,18 @@ def deployment_manifest(upstream_dir, contract, bundle, expected_sha, revision):
     import runpy
     repository='sufiyannadeem/cloudforge-ai'
     release=runpy.run_path(str(D.parents[2]/'scripts/release-images.py'))
-    manifest=release['verify_contract'](contract,bundle,expected_sha,repository,revision)
-    release['verify_manifest'](manifest,repository,revision,manifest['run_id'],manifest['run_attempt'])
-    if set(manifest.get('controller_images', {})) != {'argocd','valkey-core'}:
-        raise ValueError('Authenticated controller release required; application-only release cannot authorize Argo controllers')
+    controller_only=False
+    if Path(contract).is_file():
+        raw_obj=json.loads(Path(contract).read_bytes())
+        controller_only=isinstance(raw_obj,dict) and 'images' not in raw_obj and set(raw_obj.get('controller_images',{}))=={'argocd','valkey-core'}
+    if controller_only:
+        manifest=release['verify_contract'](contract,bundle,expected_sha,repository,revision,workflow_file='release-controllers.yml')
+        release['verify_controller_contract'](manifest,repository,revision,manifest['run_id'],manifest['run_attempt'],portfolio=('publication' in manifest))
+    else:
+        manifest=release['verify_contract'](contract,bundle,expected_sha,repository,revision)
+        release['verify_manifest'](manifest,repository,revision,manifest['run_id'],manifest['run_attempt'])
+        if set(manifest.get('controller_images', {})) != {'argocd','valkey-core'}:
+            raise ValueError('Authenticated controller release required; application-only release cannot authorize Argo controllers')
     crds, rest, _ = render(upstream_dir)
     if crds != (OUT/'crds.yaml').read_text() or rest != (OUT/'manifests.yaml').read_text() or review(rest):
         raise ValueError('Reviewed Argo CD manifest render has drifted')
