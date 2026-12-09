@@ -1067,9 +1067,9 @@
         "source_metadata_url": "https://github.com/kubernetes-sigs/kind/tree/407a9675e6d9af1200b5f57f9ca52ec6cdacce74"
       },
       {
-        "bytes": null,
+        "bytes": 378379570,
         "id": "signed-kind-node",
-        "publisher_verification": "Signed via kind-node.yml run 48046860473 and locked in deploy/release/argocd/kind-node.lock.json; compressed GHCR pull size unmeasured locally",
+        "publisher_verification": "Signed via kind-node.yml run 48046860473 and locked in deploy/release/argocd/kind-node.lock.json; exact GHCR amd64 OCI pull manifest = 378379570 B (2088 B config + 378377482 B layers)",
         "registry": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node",
         "sha256": "ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13"
       }
@@ -1079,10 +1079,11 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "ENROLLED (pull size unmeasured): signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13 (contains 615767268 B pinned binaries + unmeasured base/component OCI layers)",
-    "ENROLLED: 106-file controller build packet pinned in deploy/release/argocd/image-inputs.lock.json (hosted_packet.id=850136074, 435335589 B zip, 946110083 B unpacked)",
-    "BLOCKED/UNAUTHENTICATED: ci/controller-acquisition.json (1242500849 B unique across 80 records) awaits independent Helm chart PGP auth, Sigstore TUF root chain, Kubernetes signatures, and python:3.12-alpine3.24 license closure",
-    "DYNAMIC/UNMEASURED: 9 application GHCR pulls (release-images.yml 47772484905), install.yaml (<=8000000 B cap), Trivy DB pull, and retained artifacts (<=67108864 B)"
+    "MEASURED: signed ghcr.io/sufiyannadeem/cloudforge-ai/kind-node@sha256:2e5c36838ed08ab0e1cdab6f4d80544e1af24dc19d1a640ff26698de6df9ed13 = 378379570 B GHCR pull",
+    "PENDING OWNER UPLOAD: refreshed 106-file argocd-controller-inputs-ba338669.zip (sqlite-libs 3.54.1-r0; 435349461 B zip, 946123958 B unpacked, hosted_packet.id=null)",
+    "BLOCKED/OWNER TRUST ONLY: ci/controller-acquisition.json resolved TUF root chain v1->v16, 6 K8s v1.35.11 binary sigs, and Alpine/Python SBOM+licenses; Argo Helm chart PGP 2B8F22F5... awaits explicit owner ARGOCD_CHART_TRUST_* enrollment",
+    "PENDING CODEX REMEDIATION: 9-app 717eb53d baseline measured at 720525003 B compressed GHCR pull; awaiting Codex remediated 9-image digests",
+    "MEASURED/BOUNDED DYNAMIC: install.yaml = 2117024 B (within 8000000 B cap), trivy-db:2 = 153240537 B pull (1970471063 B unpacked), retained artifacts <= 67108864 B"
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
@@ -1116,7 +1117,7 @@
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": 850136074,
+    "artifact_id": null,
     "file_count": 106,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
@@ -1141,91 +1142,132 @@
         "count": 14
       }
     },
-    "trivy_hardened_scan_sha256": "e8b43f7ca2e809f0504869c77befbcb83ea8deac563142d37d6de70aac8686e2",
-    "unpacked_bytes": 946110083,
-    "zip_bytes": 435335589,
-    "zip_sha256": "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5"
+    "trivy_hardened_scan_sha256": "467f614a5887c74e4c2b98810bea1ba45fce003a3081ac868f3e1c951a986eb0",
+    "unpacked_bytes": 946123958,
+    "zip_bytes": 435349461,
+    "zip_sha256": "be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf"
   },
   "status": "BLOCKED_INCOMPLETE_ACQUISITION_METADATA",
   "transfer_and_disk_accounting": {
+    "status": "PARTIALLY_BOUNDED_PENDING_OWNER_ASSET_UPLOAD_AND_APP_REMEDIATION",
+    "exact_known_pinned_transfers": {
+      "staged_controller_packet": {
+        "artifact_id": null,
+        "artifact_name": "argocd-controller-inputs-ba338669.zip",
+        "bytes": 435349461,
+        "requests_min": 1,
+        "requests_max": 2,
+        "sqlite_libs_remediation": {
+          "package": "sqlite-libs",
+          "old_version": "3.53.4-r0",
+          "new_version": "3.54.1-r0",
+          "bytes": 891644,
+          "sha256": "af2609a06b57442f410b6e49d8037243d6fd4a5d9810449ba29f7f00383217a9",
+          "Q1": "Q15XZfbmoSF+U0jXpnda7i+jrEE9E=",
+          "aports_commit": "ba70cf544af6e6135d2b830c157ac7fabefad956",
+          "cves_fixed": [
+            "CVE-2026-119373",
+            "CVE-2026-119374",
+            "CVE-2026-119379"
+          ]
+        },
+        "basis": "Deterministic 106-file refreshed zip with sqlite-libs 3.54.1-r0 (pending owner GitHub Release asset upload)"
+      },
+      "controllers_quarantine": {
+        "bytes": 1242500849,
+        "objects": 80,
+        "unique_sha256": 78,
+        "requests_min": 78,
+        "requests_max": 160,
+        "basis": "Exact unique object byte sum from ci/controller-acquisition.json"
+      },
+      "native_tools_and_schemas_cap": {
+        "bytes": 445644800,
+        "tools_cap_mib": 395,
+        "http_schemas_cap_mib": 30,
+        "requests_min": 11,
+        "requests_max": 22,
+        "basis": "Exact sum of limit_mib in ci/integration-acquisition.json"
+      },
+      "valkey_alpine_base_compressed": {
+        "bytes": 3864524,
+        "uncompressed_layer_bytes": 8713728,
+        "requests_min": 2,
+        "requests_max": 6,
+        "basis": "Exact compressed blobs from alpine@sha256:f59abe..."
+      },
+      "valkey_core_apks": {
+        "bytes": 4556102,
+        "apks": 9,
+        "requests_min": 9,
+        "requests_max": 18,
+        "basis": "Exact sum of 9 APKs in deploy/release/valkey-core/apk-lock.json"
+      },
+      "valkey_base_sources_manifest_files": {
+        "bytes": 4684349,
+        "origins": 6,
+        "files": 106,
+        "requests_max": 25,
+        "basis": "Exact extracted file sum from deploy/release/valkey-core/base-source-manifest.json"
+      },
+      "upstream_install_yaml_exact": {
+        "bytes": 2117024,
+        "requests_min": 1,
+        "requests_max": 6,
+        "basis": "Exact verified v3.6.3 install.yaml byte size (cap 8000000 B)"
+      },
+      "signed_kind_node_oci_pull": {
+        "bytes": 378379570,
+        "requests_min": 4,
+        "requests_max": 6,
+        "basis": "Measured GHCR manifest for kind-node@sha256:2e5c3683... (2088 B config + 378377482 B compressed layers)"
+      },
+      "trivy_db_2_oci_pull": {
+        "bytes": 153240537,
+        "unpacked_bytes": 1970471063,
+        "requests_min": 2,
+        "requests_max": 5,
+        "basis": "Measured GHCR manifest for ghcr.io/aquasecurity/trivy-db:2; unpacked size measured from ~/.cache/trivy/db/"
+      },
+      "exact_known_subtotal_bytes": 2670337216,
+      "exact_known_requests_min": 108,
+      "exact_known_requests_max_capped": 250
+    },
     "estimated_or_bounded_dynamic_transfers": {
       "chart_and_prov_bytes": 254031,
       "kind_node_pinned_materials_bytes": 615767268,
-      "kind_node_squashed_oci_layers_bytes": null,
+      "kind_node_squashed_oci_layers_bytes": 378377482,
+      "nine_application_images_baseline_717eb53d_compressed_bytes": 720525003,
       "nine_application_images_compressed_bytes": null,
-      "note": "Previous 4482564168 B / 207 requests figure mixed exact sizes with unverified OCI/Trivy estimates and a 6 MiB native cap omission; exact_total_transfer_bytes stays null until measured or manifest-pinned.",
+      "trivy_db_pull_bytes": 153240537,
+      "upstream_install_yaml_cap_bytes": 8000000,
       "retained_artifacts_cap_bytes": 67108864,
-      "trivy_db_pull_bytes": null,
-      "upstream_install_yaml_cap_bytes": 8000000
-    },
-    "exact_known_pinned_transfers": {
-      "controllers_quarantine": {
-        "basis": "Exact unique object byte sum from ci/controller-acquisition.json; max includes <=1 redirect/object + <=4 auth.docker.io tokens",
-        "bytes": 1242500849,
-        "objects": 80,
-        "requests_max": 160,
-        "requests_min": 78,
-        "unique_sha256": 78
-      },
-      "exact_known_requests_max_capped": 233,
-      "exact_known_requests_min": 101,
-      "exact_known_subtotal_bytes": 2136586213,
-      "native_tools_and_schemas_cap": {
-        "basis": "Exact sum of limit_mib in ci/integration-acquisition.json (6 native tools=395 MiB + 5 HTTP schemas=30 MiB = 425 MiB = 445644800 B; vendored-lbc is local)",
-        "bytes": 445644800,
-        "http_schemas_cap_mib": 30,
-        "requests_max": 22,
-        "requests_min": 11,
-        "tools_cap_mib": 395
-      },
-      "staged_controller_packet": {
-        "asset_id": 850136074,
-        "basis": "Exact pinned zip size in deploy/release/argocd/image-inputs.lock.json",
-        "bytes": 435335589,
-        "requests_max": 2,
-        "requests_min": 1
-      },
-      "valkey_alpine_base_compressed": {
-        "basis": "Exact compressed blobs from alpine@sha256:f59abe... (611+3853673+9218+1022 B)",
-        "bytes": 3864524,
-        "requests_max": 6,
-        "requests_min": 2,
-        "uncompressed_layer_bytes": 8713728
-      },
-      "valkey_base_sources_manifest_files": {
-        "basis": "Exact extracted file sum from deploy/release/valkey-core/base-source-manifest.json (MAXREQ=25)",
-        "bytes": 4684349,
-        "files": 106,
-        "origins": 6,
-        "requests_max": 25
-      },
-      "valkey_core_apks": {
-        "apks": 9,
-        "basis": "Exact sum of 9 APKs in deploy/release/valkey-core/apk-lock.json (MAXREQ=40)",
-        "bytes": 4556102,
-        "requests_max": 18,
-        "requests_min": 9
-      }
+      "controller_images_unpacked_upper_bound_bytes": 484098996,
+      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and 717eb53d 9-app baseline (720525003 B) are measured directly. exact_total_transfer_bytes stays null until Codex publishes remediated 9-app digests and hosted_packet.id is uploaded."
     },
     "minimum_working_disk_bytes_analysis": {
-      "conservative_minimum_free_disk_bytes": 8589934592,
-      "controllers_quarantine_bytes": 1242500849,
-      "dynamic_concurrent_consumers": "BuildKit docker-container builder + dual reproducibility argocd builds, loaded argocd+valkey-core images + saved tars, kind-node + running Kind cluster, 9 loaded application GHCR images, Trivy cache + unpacked trivy.db, SBOM/scan/acceptance evidence <= 67108864 B",
-      "exact_known_concurrent_baseline_bytes": 3166928863,
-      "native_tools_and_schemas_cap_bytes": 445644800,
-      "packet_zip_plus_unpacked_bytes": 1381445672,
       "repo_checkout_and_git_history_bytes": 79383363,
-      "valkey_inputs_and_sources_min_bytes": 17954179
+      "packet_zip_plus_unpacked_bytes": 1381473419,
+      "trivy_db_unpacked_bytes": 1970471063,
+      "controllers_built_unpacked_bytes": 484098996,
+      "native_tools_and_schemas_cap_bytes": 445644800,
+      "valkey_inputs_and_sources_min_bytes": 17954179,
+      "controllers_quarantine_bytes": 1242500849,
+      "exact_known_concurrent_baseline_bytes": 5621526669,
+      "estimated_buildkit_and_repro_peak_overhead_bytes": 2147483648,
+      "estimated_acceptance_9app_and_kind_peak_overhead_bytes": 3758096384,
+      "recommended_working_disk_margin_bytes": 10737418240,
+      "conservative_minimum_free_disk_bytes": 8589934592,
+      "dynamic_concurrent_consumers": "Measured baseline 5621526669 B (~5.24 GiB incl. unpacked 1.84 GiB trivy.db & built images) plus ~2.0 GiB BuildKit dual reproducibility layers/tars during release-controllers.yml or ~3.5 GiB unpacked kind-node + 9-app containerd double-load during hosted-k8s-acceptance.yml; minimum free floor >= 8 GiB (8589934592 B), recommended >= 10 GiB on ubuntu-24.04 14 GiB SSD."
     },
     "runner_time_limits": {
-      "actual_required_minutes": null,
-      "note": "530 is the static review_inputs.py policy cap for full profile, not a measured runtime.",
       "review_inputs_policy_minutes_full": 530,
-      "workflow_timeout_minutes_acceptance": 120,
       "workflow_timeout_minutes_release_controllers_build": 120,
-      "workflow_timeout_minutes_release_controllers_publish": 45
-    },
-    "status": "PARTIALLY_BOUNDED_DYNAMIC_SIZES_UNKNOWN"
+      "workflow_timeout_minutes_release_controllers_publish": 45,
+      "workflow_timeout_minutes_acceptance": 120,
+      "actual_required_minutes": null,
+      "note": "530 is the static review_inputs.py policy cap for full profile; actual live runner duration remains unmeasured until execution."
+    }
   },
   "ui": {
     "bytes": 36343962,

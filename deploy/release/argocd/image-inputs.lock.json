@@ -191,9 +191,9 @@
       "bytes": 127194,
       "sha256": "766911ecb986a6c5cf0841a6b556cd1e9dbbf22b3559726de32416486cd15c81"
     },
-    "apks/sqlite-libs-3.53.4-r0.apk": {
-      "bytes": 877769,
-      "sha256": "a8a216e53d22faa3f04d2e3650c1991af66f8d0b42fadff5afcdb9afb60b19e5"
+    "apks/sqlite-libs-3.54.1-r0.apk": {
+      "bytes": 891644,
+      "sha256": "af2609a06b57442f410b6e49d8037243d6fd4a5d9810449ba29f7f00383217a9"
     },
     "apks/ssl_client-1.37.0-r32.apk": {
       "bytes": 4683,
@@ -429,11 +429,11 @@
     }
   },
   "hosted_packet": {
-    "artifact_name": "argocd-controller-inputs-717eb53d.zip",
-    "bytes": 435335589,
-    "id": 850136074,
-    "sha256": "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5",
-    "status": "PINNED_RELEASE_ASSET_VERIFIED"
+    "artifact_name": "argocd-controller-inputs-ba338669.zip",
+    "bytes": 435349461,
+    "id": null,
+    "sha256": "be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf",
+    "status": "PENDING_OWNER_HOSTED_ASSET_UPLOAD"
   },
   "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
   "schema_version": 1,
@@ -444,7 +444,7 @@
     "kustomize": "6e4452f7b136fb9a261afe60830867a875183a71"
   },
   "source_date_epoch": 1795600000,
-  "status": "BLOCKED_PENDING_HOSTED_ARTIFACT_ID_AND_BUILD_REMEDIATION",
-  "trivy_hardened_scan_sha256": "9b4d60a228f0bea93985c8516936bdee476436d04a5a692c98e0e614def7346a",
+  "status": "BLOCKED_PENDING_HOSTED_ARTIFACT_ID",
+  "trivy_hardened_scan_sha256": "467f614a5887c74e4c2b98810bea1ba45fce003a3081ac868f3e1c951a986eb0",
   "upstream_image_index": "sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d"
 }

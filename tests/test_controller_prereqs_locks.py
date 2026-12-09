@@ -32,9 +32,11 @@ def test_cached_and_image_inputs_align_and_artifact_fails_closed():
     assert len(lock["files"]) == 106
     assert "apks/busybox-1.37.0-r32.apk" in lock["files"]
     assert "apks/libssl3-3.5.10-r0.apk" in lock["files"]
+    assert "apks/sqlite-libs-3.54.1-r0.apk" in lock["files"]
+    assert "apks/sqlite-libs-3.53.4-r0.apk" not in lock["files"]
     packet = lock["hosted_packet"]
-    assert packet["bytes"] == 435335589
-    assert packet["sha256"] == "7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5"
+    assert packet["bytes"] == 435349461
+    assert packet["sha256"] == "be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf"
     if packet["id"] is None:
         with pytest.raises(ValueError, match="artifact ID"):
             rev["artifact"](lock)
@@ -56,6 +58,14 @@ def test_controller_acquisition_stays_blocked_with_rebound_valkey_hashes():
     assert ctrl_data["valkey_core_candidate"]["image"]["registry_digest"] is None
     for rel, expected_sha in ctrl_data["valkey_core_candidate"]["files"].items():
         assert hashlib.sha256((ROOT / rel).read_bytes()).hexdigest() == expected_sha
+
+    by_id = {obj["id"]: obj for obj in ctrl_data["objects"]}
+    assert by_id["chart"]["publisher_verification"]["materials"]["independently_trusted_public_key"] is None
+    assert by_id["trust-input-tuf-root"]["publisher_verification"]["materials"]["verified_trusted_root"] == "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
+    assert by_id["tool-kubectl"]["publisher_verification"]["materials"]["signature_sha256"] == "8a7a60a5ae466334b810159235f7810b22a6e4d234236535c2e2d09a8b1cb6e8"
+    assert by_id["harness-kubelet"]["publisher_verification"]["materials"]["certificate_sha256"] == "a343ee99b0ccd51dc95592ac62b33c935c41cb7d6307dc14199d7343abc72ca0"
+    assert by_id["runtime-base-index"]["publisher_verification"]["materials"]["sbom_sha256"] == "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84"
+    assert by_id["schema-kubernetes-openapi"]["publisher_verification"]["materials"]["publisher_verification_inputs_approved"] is None
 
     ctrl_mod = runpy.run_path(str(ROOT / "scripts/ci/controller-acquisition.py"))
     with pytest.raises(ValueError, match="incomplete"):
@@ -79,12 +89,15 @@ def test_hosted_acquisition_inventory_validates_schema_and_stays_blocked():
         assert isinstance(pin["module_archive_bytes"], int) and pin["module_archive_bytes"] > 0
         assert pin["verified_h1"].startswith("h1:")
     assert inv["ui"]["bytes"] > 0 and len(inv["ui"]["sha256"]) == 64
-    assert inv["staged_controller_packet"]["artifact_id"] == 850136074
+    assert inv["staged_controller_packet"]["artifact_id"] is None
 
     acct = inv["transfer_and_disk_accounting"]
-    assert acct["exact_known_pinned_transfers"]["exact_known_subtotal_bytes"] == 2136586213
-    assert acct["estimated_or_bounded_dynamic_transfers"]["kind_node_squashed_oci_layers_bytes"] is None
+    assert acct["exact_known_pinned_transfers"]["exact_known_subtotal_bytes"] == 2670337216
+    assert acct["estimated_or_bounded_dynamic_transfers"]["kind_node_squashed_oci_layers_bytes"] == 378377482
+    assert acct["estimated_or_bounded_dynamic_transfers"]["nine_application_images_baseline_717eb53d_compressed_bytes"] == 720525003
+    assert acct["estimated_or_bounded_dynamic_transfers"]["nine_application_images_compressed_bytes"] is None
     assert acct["runner_time_limits"]["review_inputs_policy_minutes_full"] == 530
     assert acct["runner_time_limits"]["actual_required_minutes"] is None
+    assert acct["minimum_working_disk_bytes_analysis"]["exact_known_concurrent_baseline_bytes"] == 5621526669
     assert acct["minimum_working_disk_bytes_analysis"]["conservative_minimum_free_disk_bytes"] == 8589934592
     assert not (ROOT / "deploy/release/argocd/hosted-execution.lock.json").exists()
