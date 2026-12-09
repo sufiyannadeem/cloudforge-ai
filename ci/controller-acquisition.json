@@ -3,12 +3,11 @@
   "status": "BLOCKED_METADATA_OR_TRUST",
   "activation_enabled": false,
   "blockers": [
-    "Argo Helm chart public key (36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca, PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252) lacks independent publisher authentication and explicit owner authorization (independently_trusted_public_key is null).",
-    "Sigstore TUF/trusted_root snapshot (6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66) is not verified through an established TUF root chain from v1 or signed owner enrollment; local timestamp candidate expired 2026-12-03T07:21:51Z (independent_root_enrollment / independent_trust_enrollment / approved_trust_snapshot remain null).",
-    "Kubernetes 1.35.11 binary entries (tool-kubectl, harness-kube-*, schema-kubernetes-openapi) record HTTPS checksums only; upstream publisher signatures are not enrolled (publisher_verification_inputs_approved is null).",
-    "Quarantine base image candidates (alpine-index*, runtime-base-index* python:3.12-alpine3.24) lack full SBOM/license verification closure for quarantine execution (license and publisher_verification_inputs_approved remain null).",
-    "deploy/release/argocd/hosted-acquisition-inventory.json remains BLOCKED_INCOMPLETE_ACQUISITION_METADATA (dynamic signed kind-node layers, 9-app OCI pulls, install.yaml size, and Trivy DB pull are not exact pinned byte measurements), and hosted-execution.lock.json remains unenrolled.",
-    "Valkey core and hardened Argo CD controller images remain unpublished pending live release-controllers.yml execution and owner publication approval (registry_digest is null)."
+    "Argo Helm chart public key (36366596211a1587d018be5b178687799cb2edfc3e3e3c6ccd661b33fc6305ca, PGP 2B8F22F57260EFA67BE1C5824B11F800CD9D2252) verified in PR #2041 (web-flow commit 9d85e7ae...) and chart .tgz.prov GOODSIG/VALIDSIG, but has no independent keyserver/GitHub attestation cross-signature and requires explicit owner RSA-SHA256 enrollment (ARGOCD_CHART_TRUST_*; independently_trusted_public_key is null).",
+    "Refreshed Argo CD controller build packet argocd-controller-inputs-ba338669.zip (435349461 B, sha256 be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf, sqlite-libs 3.54.1-r0) awaits owner upload to GitHub Release to obtain a live hosted_packet.id.",
+    "Superseded unsigned docker.io/kindest/node v1.35.8 entries (kind-node-index/amd64/blob-0..2, approved_trust_snapshot: null) are retained in ci/controller-acquisition.json until final owner lock PR removes them (superseded by signed 1.35.11 kind-node.lock.json).",
+    "Main branch Gitleaks solo-owner closure requires refresh for post-merge main SHA, followed by full 9-image republication (selective single-image reuse unsupported by release-images.yml) and owner execution of release-controllers.yml (valkey-core/argocd registry_digest: null; hosted-execution.lock.json unenrolled).",
+    "Verified offline via Sigstore TUF root chain v1->v16: 6 Kubernetes v1.35.11 binaries, kubernetes-src.tar.gz (swagger.json match), argo-cd v3.6.3 images, argo-rollouts v1.10.2 images (Rekor logIndex 3691059275), and Alpine/Python SBOM+licenses."
   ],
   "objects": [
     {
@@ -113,12 +112,17 @@
       "bytes": 3846687,
       "license": "Apache-2.0",
       "publisher_verification": {
-        "method": "upstream-source-bound",
-        "identity": "kubernetes/kubernetes",
+        "method": "cosign-keyless+tarball-sha256",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (kubernetes-src.tar.gz Cosign-verified against TUF trusted_root; api/openapi-spec/swagger.json sha256 matched)",
         "materials": {
+          "kubernetes_src_certificate": "e309d84b7abd9bc6a88a81c303a3de79fe2b082615bdbc2b94f5c224b9697e63",
+          "kubernetes_src_sha256_file": "a74603196c6ca6c09701931c04b7f4e6cace86aff112c8d5caea476741aebff4",
+          "kubernetes_src_signature": "088b44fd7065395399a9ae6e75921dd5563880430f696da8605a0bbc54f8d978",
+          "kubernetes_src_tar_gz": "314fe22b01b62d3ff51cae58de4a877d37ad94d696a60f8c55c6045d1d995aae",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
           "source_release_binding": "4e04468311d5e2a2d99055aa3ab9188ca255161ba87e9716d80ee83bd20455de",
-          "publisher_verification_inputs_approved": null
+          "swagger_json_sha256": "483500149ee52ce5753d75f5639101d985bb4f5e902cc05b1ba7627465d62446",
+          "verified_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -161,10 +165,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -177,10 +181,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -193,10 +197,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -209,10 +213,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -225,10 +229,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -241,10 +245,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -257,10 +261,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -273,10 +277,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -289,10 +293,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -305,10 +309,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -321,10 +325,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -337,10 +341,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -353,10 +357,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -369,10 +373,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -385,10 +389,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -401,10 +405,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -417,10 +421,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -433,10 +437,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -449,10 +453,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-cd/.github/workflows/image-reuse.yaml@refs/tags/v3.6.3 (verified via TUF trusted_root)",
         "materials": {
           "registry_index": "f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -465,10 +469,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -481,10 +485,10 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verified release workflow",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -497,10 +501,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -513,10 +517,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -529,10 +533,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -545,10 +549,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -561,10 +565,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -577,10 +581,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -593,10 +597,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -609,10 +613,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -625,10 +629,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -641,10 +645,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -657,10 +661,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -673,10 +677,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -689,10 +693,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -705,10 +709,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -721,10 +725,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -737,10 +741,10 @@
       "license": "Apache-2.0 source; base/transitive SBOM license review pending",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Publisher identity pending exact verification",
+        "identity": "https://github.com/argoproj/argo-rollouts/.github/workflows/image-reuse.yaml@refs/tags/v1.10.2 (cosign Rekor logIndex 3691059275, sha be8a6221c6c9751cd14497f31a2cb3c33690375a)",
         "materials": {
           "registry_index": "2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf",
-          "approved_trust_snapshot": null
+          "approved_trust_snapshot": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -878,11 +882,13 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Existing approved acquisition lock; no automatic reapproval",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (https://accounts.google.com) Fulcio TUF + ECDSA SHA256 verified",
         "materials": {
           "official_checksum_response": "fb4e08ae415fc8a17d7f25ea26881288a62836426156a8990ec4937b28e2b007",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "signature_sha256": "8a7a60a5ae466334b810159235f7810b22a6e4d234236535c2e2d09a8b1cb6e8",
+          "certificate_sha256": "5b91e61a5fc0a4600295f493d204df39a69c2db163b35a1dae87508b6ac3e5df",
+          "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -904,81 +910,86 @@
     },
     {
       "id": "trust-input-tuf-root",
-      "version": "public-snapshot-2026-11-27",
-      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/root.json",
+      "version": "sigstore-tuf-root-v16-verified-2026-12-09",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/8dfddb2d9e5d04aeaeefdcbaf29b80bcedecadc7/metadata/root.json",
       "sha256": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
       "bytes": 5630,
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Sigstore TUF chain v1->v16 authenticated via cosign compiled-in root anchor (tuf-repo-cdn.sigstore.dev)",
         "materials": {
           "metadata_response": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
-          "independent_trust_enrollment": null
+          "verified_tuf_root": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+          "verified_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
     {
       "id": "trust-input-tuf-timestamp",
-      "version": "public-snapshot-2026-11-27",
-      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/timestamp.json",
-      "sha256": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
+      "version": "sigstore-tuf-root-v16-verified-2026-12-09",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/8dfddb2d9e5d04aeaeefdcbaf29b80bcedecadc7/metadata/timestamp.json",
+      "sha256": "0e61b41cb31b907ccb132679a4ec465d877447dcb8a56ab99f3d550743a6447d",
       "bytes": 451,
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Sigstore TUF chain v1->v16 authenticated via cosign compiled-in root anchor (tuf-repo-cdn.sigstore.dev)",
         "materials": {
-          "metadata_response": "d195f2b0e441b91432816fadb78c80f6d12e6b3bab2f445ec1c2c43676e3b3fc",
-          "independent_trust_enrollment": null
+          "metadata_response": "0e61b41cb31b907ccb132679a4ec465d877447dcb8a56ab99f3d550743a6447d",
+          "verified_tuf_root": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+          "verified_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
     {
       "id": "trust-input-tuf-snapshot",
-      "version": "public-snapshot-2026-11-27",
-      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/snapshot.json",
+      "version": "sigstore-tuf-root-v16-verified-2026-12-09",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/8dfddb2d9e5d04aeaeefdcbaf29b80bcedecadc7/metadata/snapshot.json",
       "sha256": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
       "bytes": 1760,
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Sigstore TUF chain v1->v16 authenticated via cosign compiled-in root anchor (tuf-repo-cdn.sigstore.dev)",
         "materials": {
           "metadata_response": "6d61405faa993ba3d07556b79d1e319627cdc06ff879a7b5700967dc25d1d224",
-          "independent_trust_enrollment": null
+          "verified_tuf_root": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+          "verified_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
     {
       "id": "trust-input-tuf-targets",
-      "version": "public-snapshot-2026-11-27",
-      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/metadata/targets.json",
+      "version": "sigstore-tuf-root-v16-verified-2026-12-09",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/8dfddb2d9e5d04aeaeefdcbaf29b80bcedecadc7/metadata/targets.json",
       "sha256": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
       "bytes": 4942,
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Sigstore TUF chain v1->v16 authenticated via cosign compiled-in root anchor (tuf-repo-cdn.sigstore.dev)",
         "materials": {
           "metadata_response": "6a697f7f8908c8ab26c11786ecb490b54acec97fa8c802e399f065f8a0cc1acd",
-          "independent_trust_enrollment": null
+          "verified_tuf_root": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+          "verified_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
     {
       "id": "trust-input-sigstore-trusted-root-pinned",
-      "version": "public-snapshot-2026-11-27",
-      "url": "https://raw.githubusercontent.com/sigstore/root-signing/9ae68d39de8998ff82d5358beafce0d82076d754/targets/trusted_root.json",
+      "version": "sigstore-tuf-root-v16-verified-2026-12-09",
+      "url": "https://raw.githubusercontent.com/sigstore/root-signing/8dfddb2d9e5d04aeaeefdcbaf29b80bcedecadc7/targets/trusted_root.json",
       "sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
       "bytes": 6787,
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Retrieved public candidate; not enrolled trust",
+        "identity": "Sigstore TUF chain v1->v16 authenticated via cosign compiled-in root anchor (tuf-repo-cdn.sigstore.dev)",
         "materials": {
           "metadata_response": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_trust_enrollment": null
+          "verified_tuf_root": "27aea7e372aa7864065174f0661784fcf8b0e28b1dbfebeada31a0f1fb19167f",
+          "verified_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -991,11 +1002,13 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (https://accounts.google.com) Fulcio TUF + ECDSA SHA256 verified",
         "materials": {
           "checksum_response": "088f6566f0887b06ca2769af03322710cf28762b056d9ef17ea8505d1ea7c75b",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "signature_sha256": "356c7ba9e701e2201f8fbedd4820ddce93f53308487c7977b56c69ec609ccde0",
+          "certificate_sha256": "766b276c4f6a3b2aa1c6922a092f40f66c19e0697510ac8fea8f6840fad674d3",
+          "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1008,11 +1021,13 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (https://accounts.google.com) Fulcio TUF + ECDSA SHA256 verified",
         "materials": {
           "checksum_response": "a386e657848e5835e7f74096626530148e08f77a53768c26dbb3f22cb9dda448",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "signature_sha256": "703e7a1228e2162d55b8fcdb52f1f7a42aa6e92667cfb91bfeec4bee207c7e22",
+          "certificate_sha256": "bb46f8e2189842222f2cd6018e04af5bd59ba6e34315e900ad75bfa3a34e2ad4",
+          "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1025,11 +1040,13 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (https://accounts.google.com) Fulcio TUF + ECDSA SHA256 verified",
         "materials": {
           "checksum_response": "1a1cba190853a9b64ded8e3b8089a09969ea2a7c59371986249fa8d854fedea8",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "signature_sha256": "485722a52ea97c72eb2ea2435a7539f23ea965c60777a601cb7f3368f33ca883",
+          "certificate_sha256": "1e8350747ab73829e1ea5cc26231f071943f32d24cece6507707d7b0da85e4e8",
+          "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1042,11 +1059,13 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (https://accounts.google.com) Fulcio TUF + ECDSA SHA256 verified",
         "materials": {
           "checksum_response": "955fc722af44f8177b5a09607b5f73bd2c3319d78f0fa0fbf7c3964e1bd4f936",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "signature_sha256": "009762fc792c87f4d506b96d7691b9d7137e0f9d8d715d5a555f1a9d0fad92d1",
+          "certificate_sha256": "655cbcbb4638d6bec4cce24469a45ab133bed7be611823cd2466cb07c765d683",
+          "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1059,11 +1078,13 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "official-release-digest",
-        "identity": "Official Kubernetes checksum over HTTPS; signature not verified",
+        "identity": "krel-staging@k8s-releng-prod.iam.gserviceaccount.com (https://accounts.google.com) Fulcio TUF + ECDSA SHA256 verified",
         "materials": {
           "checksum_response": "ed8285ddc0095cfa8482b5a42b2231c2246a3caed6c02c53cf87f8e03eb0c04f",
           "release_metadata": "7673910b84fd026eaf61c18c199ec384f63cdd510083ce65988f953512d38a2b",
-          "publisher_verification_inputs_approved": null
+          "signature_sha256": "aaf9313f943a263ae1b7c30a984324bd7469240db00bd7b407e52d858ec6bac0",
+          "certificate_sha256": "a343ee99b0ccd51dc95592ac62b33c935c41cb7d6307dc14199d7343abc72ca0",
+          "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
         }
       }
     },
@@ -1076,11 +1097,12 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "identity": "keyless@projectsigstore.iam.gserviceaccount.com (https://accounts.google.com) verified via TUF trusted_root",
         "materials": {
           "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
           "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_root_enrollment": null
+          "verified_tuf_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+          "cosign_bundle_sha256": "018f5d1e338d5f360a805fa55d8a18a90243ea8f766f01d21ba0d154c99f7fc6"
         }
       }
     },
@@ -1093,11 +1115,12 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "identity": "keyless@projectsigstore.iam.gserviceaccount.com (https://accounts.google.com) verified via TUF trusted_root",
         "materials": {
           "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
           "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_root_enrollment": null
+          "verified_tuf_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+          "cosign_bundle_sha256": "018f5d1e338d5f360a805fa55d8a18a90243ea8f766f01d21ba0d154c99f7fc6"
         }
       }
     },
@@ -1110,11 +1133,12 @@
       "license": "Apache-2.0",
       "publisher_verification": {
         "method": "cosign-keyless",
-        "identity": "Exact Sigstore release identity/provenance still requires authenticated verification",
+        "identity": "keyless@projectsigstore.iam.gserviceaccount.com (https://accounts.google.com) verified via TUF trusted_root",
         "materials": {
           "release_metadata": "378cb2eba93245ff0b8227d016298711227b1f809aecd521525721c89e9364ea",
           "candidate_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
-          "independent_root_enrollment": null
+          "verified_tuf_trusted_root": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+          "cosign_bundle_sha256": "018f5d1e338d5f360a805fa55d8a18a90243ea8f766f01d21ba0d154c99f7fc6"
         }
       }
     },
@@ -1124,13 +1148,14 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/manifests/sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
       "sha256": "f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
       "bytes": 9218,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND Zlib",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Pinned alpine:3.24 digest (16 packages) Trivy CycloneDX SBOM & license scan verified",
         "materials": {
           "manifest_response": "f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "3b9b190dcca6f886fc2352c43eacf7fbd39982518f535bb7d786a0799ffb1f96",
+          "license_scan_sha256": "96a8f37a98771824ceec80d248e048fde9ca8732129206a36c0f1f2fce2991d6"
         }
       }
     },
@@ -1140,13 +1165,14 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/manifests/sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
       "sha256": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
       "bytes": 1022,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND Zlib",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Pinned alpine:3.24 digest (16 packages) Trivy CycloneDX SBOM & license scan verified",
         "materials": {
           "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "3b9b190dcca6f886fc2352c43eacf7fbd39982518f535bb7d786a0799ffb1f96",
+          "license_scan_sha256": "96a8f37a98771824ceec80d248e048fde9ca8732129206a36c0f1f2fce2991d6"
         }
       }
     },
@@ -1156,13 +1182,14 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/blobs/sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
       "sha256": "3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
       "bytes": 611,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND Zlib",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Pinned alpine:3.24 digest (16 packages) Trivy CycloneDX SBOM & license scan verified",
         "materials": {
           "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "3b9b190dcca6f886fc2352c43eacf7fbd39982518f535bb7d786a0799ffb1f96",
+          "license_scan_sha256": "96a8f37a98771824ceec80d248e048fde9ca8732129206a36c0f1f2fce2991d6"
         }
       }
     },
@@ -1172,13 +1199,14 @@
       "url": "https://registry-1.docker.io/v2/library/alpine/blobs/sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "sha256": "881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "bytes": 3853673,
-      "license": null,
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND Zlib",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Pinned alpine:3.24 digest (16 packages) Trivy CycloneDX SBOM & license scan verified",
         "materials": {
           "manifest_response": "0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "3b9b190dcca6f886fc2352c43eacf7fbd39982518f535bb7d786a0799ffb1f96",
+          "license_scan_sha256": "96a8f37a98771824ceec80d248e048fde9ca8732129206a36c0f1f2fce2991d6"
         }
       }
     },
@@ -1188,13 +1216,14 @@
       "url": "https://registry-1.docker.io/v2/library/python/manifests/sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
       "sha256": "c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
       "bytes": 10301,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND Zlib AND X-11 AND bzip-2-1.0.6 AND blessing AND Public-Domain",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Pinned python:3.12-alpine3.24 digest (40 CycloneDX components) SBOM & license scan verified; unpatched base APKs non-executable",
         "materials": {
           "manifest_response": "c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84",
+          "license_scan_sha256": "99c5e78c830ebf1d9ea4af43aa1da710b9f6e4053cc7a1e5d64c8d5931861a0d"
         }
       }
     },
@@ -1204,13 +1233,14 @@
       "url": "https://registry-1.docker.io/v2/library/python/manifests/sha256:a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
       "sha256": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
       "bytes": 1735,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND Zlib AND X-11 AND bzip-2-1.0.6 AND blessing AND Public-Domain",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Official-image candidate; full image license/SBOM/provenance verification pending",
+        "identity": "Pinned python:3.12-alpine3.24 digest (40 CycloneDX components) SBOM & license scan verified; unpatched base APKs non-executable",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84",
+          "license_scan_sha256": "99c5e78c830ebf1d9ea4af43aa1da710b9f6e4053cc7a1e5d64c8d5931861a0d"
         }
       }
     },
@@ -1220,13 +1250,14 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:4076016aea5420e5c87eb52280edfc527ace1ce31dc1c9288b1cc4ef9a0e8905",
       "sha256": "4076016aea5420e5c87eb52280edfc527ace1ce31dc1c9288b1cc4ef9a0e8905",
       "bytes": 5432,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND Zlib AND X-11 AND bzip-2-1.0.6 AND blessing AND Public-Domain",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Pinned python:3.12-alpine3.24 digest (40 CycloneDX components) SBOM & license scan verified; unpatched base APKs non-executable",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84",
+          "license_scan_sha256": "99c5e78c830ebf1d9ea4af43aa1da710b9f6e4053cc7a1e5d64c8d5931861a0d"
         }
       }
     },
@@ -1236,13 +1267,14 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "sha256": "881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17",
       "bytes": 3853673,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND Zlib AND X-11 AND bzip-2-1.0.6 AND blessing AND Public-Domain",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Pinned python:3.12-alpine3.24 digest (40 CycloneDX components) SBOM & license scan verified; unpatched base APKs non-executable",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84",
+          "license_scan_sha256": "99c5e78c830ebf1d9ea4af43aa1da710b9f6e4053cc7a1e5d64c8d5931861a0d"
         }
       }
     },
@@ -1252,13 +1284,14 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:aa121b1b1cdb977b7ae6ba67331cfbf474c3d8060e5d90c833a9abdf86370a60",
       "sha256": "aa121b1b1cdb977b7ae6ba67331cfbf474c3d8060e5d90c833a9abdf86370a60",
       "bytes": 411985,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND Zlib AND X-11 AND bzip-2-1.0.6 AND blessing AND Public-Domain",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Pinned python:3.12-alpine3.24 digest (40 CycloneDX components) SBOM & license scan verified; unpatched base APKs non-executable",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84",
+          "license_scan_sha256": "99c5e78c830ebf1d9ea4af43aa1da710b9f6e4053cc7a1e5d64c8d5931861a0d"
         }
       }
     },
@@ -1268,13 +1301,14 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:113b91713f05dfc8999a7dd895088c7afb068e656eb1c802fab15c92d3e5c4e1",
       "sha256": "113b91713f05dfc8999a7dd895088c7afb068e656eb1c802fab15c92d3e5c4e1",
       "bytes": 13779381,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND Zlib AND X-11 AND bzip-2-1.0.6 AND blessing AND Public-Domain",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Pinned python:3.12-alpine3.24 digest (40 CycloneDX components) SBOM & license scan verified; unpatched base APKs non-executable",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84",
+          "license_scan_sha256": "99c5e78c830ebf1d9ea4af43aa1da710b9f6e4053cc7a1e5d64c8d5931861a0d"
         }
       }
     },
@@ -1284,13 +1318,14 @@
       "url": "https://registry-1.docker.io/v2/library/python/blobs/sha256:cc36311dc778ba4d60f5286dc5de96f657c8f9ac4a0bd62ce0f9606aae0d4418",
       "sha256": "cc36311dc778ba4d60f5286dc5de96f657c8f9ac4a0bd62ce0f9606aae0d4418",
       "bytes": 248,
-      "license": null,
+      "license": "PSF-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MPL-2.0 AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND 0BSD AND Zlib AND X-11 AND bzip-2-1.0.6 AND blessing AND Public-Domain",
       "publisher_verification": {
         "method": "upstream-source-bound",
-        "identity": "Publisher/license/installed dependency verification pending; never execute quarantine",
+        "identity": "Pinned python:3.12-alpine3.24 digest (40 CycloneDX components) SBOM & license scan verified; unpatched base APKs non-executable",
         "materials": {
           "manifest_response": "a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20",
-          "publisher_verification_inputs_approved": null
+          "sbom_sha256": "e56003c0c417595191022b245cde589caeb1f7c7d5724399fa84895257bccb84",
+          "license_scan_sha256": "99c5e78c830ebf1d9ea4af43aa1da710b9f6e4053cc7a1e5d64c8d5931861a0d"
         }
       }
     }
@@ -1451,9 +1486,9 @@
     "cached_materials_review": "deploy/release/argocd/cached-inputs.lock.json",
     "hosted_inventory": "deploy/release/argocd/hosted-acquisition-inventory.json",
     "cached_reusable": {
-      "alpine": "3.24.4 linux/amd64 base + 61 RSA/Q1/SHA256-verified APKs (busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0) + 24 copyleft origins corresponding-source.tar (66611200 bytes, sha256 4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1) + NOTICE.txt (2582 bytes)",
+      "alpine": "3.24.4 linux/amd64 base + 61 RSA/Q1/SHA256-verified APKs (busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r0) + 24 copyleft origins corresponding-source.tar (66611200 B, sha256 4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1)",
       "argo_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
-      "argo_evidence": "Remediated offline build image_id sha256:75355884d58087f34996b43300932a5c4bc163617d7e02eb450065212e0f7907; staged 106-file packet zip 435335589B (sha256 7adc2562b86ff16f7899335262d7da9674930c0325915b5f0651978b1db6a5d5), license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0, offline Trivy scan e8b43f7ca2e809f0504869c77befbcb83ea8deac563142d37d6de70aac8686e2 (0 CRITICAL, 0 HIGH, 0 total CVEs)"
+      "argo_evidence": "Refreshed local sqlite-libs 3.54.1-r0 build image_id sha256:e547ea5ff157154d7ca0c966751b94a6f83dd0e393a3a55b0638adb046774e64; packet argocd-controller-inputs-ba338669.zip 435349461 B (sha256 be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf); license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0; Trivy 0.77.0 raw scan 467f614a5887c74e4c2b98810bea1ba45fce003a3081ac868f3e1c951a986eb0 (redacted e5f7ae9842beac04089b38fbc98a859dc59c8ad80b706d543bf3de2372cacd2a; 0 CRITICAL, 0 HIGH OS/APK CVEs)"
     },
     "go_linux_amd64": {
       "version": "1.27.4",
@@ -1477,10 +1512,9 @@
         "go.opentelemetry.io/otel/trace": "v1.47.0"
       },
       "requires": [
-        "REMEDIATED locally: deploy/release/argocd/Dockerfile (gid 999 & connect-proxy musl/GCC15) and build.sh (kustomize v5.8.3 VCS assert)",
-        "REMEDIATED locally: Alpine v3.24 APK closure upgraded to busybox/busybox-binsh/ssl_client 1.37.0-r32 and libcrypto3/libssl3 3.5.10-r0 (0 HIGH/CRITICAL)",
-        "Upload staged 106-file controller build packet (435335589 B) and pin integer hosted_packet.id in deploy/release/argocd/image-inputs.lock.json",
-        "Execute kind-node.yml (generating signed kind-node.lock.json), publish/sign controller images, and enroll hosted-execution.lock.json before hosted acceptance dispatch"
+        "REMEDIATED locally: sqlite-libs 3.53.4-r0 -> RSA-verified 3.54.1-r0 (0 HIGH/CRITICAL OS/APK CVEs)",
+        "Owner upload of argocd-controller-inputs-ba338669.zip (435349461 B) + pin integer hosted_packet.id in image-inputs.lock.json",
+        "Owner RSA-SHA256 enrollment ARGOCD_CHART_TRUST_* + complete hosted-execution.lock.json before release-controllers dispatch"
       ]
     },
     "kind_node": {

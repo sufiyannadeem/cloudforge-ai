@@ -267,7 +267,7 @@
     }
   },
   "apk": {
-    "cached_bytes": 88301698,
+    "cached_bytes": 88315573,
     "cached_count": 61,
     "count": 61,
     "missing_bytes": 0,
@@ -1138,10 +1138,10 @@
         "version": "8.3.3-r1"
       },
       "sqlite-libs": {
-        "Q1": "Q192MM6zfCMrZgmGGuq2zbnNEg5vo=",
-        "bytes": 877769,
+        "Q1": "Q15XZfbmoSF+U0jXpnda7i+jrEE9E=",
+        "bytes": 891644,
         "cache_bytes_verified": true,
-        "cache_sha256": "a8a216e53d22faa3f04d2e3650c1991af66f8d0b42fadff5afcdb9afb60b19e5",
+        "cache_sha256": "af2609a06b57442f410b6e49d8037243d6fd4a5d9810449ba29f7f00383217a9",
         "license": "blessing",
         "native_arch": "x86_64",
         "origin": "sqlite",
@@ -1149,7 +1149,7 @@
         "stages": [
           "runtime"
         ],
-        "version": "3.53.4-r0"
+        "version": "3.54.1-r0"
       },
       "ssl_client": {
         "Q1": "Q1Fudj49vylaWnBGweFhD0ZXdEsBY=",
@@ -1322,7 +1322,7 @@
         "(35/48) Installing libldap (2.6.15-r0)",
         "(36/48) Installing npth (1.8-r0)",
         "(37/48) Installing gnupg-dirmngr (2.4.9-r1)",
-        "(38/48) Installing sqlite-libs (3.53.4-r0)",
+        "(38/48) Installing sqlite-libs (3.54.1-r0)",
         "(39/48) Installing gnupg-keyboxd (2.4.9-r1)",
         "(40/48) Installing libbz2 (1.0.8-r6)",
         "(41/48) Installing gpg (2.4.9-r1)",
@@ -1353,8 +1353,8 @@
     "source_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
     "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
   },
-  "scope": "All 61 Alpine APKs (48 runtime + 29 builder stage copies) RSA/Q1/SHA-256 verified offline; 24 copyleft Alpine origins + connect-proxy SHA-512 verified in corresponding-source.tar; Go 1.27.4 + 4 tagged/GPG-verified/vendored Go repos + built UI + 14 wheels staged locally. Blocked on: 7 HIGH Alpine Dec-06 CVEs (busybox 1.37.0-r32, openssl 3.5.10-r0), Dockerfile/build.sh fixes (gid 999, connect-proxy musl/GCC15 flags, kustomize VCS check), kind >=1.35.11 signed node, and GitHub hosted_packet.id upload.",
-  "status": "LOCAL_STAGED_VERIFIED_PENDING_ALPINE_CVE_REFRESH_AND_HOSTED_ARTIFACT_ID",
+  "scope": "All 61 Alpine APKs (48 runtime + 29 builder stage copies; busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r0) RSA/Q1/SHA-256 verified offline; 24 copyleft Alpine origins + connect-proxy SHA-512 verified in corresponding-source.tar; Go 1.27.4 + 4 tagged/GPG-verified/vendored Go repos + built UI + 14 wheels staged locally. Remaining blockers: Helm chart PGP owner enrollment, owner upload of refreshed packet for new hosted_packet.id, and external app release remediation.",
+  "status": "LOCAL_STAGED_VERIFIED_SQLITE_3_54_1_R0_PENDING_HOSTED_ARTIFACT_ID",
   "transfer_floor": {
     "apk_bytes": 4194899,
     "apk_objects": 20,

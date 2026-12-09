@@ -36,7 +36,7 @@ def assess(plan,evidence,policy,now=None):
     try:
         credit=Decimal(str(evidence['accountPlanRemainingCredits']['amount']));unit=evidence['accountPlanRemainingCredits']['unit']
         total=Decimal(str(evidence['combined_total_usd']))
-        need(credit.is_finite() and total.is_finite() and unit=='USD' and Decimal(0)<=total<=Decimal('144.68') and credit-total>=Decimal('50'),'Insufficient verified credits/reserve')
+        need(credit.is_finite() and total.is_finite() and unit=='USD' and Decimal(0)<=total<=Decimal('144.53') and credit-total>=Decimal('50'),'Insufficient verified credits/reserve')
     except (KeyError,ValueError,ArithmeticError,TypeError):reasons.append('Budget or credit evidence missing')
     need(evidence.get('all_costs_covered_by_eligible_credits') is True,'Every modeled cost needs credit coverage')
     need(evidence.get('external_cash_usd')=='0.00','Zero external cash not proven')
@@ -73,7 +73,7 @@ def assess(plan,evidence,policy,now=None):
         for field in entry.get('critical_fields',[]):
             unresolved=change.get('change',{}).get('after_unknown',{}).get(field)
             need(field in after and after[field] is not None and after[field]!='' and not unknown(unresolved),'Unresolved critical feature '+str(kind)+'.'+field)
-    return {'evidence_sha256':hashlib.sha256(json.dumps(evidence,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest(),'policy_sha256':hashlib.sha256(json.dumps(policy,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest(),'status':'NO-GO' if reasons else 'ELIGIBLE_FOR_INDEPENDENT_REVIEW','execution_allowed':False,'free_plan_required':True,'days':4,'reserve_usd':'50','allowance_usd':'144.68','reasons':sorted(set(reasons))}
+    return {'evidence_sha256':hashlib.sha256(json.dumps(evidence,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest(),'policy_sha256':hashlib.sha256(json.dumps(policy,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest(),'status':'NO-GO' if reasons else 'ELIGIBLE_FOR_INDEPENDENT_REVIEW','execution_allowed':False,'free_plan_required':True,'days':4,'reserve_usd':'50','allowance_usd':'144.53','reasons':sorted(set(reasons))}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--plan-json',type=operator_path,required=True);p.add_argument('--evidence',type=operator_path,required=True);p.add_argument('--policy',type=operator_path,required=True);a=p.parse_args()

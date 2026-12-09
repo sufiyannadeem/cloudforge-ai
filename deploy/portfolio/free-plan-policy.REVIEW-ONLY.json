@@ -6,7 +6,7 @@
   "region": "eu-west-1",
   "days": 4,
   "reserve_usd": "50",
-  "allowance_usd": "144.68",
+  "allowance_usd": "144.53",
   "resource_types": {
     "aws_acm_certificate": {
       "account_verified": false,

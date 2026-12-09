@@ -1,7 +1,7 @@
 {
   "status": "NO-GO_FREE_PLAN_ACCOUNT_FEATURE_QUOTA_AND_ZERO_CASH_EVIDENCE_REQUIRED",
   "region": "eu-west-1",
-  "allowance_usd": "144.68",
+  "allowance_usd": "144.53",
   "reserve_usd": "50",
   "price_basis": "EC2 m7i-flex.large $0.10673/hour, m6a.2xlarge $0.3852/hour, c7i-flex.large $0.09097/hour and t3.small $0.0228/hour verified in official AWS Ireland/Linux pricing widget 2026-11-26; all other rates remain planning inputs. Free Plan/credit eligibility is separate and unverified. No free usage deductions.",
   "rates": [
@@ -228,7 +228,7 @@
       "usd": "0.06"
     }
   ],
-  "total_credits_usd": "194.68",
+  "total_credits_usd": "194.53",
   "initial_planning_days": 4,
   "witness_and_issuer_cash_eligibility": "UNVERIFIED; modeled cost is not a statement that this account credits pay an independently owned account or external issuer"
 }

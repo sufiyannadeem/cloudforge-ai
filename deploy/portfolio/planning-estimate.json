@@ -2,10 +2,10 @@
   "cost": {
     "status": "NO-GO",
     "reason": "Planning arithmetic only: eligibility, prices, tax, network, capacity and required release evidence unverified; arithmetic alone cannot authorize deployment",
-    "total_credits_usd": "194.68",
-    "allowance_usd": "144.68",
+    "total_credits_usd": "194.53",
+    "allowance_usd": "144.53",
     "reserve_usd": "50",
-    "spend_envelope_usd": "144.68",
+    "spend_envelope_usd": "144.53",
     "initial_planning_days": 4,
     "billing_cap_enforced": false,
     "itemized": [
@@ -357,9 +357,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "161.79",
-        "remaining_deployment_allowance_expected": "111.79",
-        "remaining_credits_combined": "151.62"
+        "remaining_credits_expected": "161.64",
+        "remaining_deployment_allowance_expected": "111.64",
+        "remaining_credits_combined": "151.47"
       },
       {
         "period": "4-day",
@@ -374,9 +374,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "111.13",
-        "remaining_deployment_allowance_expected": "61.13",
-        "remaining_credits_combined": "79.10"
+        "remaining_credits_expected": "110.98",
+        "remaining_deployment_allowance_expected": "60.98",
+        "remaining_credits_combined": "78.95"
       },
       {
         "period": "5-day",
@@ -391,9 +391,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "94.24",
-        "remaining_deployment_allowance_expected": "44.24",
-        "remaining_credits_combined": "54.92"
+        "remaining_credits_expected": "94.09",
+        "remaining_deployment_allowance_expected": "44.09",
+        "remaining_credits_combined": "54.77"
       },
       {
         "period": "7-day",
@@ -408,9 +408,9 @@
         "combined_preserves_reserve": false,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": false,
-        "remaining_credits_expected": "60.47",
-        "remaining_deployment_allowance_expected": "10.47",
-        "remaining_credits_combined": "6.57"
+        "remaining_credits_expected": "60.32",
+        "remaining_deployment_allowance_expected": "10.32",
+        "remaining_credits_combined": "6.42"
       },
       {
         "period": "10-day",
@@ -425,9 +425,9 @@
         "combined_preserves_reserve": false,
         "expected_preserves_reserve": false,
         "stress_preserves_reserve": false,
-        "remaining_credits_expected": "9.81",
-        "remaining_deployment_allowance_expected": "-40.19",
-        "remaining_credits_combined": "-65.95"
+        "remaining_credits_expected": "9.66",
+        "remaining_deployment_allowance_expected": "-40.34",
+        "remaining_credits_combined": "-66.10"
       },
       {
         "period": "730-hour-month",
@@ -442,9 +442,9 @@
         "combined_preserves_reserve": false,
         "expected_preserves_reserve": false,
         "stress_preserves_reserve": false,
-        "remaining_credits_expected": "-334.97",
-        "remaining_deployment_allowance_expected": "-384.97",
-        "remaining_credits_combined": "-559.51"
+        "remaining_credits_expected": "-335.12",
+        "remaining_deployment_allowance_expected": "-385.12",
+        "remaining_credits_combined": "-559.66"
       }
     ]
   },

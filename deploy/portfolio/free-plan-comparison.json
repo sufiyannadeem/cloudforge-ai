@@ -92,9 +92,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "121.60",
-        "remaining_deployment_allowance_expected": "71.60",
-        "remaining_credits_combined": "91.46"
+        "remaining_credits_expected": "121.45",
+        "remaining_deployment_allowance_expected": "71.45",
+        "remaining_credits_combined": "91.31"
       },
       "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
     },
@@ -181,9 +181,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "111.13",
-        "remaining_deployment_allowance_expected": "61.13",
-        "remaining_credits_combined": "79.10"
+        "remaining_credits_expected": "110.98",
+        "remaining_deployment_allowance_expected": "60.98",
+        "remaining_credits_combined": "78.95"
       },
       "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
     },
@@ -270,9 +270,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "100.65",
-        "remaining_deployment_allowance_expected": "50.65",
-        "remaining_credits_combined": "66.73"
+        "remaining_credits_expected": "100.50",
+        "remaining_deployment_allowance_expected": "50.50",
+        "remaining_credits_combined": "66.58"
       },
       "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
     },
@@ -359,9 +359,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "124.63",
-        "remaining_deployment_allowance_expected": "74.63",
-        "remaining_credits_combined": "95.03"
+        "remaining_credits_expected": "124.48",
+        "remaining_deployment_allowance_expected": "74.48",
+        "remaining_credits_combined": "94.88"
       },
       "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
     },
@@ -448,9 +448,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "115.67",
-        "remaining_deployment_allowance_expected": "65.67",
-        "remaining_credits_combined": "84.45"
+        "remaining_credits_expected": "115.52",
+        "remaining_deployment_allowance_expected": "65.52",
+        "remaining_credits_combined": "84.30"
       },
       "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
     },
@@ -537,9 +537,9 @@
         "combined_preserves_reserve": true,
         "expected_preserves_reserve": true,
         "stress_preserves_reserve": true,
-        "remaining_credits_expected": "106.70",
-        "remaining_deployment_allowance_expected": "56.70",
-        "remaining_credits_combined": "73.87"
+        "remaining_credits_expected": "106.55",
+        "remaining_deployment_allowance_expected": "56.55",
+        "remaining_credits_combined": "73.72"
       },
       "status": "NO-GO_PENDING_ACCOUNT_FEATURE_QUOTA_BINPACK_AND_FLEX_STRESS_ACCEPTANCE"
     }

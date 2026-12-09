@@ -294,72 +294,6 @@
                 "type": "string"
               },
               "license": {
-                "type": "null"
-              },
-              "publisher_verification": {
-                "additionalProperties": false,
-                "properties": {
-                  "identity": {
-                    "type": "string"
-                  },
-                  "materials": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "manifest_response": {
-                        "type": "string"
-                      },
-                      "publisher_verification_inputs_approved": {
-                        "type": "null"
-                      }
-                    },
-                    "required": [
-                      "manifest_response",
-                      "publisher_verification_inputs_approved"
-                    ],
-                    "type": "object"
-                  },
-                  "method": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "identity",
-                  "materials",
-                  "method"
-                ],
-                "type": "object"
-              },
-              "sha256": {
-                "type": "string"
-              },
-              "url": {
-                "type": "string"
-              },
-              "version": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "bytes",
-              "id",
-              "license",
-              "publisher_verification",
-              "sha256",
-              "url",
-              "version"
-            ],
-            "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "bytes": {
-                "type": "integer"
-              },
-              "id": {
-                "type": "string"
-              },
-              "license": {
                 "type": "string"
               },
               "publisher_verification": {
@@ -905,24 +839,76 @@
                     "type": "string"
                   },
                   "materials": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "publisher_verification_inputs_approved": {
-                        "type": "null"
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "publisher_verification_inputs_approved": {
+                            "type": "null"
+                          },
+                          "release_metadata": {
+                            "type": "string"
+                          },
+                          "source_release_binding": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "publisher_verification_inputs_approved",
+                          "release_metadata",
+                          "source_release_binding"
+                        ],
+                        "type": "object"
                       },
-                      "release_metadata": {
-                        "type": "string"
-                      },
-                      "source_release_binding": {
-                        "type": "string"
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kubernetes_src_certificate": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "kubernetes_src_sha256_file": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "kubernetes_src_signature": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "kubernetes_src_tar_gz": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "release_metadata": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "source_release_binding": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "swagger_json_sha256": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "verified_trusted_root": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kubernetes_src_certificate",
+                          "kubernetes_src_sha256_file",
+                          "kubernetes_src_signature",
+                          "kubernetes_src_tar_gz",
+                          "release_metadata",
+                          "source_release_binding",
+                          "swagger_json_sha256",
+                          "verified_trusted_root"
+                        ],
+                        "type": "object"
                       }
-                    },
-                    "required": [
-                      "publisher_verification_inputs_approved",
-                      "release_metadata",
-                      "source_release_binding"
-                    ],
-                    "type": "object"
+                    ]
                   },
                   "method": {
                     "type": "string"
@@ -1017,6 +1003,464 @@
               "version"
             ],
             "type": "object"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bytes",
+              "id",
+              "license",
+              "publisher_verification",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "publisher_verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "identity",
+                  "materials",
+                  "method"
+                ],
+                "properties": {
+                  "identity": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "materials": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "metadata_response",
+                      "verified_trusted_root",
+                      "verified_tuf_root"
+                    ],
+                    "properties": {
+                      "metadata_response": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "verified_tuf_root": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "verified_trusted_root": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bytes",
+              "id",
+              "license",
+              "publisher_verification",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "publisher_verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "identity",
+                  "materials",
+                  "method"
+                ],
+                "properties": {
+                  "identity": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "materials": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "candidate_trusted_root",
+                      "cosign_bundle_sha256",
+                      "release_metadata",
+                      "verified_tuf_trusted_root"
+                    ],
+                    "properties": {
+                      "release_metadata": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "candidate_trusted_root": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "verified_tuf_trusted_root": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "cosign_bundle_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bytes",
+              "id",
+              "license",
+              "publisher_verification",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "publisher_verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "identity",
+                  "materials",
+                  "method"
+                ],
+                "properties": {
+                  "identity": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "materials": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "approved_trust_snapshot",
+                      "registry_index"
+                    ],
+                    "properties": {
+                      "approved_trust_snapshot": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "registry_index": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bytes",
+              "id",
+              "license",
+              "publisher_verification",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "publisher_verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "identity",
+                  "materials",
+                  "method"
+                ],
+                "properties": {
+                  "identity": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "materials": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "certificate_sha256",
+                      "official_checksum_response",
+                      "release_metadata",
+                      "signature_sha256",
+                      "trusted_root_sha256"
+                    ],
+                    "properties": {
+                      "official_checksum_response": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "release_metadata": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "signature_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "certificate_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "trusted_root_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bytes",
+              "id",
+              "license",
+              "publisher_verification",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "publisher_verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "identity",
+                  "materials",
+                  "method"
+                ],
+                "properties": {
+                  "identity": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "materials": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "certificate_sha256",
+                      "checksum_response",
+                      "release_metadata",
+                      "signature_sha256",
+                      "trusted_root_sha256"
+                    ],
+                    "properties": {
+                      "checksum_response": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "release_metadata": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "signature_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "certificate_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "trusted_root_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bytes",
+              "id",
+              "license",
+              "publisher_verification",
+              "sha256",
+              "url",
+              "version"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "publisher_verification": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "identity",
+                  "materials",
+                  "method"
+                ],
+                "properties": {
+                  "identity": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "materials": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "license_scan_sha256",
+                      "manifest_response",
+                      "sbom_sha256"
+                    ],
+                    "properties": {
+                      "manifest_response": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "sbom_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "license_scan_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       },

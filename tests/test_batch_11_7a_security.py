@@ -8,7 +8,7 @@ plan=runpy.run_path(str(ROOT/'scripts/portfolio-plan.py'))
 
 def test_budget_deducts_reserve_once_and_combines_cpu_stress_with_tax():
     c=json.loads((ROOT/'deploy/portfolio/cost-inputs.json').read_text());result=plan['evaluate'](c)
-    assert result['total_credits_usd']=='194.68' and result['spend_envelope_usd']=='144.68'
+    assert result['total_credits_usd']=='194.53' and result['spend_envelope_usd']=='144.53'
     seven=next(s for s in result['scenarios'] if s['period']=='7-day')
     five=next(s for s in result['scenarios'] if s['period']=='5-day')
     assert seven['expected_preserves_reserve'] and not seven['combined_preserves_reserve']
@@ -17,7 +17,7 @@ def test_budget_deducts_reserve_once_and_combines_cpu_stress_with_tax():
     assert D(seven['combined_stress_tax_envelope'])>D(seven['rds_surplus_stress_envelope'])
     assert D(seven['remaining_credits_expected'])>=D(50)
     assert result['status']=='NO-GO' and not result['billing_cap_enforced']
-    for bad in ['144.68','NaN']:
+    for bad in ['144.53','NaN']:
         c['total_credits_usd']=bad
         with pytest.raises(ValueError):plan['evaluate'](c)
 
