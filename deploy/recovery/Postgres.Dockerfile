@@ -10,10 +10,21 @@ RUN apk add --no-cache su-exec=0.3-r0 libxml2=2.13.9-r5 "libcrypto3>=3.5.10-r0" 
     && gosu postgres sh -c 'test "$(id -u)" = 70' \
     && su-exec 65534:65534 sh -c 'test "$(id -u)" = 65534'
 
-# Copy the final filesystem into a clean runtime so deleted Go binaries are not
-# distributed in lower layers. Preserve the official runtime contract explicitly.
+# Copy each runtime rootfs directory explicitly into a clean runtime so deleted Go
+# binaries stay absent from lower layers without a recursive root copy (S6470).
 FROM scratch
-COPY --from=patched / /
+COPY --from=patched /bin /bin
+COPY --from=patched /docker-entrypoint-initdb.d /docker-entrypoint-initdb.d
+COPY --from=patched /etc /etc
+COPY --from=patched /lib /lib
+COPY --from=patched /media /media
+COPY --from=patched /run /run
+COPY --from=patched /sbin /sbin
+COPY --from=patched /usr /usr
+COPY --from=patched /var /var
+RUN mkdir -p /dev /home /mnt /opt /proc /root /srv /sys /tmp \
+    && chmod 0700 /root /tmp \
+    && chown 70:70 /tmp
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LANG=en_US.utf8 PG_MAJOR=16 PG_VERSION=16.16 PGDATA=/var/lib/postgresql/data
 VOLUME /var/lib/postgresql/data

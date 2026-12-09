@@ -68,6 +68,10 @@ def test_busybox_remediation_preserves_openssl_pins_and_nonroot_runtime():
     postgres=(ROOT/'deploy/recovery/Postgres.Dockerfile').read_text()
     assert '"libcrypto3>=3.5.10-r0"' in postgres and '"libssl3>=3.5.10-r0"' in postgres
     assert re.search(r'^USER 70:70$',postgres,re.M) and 'FROM scratch' in postgres
+    assert 'COPY --from=patched / /' not in postgres
+    for d in ('/bin','/etc','/lib','/run','/sbin','/usr','/var'):
+        assert f'COPY --from=patched {d} {d}' in postgres
+    assert 'chown 70:70 /tmp' in postgres and 'chmod 0700 /root /tmp' in postgres
     # Base images stay digest-pinned.
     for name in ['services/aiops-service/Dockerfile.inference','services/security-runtime/Dockerfile','deploy/recovery/Postgres.Dockerfile','frontend/Dockerfile']:
         assert re.search(r'^FROM \S+@sha256:[0-9a-f]{64}',(ROOT/name).read_text(),re.M),name
