@@ -754,8 +754,8 @@
       "tag": "kustomize/v5.8.3"
     }
   },
-  "exact_total_requests": 432,
-  "exact_total_transfer_bytes": 3015391920,
+  "exact_total_requests": 454,
+  "exact_total_transfer_bytes": 4706151534,
   "go_corresponding_source_option": {
     "bytes": 35153471,
     "included_in_transfer_floor": false,
@@ -1193,18 +1193,18 @@
         "basis": "Exact compressed blobs from alpine@sha256:f59abe..."
       },
       "valkey_core_apks": {
-        "bytes": 4556102,
+        "bytes": 1200000040,
         "apks": 9,
         "requests_min": 9,
-        "requests_max": 18,
-        "basis": "Exact sum of 9 APKs in deploy/release/valkey-core/apk-lock.json"
+        "requests_max": 40,
+        "basis": "Exact sum of 9 APKs in deploy/release/valkey-core/apk-lock.json; R16 conservative wire-body reservation replaces extracted/pinned file subtotal: 40 requests including retries/redirects, each at most 30000000+1 bytes; 3 attempts/object, 30s hard attempt, 100s/object, 600s/session. No new source pins."
       },
       "valkey_base_sources_manifest_files": {
-        "bytes": 4684349,
+        "bytes": 500000025,
         "origins": 6,
         "files": 106,
         "requests_max": 25,
-        "basis": "Exact extracted file sum from deploy/release/valkey-core/base-source-manifest.json"
+        "basis": "Exact extracted file sum from deploy/release/valkey-core/base-source-manifest.json; R16 conservative wire-body reservation replaces extracted/pinned file subtotal: 25 requests including retries/redirects, each at most 20000000+1 bytes; 3 attempts/object, 30s hard attempt, 100s/object, 600s/session. No new source pins."
       },
       "upstream_install_yaml_exact": {
         "bytes": 2117024,
@@ -1225,9 +1225,9 @@
         "requests_max": 5,
         "basis": "Measured GHCR manifest for ghcr.io/aquasecurity/trivy-db:2; unpacked size measured from ~/.cache/trivy/db/"
       },
-      "exact_known_subtotal_bytes": 2292102345,
+      "exact_known_subtotal_bytes": 3982861959,
       "exact_known_requests_min": 103,
-      "exact_known_requests_max_capped": 240
+      "exact_known_requests_max_capped": 262
     },
     "estimated_or_bounded_dynamic_transfers": {
       "chart_and_prov_bytes": 254031,
