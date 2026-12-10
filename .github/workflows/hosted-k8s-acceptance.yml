@@ -108,7 +108,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/hosted_k8s_acceptance.py check-env
-          avail=$(df -PB1 --output=avail "$RUNNER_TEMP" | tail -n1 | tr -d '[:space:]')
+          avail=$(LC_ALL=C df -B1 --output=avail "$RUNNER_TEMP" | tail -n1 | tr -d '[:space:]')
+          [[ "$avail" =~ ^[0-9]+$ ]]
           test "$avail" -ge 8589934592
       - name: Install hash-locked Python bootstrap dependencies (no unpinned installs)
         run: |

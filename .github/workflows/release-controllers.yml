@@ -66,7 +66,8 @@ jobs:
           set -euo pipefail
           echo "TRIVY_CACHE_DIR=$RUNNER_TEMP/trivy-cache" >> "$GITHUB_ENV"
           python3 scripts/ci/hosted_k8s_acceptance.py check-env
-          avail=$(df -PB1 --output=avail "$RUNNER_TEMP" | tail -n1 | tr -d '[:space:]')
+          avail=$(LC_ALL=C df -B1 --output=avail "$RUNNER_TEMP" | tail -n1 | tr -d '[:space:]')
+          [[ "$avail" =~ ^[0-9]+$ ]]
           test "$avail" -ge 8589934592
 
       - name: Set up Python 3.12
@@ -134,10 +135,68 @@ jobs:
           mkdir -p "$RUNNER_TEMP/controller-artifacts/image-valkey-core" "$RUNNER_TEMP/controller-artifacts/image-argocd"
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/build_image.py \
             deploy/release/valkey-core/apk-lock.json "$RUNNER_TEMP/valkey-oci"
-          skopeo copy "oci:$RUNNER_TEMP/valkey-oci:final" "docker-daemon:cloudforge-valkey-core:release"
+          "$RUNNER_TEMP/k8s-venv/bin/python" - "$RUNNER_TEMP/valkey-oci" "$RUNNER_TEMP/valkey-load.tar" <<'PYVALKEY'
+          import json, subprocess, sys
+          from pathlib import Path
+          o = Path(sys.argv[1])
+          idx = json.loads((o / "index.json").read_text(encoding="utf-8"))
+          m = json.loads((o / "blobs/sha256" / idx["manifests"][0]["digest"].split(":", 1)[1]).read_text(encoding="utf-8"))
+          (o / "manifest.json").write_text(json.dumps([{
+              "Config": "blobs/sha256/" + m["config"]["digest"].split(":", 1)[1],
+              "RepoTags": ["cloudforge-valkey-core:release"],
+              "Layers": ["blobs/sha256/" + l["digest"].split(":", 1)[1] for l in m["layers"]],
+          }]), encoding="utf-8")
+          subprocess.check_call(["tar", "-C", str(o), "-cf", sys.argv[2], "oci-layout", "index.json", "manifest.json", "blobs"])
+          PYVALKEY
+          docker load -i "$RUNNER_TEMP/valkey-load.tar"
+          rm -f -- "$RUNNER_TEMP/valkey-load.tar"
 
-          loaded_base=$(docker load -i "$ARGO_INPUTS/alpine-base.tar" | awk '/Loaded image/{print $NF}' | tail -n1)
-          docker tag "$loaded_base" cloudforge-alpine:locked
+          "$RUNNER_TEMP/k8s-venv/bin/python" - "$ARGO_INPUTS/alpine-base.tar" "$RUNNER_TEMP/alpine-oci" <<'PYALPINE'
+          import hashlib, json, sys
+          from pathlib import Path
+          layer_bytes = Path(sys.argv[1]).read_bytes()
+          layer_sha = hashlib.sha256(layer_bytes).hexdigest()
+          if layer_sha != "75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064":
+              raise SystemExit(f"Unexpected alpine-base.tar sha256: {layer_sha}")
+          out = Path(sys.argv[2])
+          blobs = out / "blobs/sha256"
+          blobs.mkdir(parents=True)
+          (blobs / layer_sha).write_bytes(layer_bytes)
+          cfg = {
+              "architecture": "amd64",
+              "os": "linux",
+              "created": "2026-11-05T18:00:28.583714131Z",
+              "config": {
+                  "Env": ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"],
+                  "Cmd": ["/bin/sh"],
+                  "WorkingDir": "/",
+              },
+              "rootfs": {"type": "layers", "diff_ids": [f"sha256:{layer_sha}"]},
+          }
+          cfg_bytes = json.dumps(cfg, sort_keys=True, separators=(",", ":")).encode("utf-8")
+          cfg_sha = hashlib.sha256(cfg_bytes).hexdigest()
+          (blobs / cfg_sha).write_bytes(cfg_bytes)
+          mf = {
+              "schemaVersion": 2,
+              "mediaType": "application/vnd.oci.image.manifest.v1+json",
+              "config": {"mediaType": "application/vnd.oci.image.config.v1+json", "digest": f"sha256:{cfg_sha}", "size": len(cfg_bytes)},
+              "layers": [{"mediaType": "application/vnd.oci.image.layer.v1.tar", "digest": f"sha256:{layer_sha}", "size": len(layer_bytes)}],
+          }
+          mf_bytes = json.dumps(mf, sort_keys=True, separators=(",", ":")).encode("utf-8")
+          mf_sha = hashlib.sha256(mf_bytes).hexdigest()
+          (blobs / mf_sha).write_bytes(mf_bytes)
+          (out / "oci-layout").write_text('{"imageLayoutVersion":"1.0.0"}', encoding="utf-8")
+          (out / "index.json").write_text(json.dumps({
+              "schemaVersion": 2,
+              "manifests": [{
+                  "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                  "digest": f"sha256:{mf_sha}",
+                  "size": len(mf_bytes),
+                  "platform": {"architecture": "amd64", "os": "linux"},
+                  "annotations": {"org.opencontainers.image.ref.name": "locked"},
+              }],
+          }, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+          PYALPINE
           sde="$("$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py "$ARGO_INPUTS")"
           mkdir -p "$RUNNER_TEMP/argo-build-ctx"
           cp deploy/release/argocd/Dockerfile deploy/release/argocd/build.sh "$RUNNER_TEMP/argo-build-ctx/"
@@ -146,14 +205,14 @@ jobs:
 
           docker buildx create --driver docker-container --name cf-controller-repro --use
           cleanup() {
-            rm -f "$RUNNER_TEMP/argo-build1.tar" "$RUNNER_TEMP/argo-build2.tar"
+            rm -rf "$RUNNER_TEMP/alpine-oci" "$RUNNER_TEMP/argo-build1.tar" "$RUNNER_TEMP/argo-build2.tar"
             docker rmi -f cloudforge-argocd:repro >/dev/null 2>&1 || true
             docker buildx rm cf-controller-repro >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
           docker buildx build --no-cache \
-            --build-context "cloudforge-alpine:locked=docker-image://cloudforge-alpine:locked" \
+            --build-context "cloudforge-alpine:locked=oci-layout://$RUNNER_TEMP/alpine-oci:locked" \
             --build-arg BASE_IMAGE=cloudforge-alpine:locked \
             --build-arg "SOURCE_DATE_EPOCH=$sde" \
             --output "type=docker,name=cloudforge-argocd:release,dest=$RUNNER_TEMP/argo-build1.tar,rewrite-timestamp=true" \
@@ -161,7 +220,7 @@ jobs:
           docker load -i "$RUNNER_TEMP/argo-build1.tar"
 
           docker buildx build --no-cache \
-            --build-context "cloudforge-alpine:locked=docker-image://cloudforge-alpine:locked" \
+            --build-context "cloudforge-alpine:locked=oci-layout://$RUNNER_TEMP/alpine-oci:locked" \
             --build-arg BASE_IMAGE=cloudforge-alpine:locked \
             --build-arg "SOURCE_DATE_EPOCH=$sde" \
             --output "type=docker,name=cloudforge-argocd:repro,dest=$RUNNER_TEMP/argo-build2.tar,rewrite-timestamp=true" \
