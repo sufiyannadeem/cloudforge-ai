@@ -43,8 +43,14 @@ def run(*a,check=True,**k):
 def fetch_index():
     """Index bytes straight from the registry by digest (no buildx dependency); reconcile() re-hashes them against the pin."""
     import urllib.request
-    r=urllib.request.Request(f'https://quay.io/v2/argoproj/argocd/manifests/{INDEX}',headers={'Accept':'application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json'})
-    return urllib.request.urlopen(r,timeout=60).read(2_000_000)
+    from bounded_acquisition import Budget
+    class CloseRedirectBody(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,request,fp,code,msg,headers,url):
+            fp.close()  # urllib must not drain an unbounded redirect body.
+            return super().redirect_request(request,fp,code,msg,headers,url)
+    opener=urllib.request.build_opener(CloseRedirectBody())
+    opener.addheaders.append(('Accept','application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json'))
+    return Budget(2_000_000,6,seconds=100).get(opener,f'https://quay.io/v2/argoproj/argocd/manifests/{INDEX}')
 def main(args):
     out=operator_path(args[args.index('--out')+1])
     flags={c:reviewed(c) for c in COMPONENTS}

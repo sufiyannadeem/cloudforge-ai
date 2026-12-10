@@ -73,8 +73,12 @@ def base_layer(lock):
                 d=tf.extractfile(m).read()
                 if hashlib.sha256(d).hexdigest()==want:return d
     raise SystemExit('FAIL: pinned base layer not found in digest-pinned image')
-def acquire(lock,root,fetch=http_get,layer=base_layer):
-    n=0;lay=layer(lock)
+def acquire(lock,root,fetch=http_get,layer=base_layer,packet=None):
+    n=0;cached={}
+    if packet:
+        from offline_sources import valkey_inputs
+        lay,cached=valkey_inputs(packet,lock)
+    else:lay=layer(lock)
     if hashlib.sha256(lay).hexdigest()!=lock['base']['layer_sha256']:raise SystemExit('FAIL: base layer hash')
     put(root,lock['base']['layer_path'],lay)
     kp=lock['apk_key']['path'];kn='etc/apk/keys/'+kp.rsplit('/',1)[1]
@@ -82,8 +86,8 @@ def acquire(lock,root,fetch=http_get,layer=base_layer):
     if hashlib.sha256(key).hexdigest()!=lock['apk_key']['sha256']:raise SystemExit('FAIL: APK key hash')
     put(root,kp,key)
     for a in lock['apks']:
-        data=None
-        for repo in REPOS:
+        data=cached.get(a['id'])
+        for repo in (() if data is not None else REPOS):
             n+=1
             if n>MAXREQ:raise SystemExit('FAIL: request cap')
             try:d=fetch(BASE%(repo,a['id']))
@@ -92,6 +96,7 @@ def acquire(lock,root,fetch=http_get,layer=base_layer):
             if hashlib.sha256(d).hexdigest()==a['sha256'] and len(d)==a['bytes']:data=d;break
             raise SystemExit('FAIL: hash mismatch '+a['id'])
         if data is None:raise SystemExit('FAIL: not found '+a['id'])
+        if hashlib.sha256(data).hexdigest()!=a['sha256'] or len(data)!=a['bytes']:raise SystemExit('FAIL: hash mismatch '+a['id'])
         put(root,a['path'],data)
     return BUDGET.requests if fetch is http_get else n
-if __name__=='__main__':print(json.dumps({'requests':acquire(json.loads(operator_path(sys.argv[1],must_exist=True).read_text()),operator_path(sys.argv[2]))}))
+if __name__=='__main__':print(json.dumps({'requests':acquire(json.loads(operator_path(sys.argv[1],must_exist=True).read_text()),operator_path(sys.argv[2]),packet=sys.argv[sys.argv.index('--packet-dir')+1] if '--packet-dir' in sys.argv else None)}))

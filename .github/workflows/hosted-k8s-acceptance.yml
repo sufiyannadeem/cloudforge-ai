@@ -183,8 +183,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py native --output "$RUNNER_TEMP/native-inputs"
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-plan
-          "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/acquire-integration-inputs.py controllers-quarantine --output "$RUNNER_TEMP/controller-quarantine"
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_chart_trust.py --quarantine-dir "$RUNNER_TEMP/controller-quarantine" --helm-verify --out "$RUNNER_TEMP/argo-chart-trust.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_chart_trust.py --fetch-dir "$RUNNER_TEMP/chart-inputs" --helm-verify --out "$RUNNER_TEMP/argo-chart-trust.json"
           "$RUNNER_TEMP/k8s-venv/bin/python" scripts/ci/hosted_k8s_acceptance.py verify-controllers
       - name: Restore Kind/kubectl/Go harness packet, authenticate upstream manifests & deploy render, and run Kind integration with signed GHCR controllers
         env:
@@ -198,7 +197,7 @@ jobs:
           test "$(stat -c %s "$RUNNER_TEMP/argo-packet.zip")" = "$art_bytes"
           printf '%s  %s\n' "$art_sha" "$RUNNER_TEMP/argo-packet.zip" | sha256sum --check
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py "$ARGO_INPUTS" --restore "$RUNNER_TEMP/argo-packet.zip"
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/authenticate_upstream.py "$RUNNER_TEMP/argo-upstream"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/authenticate_upstream.py "$RUNNER_TEMP/argo-upstream" --packet-dir "$ARGO_INPUTS"
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_argocd_manifests.py \
             "$RUNNER_TEMP/argo-upstream/install.yaml" "$RUNNER_TEMP/argo-upstream/auth.json" \
             deploy/release/argocd/manifests.yaml deploy/release/argocd/crds.yaml "$RUNNER_TEMP/argo-manifests-check.json"
