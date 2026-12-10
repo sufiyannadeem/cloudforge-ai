@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Corresponding-source bundle for the copyleft (GPL/MPL) packages in the pinned Alpine base layer.
-For each base-package origin: aports package dir at the signed-APK-recorded commit (APKBUILD, patches, local files) +
+For each installed copyleft origin (base layer plus locked APK overrides): aports package dir at the signed-APK-recorded commit (APKBUILD, patches, local files) +
 every upstream source URL listed in the APKBUILD; EVERY file is verified against the APKBUILD sha512sums before it is
 bundled. https only, host allowlist, per-object cap, hard request cap, no redirects to other hosts, nothing executed.
 Usage: fetch_base_sources.py LOCK OUTDIR [--apkbuild-dir DIR]  (OUTDIR must not exist) -> OUTDIR/{sources/,SOURCES.json,NOTICE.txt}"""
@@ -12,6 +12,8 @@ from pathlib import Path as _BoundaryPath
 _boundary_sys.path.insert(0, str(_BoundaryPath(__file__).resolve().parents[3] / "scripts"))
 from secure_paths import operator_path, relative_parts, confined_path
 from secure_paths import read_operator_bytes, confined_file
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bounded_acquisition import Budget
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 ORIGINS=('alpine-baselayout','apk-tools','busybox','pax-utils','musl','ca-certificates')
@@ -19,19 +21,24 @@ HOSTS={'gitlab.alpinelinux.org','busybox.net','musl.libc.org','dev.gentoo.org','
 CAP=20_000_000;MAXREQ=25;req=[0];CACHE=None
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(s,r,fp,c,m,h,n):
-        if urllib.parse.urlsplit(n).hostname not in HOSTS or not n.startswith('https://'):raise SystemExit('FAIL: redirect off allowlist '+n)
+        if urllib.parse.urlsplit(n).hostname not in HOSTS or not n.startswith('https://'):raise SystemExit('FAIL: redirect off allowlist')
+        fp.close()
         return super().redirect_request(r,fp,c,m,h,n)
 OP=urllib.request.build_opener(NoRedirect)
+BUDGET=Budget(CAP,MAXREQ)
 def get(u):
     p=urllib.parse.urlsplit(u)
-    if p.scheme!='https' or p.hostname not in HOSTS:raise SystemExit('FAIL: url not allowed '+u)
-    req[0]+=1
-    if req[0]>MAXREQ:raise SystemExit('FAIL: request cap')
+    if p.scheme!='https' or p.hostname not in HOSTS:raise SystemExit('FAIL: url not allowed')
     c=CACHE/hashlib.sha256(u.encode()).hexdigest() if CACHE else None
-    if c and c.exists():req[0]-=1;return c.read_bytes()
-    d=OP.open(u,timeout=30).read(CAP+1)
-    if c and len(d)<=CAP:c.write_bytes(d)
-    if len(d)>CAP:raise SystemExit('FAIL: object too large '+u)
+    if c and c.exists():
+        d=c.read_bytes()
+        if len(d)>CAP:raise SystemExit('FAIL: cached object too large')
+        return d
+    try:
+        d=BUDGET.get(OP,u)
+    finally:
+        req[0]=BUDGET.requests
+    if c:c.write_bytes(d)
     return d
 def parse(apkbuild):
     vars_={}
@@ -52,9 +59,19 @@ def main(lockp,out,apkdir=None):
     lock=json.load(open(lockp));o=Path(out);o.mkdir(mode=0o755)
     t=tarfile.open(__import__('build_image').P(lock['base']['layer_path']));db=t.extractfile('lib/apk/db/installed').read().decode().strip().split('\n\n')
     org={}
+    overridden={a['id'].rsplit('-',2)[0] for a in lock['apks']}
+    def select(origin,commit,version):
+        if origin not in ORIGINS:return
+        if not re.fullmatch(r'[0-9a-f]{40}',commit):raise SystemExit('FAIL: invalid aports commit')
+        value=(commit,version)
+        if origin in org and org[origin]!=value:raise SystemExit('FAIL: ambiguous installed source origin '+origin)
+        org[origin]=value
     for r in db:
         f={l[0]:l[2:] for l in r.split('\n') if len(l)>1}
-        if f['o'] in ORIGINS:org[f['o']]=(f['c'],f['V'])
+        if f['P'] not in overridden:select(f['o'],f['c'],f['V'])
+    for a in lock['apks']:
+        if a.get('origin') in ORIGINS:
+            select(a['origin'],a['aports_commit'],'-'.join(a['id'].rsplit('-',2)[1:]))
     assert set(org)==set(ORIGINS),'origin set changed'
     manifest=[]
     for k,(commit,ver) in sorted(org.items()):

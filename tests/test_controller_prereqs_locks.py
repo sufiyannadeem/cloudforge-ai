@@ -57,12 +57,12 @@ def test_hosted_acquisition_inventory_and_execution_budget_enrolled():
     jsonschema.validate(inv, inv_schema)
     assert inv["status"] == "COMPLETE_REVIEWED"
     assert inv["staged_controller_packet"]["artifact_id"] == 855897740
-    assert inv["exact_total_transfer_bytes"] == 3015391920
-    assert inv["exact_total_requests"] == 432
+    assert inv["exact_total_transfer_bytes"] == 4706151534
+    assert inv["exact_total_requests"] == 454
     acct = inv["transfer_and_disk_accounting"]
-    assert acct["exact_known_pinned_transfers"]["exact_known_subtotal_bytes"] == 2292102345
+    assert acct["exact_known_pinned_transfers"]["exact_known_subtotal_bytes"] == 3982861959
     assert acct["exact_known_pinned_transfers"]["exact_known_requests_min"] == 103
-    assert acct["exact_known_pinned_transfers"]["exact_known_requests_max_capped"] == 240
+    assert acct["exact_known_pinned_transfers"]["exact_known_requests_max_capped"] == 262
     assert acct["minimum_working_disk_bytes_analysis"]["exact_known_concurrent_baseline_bytes"] == 5243291798
     exec_p = ROOT / "deploy/release/argocd/hosted-execution.lock.json"
     assert exec_p.is_file()

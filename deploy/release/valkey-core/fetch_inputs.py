@@ -19,17 +19,18 @@ sys.path.insert(
 )
 from secure_paths import relative_parts, confined_path
 from acquisition_urls import alpine_package_url
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bounded_acquisition import Budget, NotFound
 HOSTS={'dl-cdn.alpinelinux.org'};REPOS=('main','community');BASE='https://dl-cdn.alpinelinux.org/alpine/v3.24/%s/x86_64/%s.apk'
 CAP=30_000_000;MAXREQ=40
 class Guard(urllib.request.HTTPRedirectHandler):
     def redirect_request(s,r,fp,c,m,h,n):
+        fp.close()
         return super().redirect_request(r,fp,c,m,h,alpine_package_url(n))
+BUDGET=Budget(CAP,MAXREQ)
+OP=urllib.request.build_opener(urllib.request.ProxyHandler({}), Guard())
 def http_get(u):
-    u=alpine_package_url(u)
-    with urllib.request.build_opener(urllib.request.ProxyHandler({}), Guard()).open(u,timeout=30) as response:
-        d=response.read(CAP+1)
-    if len(d)>CAP:raise SystemExit('FAIL: object too large')
-    return d
+    return BUDGET.get(OP,alpine_package_url(u))
 def rel(p):
     try:
         return Path(*relative_parts(p))
@@ -86,11 +87,11 @@ def acquire(lock,root,fetch=http_get,layer=base_layer):
             n+=1
             if n>MAXREQ:raise SystemExit('FAIL: request cap')
             try:d=fetch(BASE%(repo,a['id']))
+            except NotFound:continue
             except SystemExit:raise
-            except Exception:continue
             if hashlib.sha256(d).hexdigest()==a['sha256'] and len(d)==a['bytes']:data=d;break
             raise SystemExit('FAIL: hash mismatch '+a['id'])
         if data is None:raise SystemExit('FAIL: not found '+a['id'])
         put(root,a['path'],data)
-    return n
+    return BUDGET.requests if fetch is http_get else n
 if __name__=='__main__':print(json.dumps({'requests':acquire(json.loads(operator_path(sys.argv[1],must_exist=True).read_text()),operator_path(sys.argv[2]))}))
