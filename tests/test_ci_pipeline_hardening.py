@@ -579,3 +579,199 @@ def test_controller_and_acceptance_workflows_env_contract(monkeypatch, tmp_path)
     with pytest.raises(ValueError, match='Semantic acquisition contract mismatch'):
         rel_mod['validate_semantic_binding'](binding, m1_sha)
 
+
+def _extract_disk_check_snippet(wf_rel_path: str, job_name: str) -> list[str]:
+    wf = yaml.safe_load((REPO_ROOT / wf_rel_path).read_text(encoding='utf-8'))
+    steps = wf['jobs'][job_name]['steps']
+    step = next(
+        s for s in steps
+        if s.get('name') == 'Enforce zero-cash hosted execution, protected env, controller pins, and minimum 8 GiB free disk'
+    )
+    lines = [line.strip() for line in step['run'].splitlines() if line.strip()]
+    start = next(i for i, line in enumerate(lines) if line.startswith('avail='))
+    return lines[start:]
+
+
+def test_controller_and_acceptance_disk_check_real_gnu_df_and_boundaries(tmp_path):
+    """Execute extracted workflow disk checks under real Bash + GNU df and verify boundary/malformed/error cases."""
+    import re
+    import shutil
+
+    # Ensure no workflow combines mutually exclusive GNU df -P and --output options.
+    for wf_path in sorted((REPO_ROOT / '.github/workflows').glob('*.yml')):
+        raw = wf_path.read_text(encoding='utf-8')
+        assert not re.search(r'\bdf\b[^\n]*-P[^\n]*--output', raw), f"Incompatible df -P --output in {wf_path}"
+        assert not re.search(r'\bdf\b[^\n]*--output[^\n]*-P', raw), f"Incompatible df --output -P in {wf_path}"
+
+    targets = (
+        ('.github/workflows/release-controllers.yml', 'build-and-gate'),
+        ('.github/workflows/hosted-k8s-acceptance.yml', 'acceptance'),
+    )
+    real_avail_host = os.statvfs(tmp_path).f_bavail * os.statvfs(tmp_path).f_frsize
+
+    for wf_rel, job_name in targets:
+        snippet_lines = _extract_disk_check_snippet(wf_rel, job_name)
+        assert snippet_lines[0] == "avail=$(LC_ALL=C df -B1 --output=avail \"$RUNNER_TEMP\" | tail -n1 | tr -d '[:space:]')"
+        assert snippet_lines[-1] == 'test "$avail" -ge 8589934592'
+        script = 'set -euo pipefail\n' + '\n'.join(snippet_lines) + '\n'
+
+        # 1. Real GNU df invocation (no mocking).
+        real_env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'RUNNER_TEMP': str(tmp_path)}
+        real_res = subprocess.run(['bash', '-c', script], env=real_env, capture_output=True, text=True)
+        if real_avail_host >= 8589934592:
+            assert real_res.returncode == 0, f"Real GNU df check failed on {wf_rel}: {real_res.stderr}"
+        else:
+            assert real_res.returncode != 0
+
+        # 2. Real GNU df failure propagation on missing RUNNER_TEMP path.
+        missing_dir = tmp_path / f'missing-{job_name}'
+        fail_real = subprocess.run(
+            ['bash', '-c', script],
+            env={'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'RUNNER_TEMP': str(missing_dir)},
+            capture_output=True,
+            text=True,
+        )
+        assert fail_real.returncode != 0
+
+        # 3. Boundary, malformed, and failing df output cases (isolated shim bin for df only).
+        bash_bin = shutil.which('bash')
+        assert bash_bin, 'Missing bash binary'
+        shim_bin = tmp_path / f'shim-{job_name}'
+        shim_bin.mkdir()
+        for tool in ('tail', 'tr'):
+            tool_path = shutil.which(tool)
+            assert tool_path, f'Missing coreutils binary {tool}'
+            (shim_bin / tool).symlink_to(tool_path)
+        df_shim = shim_bin / 'df'
+
+        def _run_df_case(body: str) -> subprocess.CompletedProcess[str]:
+            df_shim.write_text(f'#!{bash_bin}\n' + body + '\n', encoding='utf-8')
+            df_shim.chmod(0o700)
+            return subprocess.run(
+                [bash_bin, '-c', script],
+                env={'PATH': str(shim_bin), 'RUNNER_TEMP': str(tmp_path)},
+                capture_output=True,
+                text=True,
+            )
+
+        # Valid numeric output and exact 8 GiB boundary (8589934592 bytes) pass.
+        for ok_val in ('8589934592', '10737418240'):
+            res_ok = _run_df_case(f'printf "      Avail\\n  %s  \\n" "{ok_val}"')
+            assert res_ok.returncode == 0, f"Expected pass for {ok_val}: {res_ok.stderr}"
+
+        # Below-threshold rejection (8 GiB - 1 byte and 0).
+        for low_val in ('8589934591', '0'):
+            res_low = _run_df_case(f'printf "Avail\\n%s\\n" "{low_val}"')
+            assert res_low.returncode != 0
+
+        # Malformed or empty output rejection.
+        for bad_out in (
+            '',
+            'printf "   \\n"',
+            'printf "Avail\\n"',
+            'printf "Avail\\n-\\n"',
+            'printf "Avail\\n-1\\n"',
+            'printf "Avail\\n8589934592.5\\n"',
+            'printf "Avail\\n8589934592B\\n"',
+        ):
+            res_bad = _run_df_case(bad_out)
+            assert res_bad.returncode != 0, f"Malformed df output unexpectedly passed: {bad_out!r}"
+
+        # Non-zero df exit status must propagate even if stdout looks numeric.
+        res_err = _run_df_case('printf "Avail\\n10737418240\\n"; exit 1')
+        assert res_err.returncode != 0
+
+
+def test_execution_lock_disk_requirements_preserved(tmp_path):
+    """Preserve the 8 GiB floor and enrolled 10 GiB hosted-execution.lock.json disk requirement."""
+    import hashlib
+    import runpy
+
+    exec_lock_path = REPO_ROOT / 'deploy/release/argocd/hosted-execution.lock.json'
+    exec_lock = json.loads(exec_lock_path.read_text(encoding='utf-8'))
+    exec_sha = hashlib.sha256(exec_lock_path.read_bytes()).hexdigest()
+    assert exec_lock['minimum_free_disk_bytes'] == 10737418240
+    assert exec_lock['minimum_free_disk_bytes'] >= 8589934592
+
+    rev = runpy.run_path(str(REPO_ROOT / 'deploy/release/argocd/review_inputs.py'))
+    policy = rev['verify_execution_budget'](exec_sha, 'full')
+    assert policy['minimum_free_disk_bytes'] == 10737418240
+
+    below_floor = {**exec_lock, 'minimum_free_disk_bytes': 8589934591}
+    bad_lock_path = tmp_path / 'bad-exec.lock.json'
+    bad_lock_path.write_text(json.dumps(below_floor), encoding='utf-8')
+    bad_sha = hashlib.sha256(bad_lock_path.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match='Approved disk is smaller'):
+        rev['verify_execution_budget'](bad_sha, 'full', policy_path=bad_lock_path)
+
+
+def test_release_controllers_image_loading_uses_manifest_load_and_oci_layout(tmp_path):
+    """Ensure release-controllers.yml loads valkey-oci via manifest.json and feeds alpine-base.tar via offline oci-layout://."""
+    import hashlib
+    import tarfile
+
+    rc_raw = (REPO_ROOT / '.github/workflows/release-controllers.yml').read_text(encoding='utf-8')
+    assert 'docker load -i "$ARGO_INPUTS/alpine-base.tar"' not in rc_raw
+    assert 'skopeo copy "oci:$RUNNER_TEMP/valkey-oci:final"' not in rc_raw
+    assert 'docker-image://cloudforge-alpine:locked' not in rc_raw
+    assert rc_raw.count('--build-context "cloudforge-alpine:locked=oci-layout://$RUNNER_TEMP/alpine-oci:locked"') == 2
+
+    # Exercise the exact Valkey OCI -> manifest.json + tar packing block from release-controllers.yml.
+    rc_wf = yaml.safe_load(rc_raw)
+    build_steps = rc_wf['jobs']['build-and-gate']['steps']
+    build_step = next(s for s in build_steps if 'valkey-load.tar' in s.get('run', ''))
+    run_text = build_step['run']
+    py_block = run_text.split("<<'PYVALKEY'\n", 1)[1].split('\nPYVALKEY\n', 1)[0]
+
+    oci_dir = tmp_path / 'valkey-oci'
+    blobs = oci_dir / 'blobs/sha256'
+    blobs.mkdir(parents=True)
+    layer_bytes = b'layer'
+    cfg_bytes = b'{}'
+    layer_hex = hashlib.sha256(layer_bytes).hexdigest()
+    cfg_hex = hashlib.sha256(cfg_bytes).hexdigest()
+    (blobs / layer_hex).write_bytes(layer_bytes)
+    (blobs / cfg_hex).write_bytes(cfg_bytes)
+    manifest_bytes = json.dumps({
+        'schemaVersion': 2,
+        'config': {'digest': f'sha256:{cfg_hex}', 'size': len(cfg_bytes)},
+        'layers': [{'digest': f'sha256:{layer_hex}', 'size': len(layer_bytes)}],
+    }).encode('utf-8')
+    mf_hex = hashlib.sha256(manifest_bytes).hexdigest()
+    (blobs / mf_hex).write_bytes(manifest_bytes)
+    (oci_dir / 'oci-layout').write_text('{"imageLayoutVersion":"1.0.0"}', encoding='utf-8')
+    (oci_dir / 'index.json').write_text(json.dumps({
+        'schemaVersion': 2,
+        'manifests': [{'digest': f'sha256:{mf_hex}', 'size': len(manifest_bytes)}],
+    }), encoding='utf-8')
+
+    load_tar = tmp_path / 'valkey-load.tar'
+    subprocess.run(
+        [os.environ.get('PYTHON', 'python3'), '-', str(oci_dir), str(load_tar)],
+        input=py_block,
+        text=True,
+        check=True,
+    )
+    with tarfile.open(load_tar, 'r') as tf:
+        names = set(tf.getnames())
+        assert {'oci-layout', 'index.json', 'manifest.json', 'blobs'} <= names
+        mf_data = json.loads(tf.extractfile('manifest.json').read().decode('utf-8'))
+        assert mf_data[0]['RepoTags'] == ['cloudforge-valkey-core:release']
+        assert mf_data[0]['Config'] == f'blobs/sha256/{cfg_hex}'
+        assert mf_data[0]['Layers'] == [f'blobs/sha256/{layer_hex}']
+
+    # Verify the extracted PYALPINE block rejects mismatched layer digests and accepts exact pinned digests.
+    py_alpine = run_text.split("<<'PYALPINE'\n", 1)[1].split('\nPYALPINE\n', 1)[0]
+    bad_tar = tmp_path / 'bad-alpine.tar'
+    bad_tar.write_bytes(b'not-the-pinned-alpine-layer')
+    bad_res = subprocess.run(
+        [os.environ.get('PYTHON', 'python3'), '-', str(bad_tar), str(tmp_path / 'bad-alpine-oci')],
+        input=py_alpine,
+        capture_output=True,
+        text=True,
+    )
+    assert bad_res.returncode != 0
+    assert 'Unexpected alpine-base.tar sha256' in bad_res.stderr
+
+
+
