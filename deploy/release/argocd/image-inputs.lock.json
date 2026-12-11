@@ -431,9 +431,9 @@
   "hosted_packet": {
     "artifact_name": "argocd-controller-inputs-ba338669.zip",
     "bytes": 435359079,
-    "id": 855897740,
+    "id": 865422498,
     "sha256": "1bc8dcddcc2639be5ef898b363ee89daa459cb6769048652205944e9a7503f36",
-    "status": "PROVISIONAL_PENDING_OWNER_UPLOAD_STALE_ASSET_ID"
+    "status": "UPLOADED_VERIFIED"
   },
   "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
   "schema_version": 1,

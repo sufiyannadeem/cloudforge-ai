@@ -1079,7 +1079,7 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "ENROLLED: signed kind-node (378379570 B), controller packet asset_id=855897740 (435359079 B), 9-app images (723289575 B)"
+    "ENROLLED: signed kind-node (378379570 B), controller packet asset_id=865422498 (435359079 B), 9-app images (723289575 B)"
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
@@ -1113,7 +1113,7 @@
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": 855897740,
+    "artifact_id": 865422498,
     "file_count": 106,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
@@ -1148,7 +1148,7 @@
     "status": "COMPLETE_REVIEWED",
     "exact_known_pinned_transfers": {
       "staged_controller_packet": {
-        "artifact_id": 855897740,
+        "artifact_id": 865422498,
         "artifact_name": "argocd-controller-inputs-ba338669.zip",
         "bytes": 435359079,
         "requests_min": 1,
@@ -1167,7 +1167,7 @@
             "CVE-2026-119379"
           ]
         },
-        "basis": "Deterministic 106-file refreshed zip with sqlite-libs 3.54.1-r0 (verified uploaded asset_id=855897740)"
+        "basis": "Deterministic 106-file refreshed zip with sqlite-libs 3.54.1-r0 (verified uploaded asset_id=865422498)"
       },
       "controllers_quarantine": {
         "bytes": 864265978,
@@ -1239,7 +1239,7 @@
       "upstream_install_yaml_cap_bytes": 8000000,
       "retained_artifacts_cap_bytes": 67108864,
       "controller_images_unpacked_upper_bound_bytes": 484098996,
-      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; uploaded hosted_packet.id=855897740."
+      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; uploaded hosted_packet.id=865422498."
     },
     "minimum_working_disk_bytes_analysis": {
       "repo_checkout_and_git_history_bytes": 79383363,

@@ -32,7 +32,7 @@ def test_cached_and_image_inputs_align_and_artifact_enrolled():
     packet = lock["hosted_packet"]
     assert packet["bytes"] == 435359079
     assert packet["sha256"] == "1bc8dcddcc2639be5ef898b363ee89daa459cb6769048652205944e9a7503f36"
-    assert type(packet["id"]) is int and packet["id"] == 855897740
+    assert type(packet["id"]) is int and packet["id"] == 865422498
     assert rev["artifact"](lock) == packet
 
 
@@ -56,7 +56,7 @@ def test_hosted_acquisition_inventory_and_execution_budget_enrolled():
     inv_schema = json.loads((ROOT / "deploy/readiness/schemas/deploy--release--argocd--hosted-acquisition-inventory.json.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(inv, inv_schema)
     assert inv["status"] == "COMPLETE_REVIEWED"
-    assert inv["staged_controller_packet"]["artifact_id"] == 855897740
+    assert inv["staged_controller_packet"]["artifact_id"] == 865422498
     assert inv["exact_total_transfer_bytes"] == 4706161152
     assert inv["exact_total_requests"] == 454
     acct = inv["transfer_and_disk_accounting"]
