@@ -20,7 +20,7 @@ RUN --mount=type=bind,source=inputs/build-apks,target=/locked-apks \
 
 FROM ${BASE_IMAGE} AS runtime
 RUN --mount=type=bind,source=inputs/apks,target=/locked-apks apk --no-network --no-cache --repositories-file /dev/null add /locked-apks/*.apk \
-    && rm -f /etc/apk/repositories \
+    && rm -f /etc/apk/repositories /var/log/apk.log \
     && addgroup -S argocd \
     && adduser -S -D -u 999 -G argocd -h /home/argocd argocd \
     && mkdir -p /app/config/ssh /app/config/tls /app/config/gpg/source /app/config/gpg/keys \
@@ -34,6 +34,11 @@ COPY inputs/NOTICE.txt /usr/share/doc/cloudforge-argocd/NOTICE.txt
 RUN ln -s entrypoint.sh /usr/local/bin/uid_entrypoint.sh \
     && ln -s /usr/local/bin/connect-proxy /usr/bin/connect-proxy \
     && git lfs install --skip-repo --system \
+    && git config --system --remove-section filter.lfs \
+    && git config --system filter.lfs.clean "git-lfs clean -- %f" \
+    && git config --system filter.lfs.smudge "git-lfs smudge -- %f" \
+    && git config --system filter.lfs.process "git-lfs filter-process" \
+    && git config --system filter.lfs.required true \
     && command -v git ssh gpg gpg-agent connect-proxy bash \
     && for cmd in server repo-server cmp-server application-controller notifications applicationset-controller k8s-auth commit-server; do \
          ln -s argocd "/usr/local/bin/argocd-$cmd" || exit 1; \
