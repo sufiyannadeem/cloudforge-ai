@@ -419,6 +419,34 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+      - name: Retain sanitized controller scan diagnostics (mandatory, even on failure)
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/controller-scan-diagnostics"
+          mkdir -p "$out"
+          printf '{"job_status":"%s","revision":"%s","run_attempt":"%s"}\n' "$JOB_STATUS" "$GITHUB_SHA" "$GITHUB_RUN_ATTEMPT" > "$out/status.json"
+          for pair in raw-valkey-core-scan:valkey-core-scan raw-argocd-image-scan:argocd-image-scan; do
+            raw="$RUNNER_TEMP/${pair%%:*}.json"
+            if test -f "$raw"; then
+              python3 -I scripts/redact-trivy-report.py "$raw" "$out/${pair##*:}.redacted.json"
+              rm -f -- "$raw"
+            elif test -f "$RUNNER_TEMP/${pair##*:}.json"; then
+              cp -- "$RUNNER_TEMP/${pair##*:}.json" "$out/${pair##*:}.redacted.json"
+            fi
+          done
+
+      - name: Upload sanitized controller scan diagnostics
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.6.2
+        with:
+          name: controller-scan-diagnostics-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/controller-scan-diagnostics/
+          retention-days: 3
+          if-no-files-found: error
+
   publish:
     name: Publish and Keyless-Sign Controller Images (Zero App Image Rebuilds)
     timeout-minutes: 45
