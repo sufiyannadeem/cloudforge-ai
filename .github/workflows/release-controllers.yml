@@ -205,7 +205,7 @@ jobs:
 
           docker buildx create --driver docker-container --name cf-controller-repro --use
           cleanup() {
-            rm -rf "$RUNNER_TEMP/alpine-oci" "$RUNNER_TEMP/argo-build1.tar" "$RUNNER_TEMP/argo-build2.tar"
+            rm -rf "$RUNNER_TEMP/argo-build-ctx" "$RUNNER_TEMP/alpine-oci" "$RUNNER_TEMP/argo-build1.tar" "$RUNNER_TEMP/argo-build2.tar"
             docker rmi -f cloudforge-argocd:repro >/dev/null 2>&1 || true
             docker buildx rm cf-controller-repro >/dev/null 2>&1 || true
           }
@@ -265,12 +265,16 @@ jobs:
           PYMETA
 
       - name: Clear Trivy DB cache to guarantee fresh run vulnerability intelligence
-        run: rm -rf "$TRIVY_CACHE_DIR" && mkdir -p "$TRIVY_CACHE_DIR"
+        run: |
+          rm -rf "$TRIVY_CACHE_DIR" && mkdir -p "$TRIVY_CACHE_DIR"
+          date -u +%Y-%m-%dT%H:%M:%SZ > "$RUNNER_TEMP/trivy-scan-started-at.txt"
 
       - name: Scan Valkey-core image (vuln, secret, misconfig)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.76.2
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          cache: false
           image-ref: cloudforge-valkey-core:release
           scanners: vuln,secret,misconfig
           format: json
@@ -279,10 +283,17 @@ jobs:
           ignore-unfixed: false
           exit-code: '1'
 
+      - name: Snapshot valkey-core scan DB metadata
+        run: |
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/trivy_evidence.py snapshot \
+            "$TRIVY_CACHE_DIR/db/metadata.json" "$RUNNER_TEMP/valkey-core-scan.json.db-metadata.json"
+
       - name: Scan Valkey-core licenses
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.76.2
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          cache: false
           image-ref: cloudforge-valkey-core:release
           scanners: license
           format: json
@@ -292,6 +303,8 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.76.2
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          cache: false
           image-ref: cloudforge-argocd:release
           scanners: vuln,secret,misconfig
           format: json
@@ -300,10 +313,17 @@ jobs:
           ignore-unfixed: false
           exit-code: '1'
 
+      - name: Snapshot argocd-image scan DB metadata
+        run: |
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/trivy_evidence.py snapshot \
+            "$TRIVY_CACHE_DIR/db/metadata.json" "$RUNNER_TEMP/argocd-image-scan.json.db-metadata.json"
+
       - name: Scan Argo CD controller licenses
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.76.2
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          cache: false
           image-ref: cloudforge-argocd:release
           scanners: license
           format: json
@@ -313,6 +333,8 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.76.2
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          cache: false
           image-ref: cloudforge-argocd:release
           format: cyclonedx
           output: ${{ runner.temp }}/argocd-sbom.json
@@ -351,9 +373,9 @@ jobs:
             "$RUNNER_TEMP/base-source-01" \
             "$RUNNER_TEMP/valkey-core-license-scan.json" > "$RUNNER_TEMP/license-gate.json"
 
-          cp "$TRIVY_CACHE_DIR/db/metadata.json" "$RUNNER_TEMP/trivy-db-metadata.json"
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/vuln_intel_gate.py \
-            "$RUNNER_TEMP/trivy-db-metadata.json" "$RUNNER_TEMP/vulnerability-intelligence.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/trivy_evidence.py collect \
+            "$TRIVY_CACHE_DIR/db/metadata.json" "$RUNNER_TEMP/trivy-scan-started-at.txt" \
+            "$RUNNER_TEMP" "$RUNNER_TEMP/trivy-db-metadata.json" "$RUNNER_TEMP/vulnerability-intelligence.json"
 
           "$RUNNER_TEMP/k8s-venv/bin/pytest" -m "not workstation" deploy/release/valkey-core/tests \
             --junitxml="$RUNNER_TEMP/junit.xml"
@@ -437,6 +459,8 @@ jobs:
               cp -- "$RUNNER_TEMP/${pair##*:}.json" "$out/${pair##*:}.redacted.json"
             fi
           done
+          python3 -I deploy/release/valkey-core/trivy_evidence.py diagnostics \
+            "$RUNNER_TEMP" "$out/trivy-db-metadata-diagnostics.json"
 
       - name: Upload sanitized controller scan diagnostics
         if: always()
