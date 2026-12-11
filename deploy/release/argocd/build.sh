@@ -85,6 +85,7 @@ for binary in argocd helm kustomize git-lfs; do
         require_linked_module go.opentelemetry.io/otel/trace v1.47.0
     fi
     if [ "$binary" = git-lfs ]; then
+        require_linked_module github.com/klauspost/compress v1.20.2
         require_linked_module golang.org/x/net v0.62.0
         require_linked_module golang.org/x/text v0.44.0
     fi

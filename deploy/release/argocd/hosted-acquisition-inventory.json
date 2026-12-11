@@ -718,8 +718,8 @@
       },
       "release_metadata_url": "https://github.com/git-lfs/git-lfs/releases/tag/v3.8.1",
       "required_normalized_packet_member": "git-lfs.tar",
-      "source_archive_bytes": 20060160,
-      "source_archive_sha256": "87209fa8e7a56524760999dcec95c110416ad237274844d2a185130d7e126fd2",
+      "source_archive_bytes": 20162560,
+      "source_archive_sha256": "d6a5e211a0ac405748bbed3a3b8ff1301389b42e4149b50af56836aeb1a45768",
       "source_archive_url": "https://codeload.github.com/git-lfs/git-lfs/tar.gz/a662a6dbfedf706cfa9fc7a5b7bcc7ba2e2c8a65",
       "tag": "v3.8.1"
     },
@@ -755,7 +755,7 @@
     }
   },
   "exact_total_requests": 454,
-  "exact_total_transfer_bytes": 4706151534,
+  "exact_total_transfer_bytes": 4706161152,
   "go_corresponding_source_option": {
     "bytes": 35153471,
     "included_in_transfer_floor": false,
@@ -1079,7 +1079,7 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "ENROLLED: signed kind-node (378379570 B), controller packet asset_id=855897740 (435349461 B), 9-app images (723289575 B)"
+    "ENROLLED: signed kind-node (378379570 B), controller packet asset_id=865422498 (435359079 B), 9-app images (723289575 B)"
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
@@ -1113,7 +1113,7 @@
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": 855897740,
+    "artifact_id": 865422498,
     "file_count": 106,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
@@ -1139,18 +1139,18 @@
       }
     },
     "trivy_hardened_scan_sha256": "467f614a5887c74e4c2b98810bea1ba45fce003a3081ac868f3e1c951a986eb0",
-    "unpacked_bytes": 946123958,
-    "zip_bytes": 435349461,
-    "zip_sha256": "be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf"
+    "unpacked_bytes": 946226358,
+    "zip_bytes": 435359079,
+    "zip_sha256": "1bc8dcddcc2639be5ef898b363ee89daa459cb6769048652205944e9a7503f36"
   },
   "status": "COMPLETE_REVIEWED",
   "transfer_and_disk_accounting": {
     "status": "COMPLETE_REVIEWED",
     "exact_known_pinned_transfers": {
       "staged_controller_packet": {
-        "artifact_id": 855897740,
+        "artifact_id": 865422498,
         "artifact_name": "argocd-controller-inputs-ba338669.zip",
-        "bytes": 435349461,
+        "bytes": 435359079,
         "requests_min": 1,
         "requests_max": 2,
         "sqlite_libs_remediation": {
@@ -1167,7 +1167,7 @@
             "CVE-2026-119379"
           ]
         },
-        "basis": "Deterministic 106-file refreshed zip with sqlite-libs 3.54.1-r0 (verified uploaded asset_id=855897740)"
+        "basis": "Deterministic 106-file refreshed zip with sqlite-libs 3.54.1-r0 (verified uploaded asset_id=865422498)"
       },
       "controllers_quarantine": {
         "bytes": 864265978,
@@ -1225,7 +1225,7 @@
         "requests_max": 5,
         "basis": "Measured GHCR manifest for ghcr.io/aquasecurity/trivy-db:2; unpacked size measured from ~/.cache/trivy/db/"
       },
-      "exact_known_subtotal_bytes": 3982861959,
+      "exact_known_subtotal_bytes": 3982871577,
       "exact_known_requests_min": 103,
       "exact_known_requests_max_capped": 262
     },
@@ -1239,22 +1239,22 @@
       "upstream_install_yaml_cap_bytes": 8000000,
       "retained_artifacts_cap_bytes": 67108864,
       "controller_images_unpacked_upper_bound_bytes": 484098996,
-      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; uploaded hosted_packet.id=855897740."
+      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; uploaded hosted_packet.id=865422498."
     },
     "minimum_working_disk_bytes_analysis": {
       "repo_checkout_and_git_history_bytes": 79383363,
-      "packet_zip_plus_unpacked_bytes": 1381473419,
+      "packet_zip_plus_unpacked_bytes": 1381585437,
       "trivy_db_unpacked_bytes": 1970471063,
       "controllers_built_unpacked_bytes": 484098996,
       "native_tools_and_schemas_cap_bytes": 445644800,
       "valkey_inputs_and_sources_min_bytes": 17954179,
       "controllers_quarantine_bytes": 864265978,
-      "exact_known_concurrent_baseline_bytes": 5243291798,
+      "exact_known_concurrent_baseline_bytes": 5243403816,
       "estimated_buildkit_and_repro_peak_overhead_bytes": 2147483648,
       "estimated_acceptance_9app_and_kind_peak_overhead_bytes": 3758096384,
       "recommended_working_disk_margin_bytes": 10737418240,
       "conservative_minimum_free_disk_bytes": 8589934592,
-      "dynamic_concurrent_consumers": "Measured baseline 5243291798 B (~4.88 GiB incl. unpacked 1.84 GiB trivy.db & built images) plus ~2.0 GiB BuildKit dual reproducibility layers/tars during release-controllers.yml or ~3.5 GiB unpacked kind-node + 9-app containerd double-load during hosted-k8s-acceptance.yml; minimum free floor >= 8 GiB (8589934592 B), recommended >= 10 GiB on ubuntu-24.04 14 GiB SSD."
+      "dynamic_concurrent_consumers": "Measured baseline 5243403816 B (~4.88 GiB incl. unpacked 1.84 GiB trivy.db & built images) plus ~2.0 GiB BuildKit dual reproducibility layers/tars during release-controllers.yml or ~3.5 GiB unpacked kind-node + 9-app containerd double-load during hosted-k8s-acceptance.yml; minimum free floor >= 8 GiB (8589934592 B), recommended >= 10 GiB on ubuntu-24.04 14 GiB SSD."
     },
     "runner_time_limits": {
       "review_inputs_policy_minutes_full": 530,

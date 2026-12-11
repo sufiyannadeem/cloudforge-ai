@@ -344,8 +344,8 @@
       "sha256": "4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1"
     },
     "git-lfs.tar": {
-      "bytes": 20060160,
-      "sha256": "87209fa8e7a56524760999dcec95c110416ad237274844d2a185130d7e126fd2"
+      "bytes": 20162560,
+      "sha256": "d6a5e211a0ac405748bbed3a3b8ff1301389b42e4149b50af56836aeb1a45768"
     },
     "go1.27.4.linux-amd64.tar.gz": {
       "bytes": 70680823,
@@ -430,9 +430,9 @@
   },
   "hosted_packet": {
     "artifact_name": "argocd-controller-inputs-ba338669.zip",
-    "bytes": 435349461,
-    "id": 855897740,
-    "sha256": "be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf",
+    "bytes": 435359079,
+    "id": 865422498,
+    "sha256": "1bc8dcddcc2639be5ef898b363ee89daa459cb6769048652205944e9a7503f36",
     "status": "UPLOADED_VERIFIED"
   },
   "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
