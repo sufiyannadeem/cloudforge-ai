@@ -4,7 +4,7 @@ For each installed copyleft origin (base layer plus locked APK overrides): aport
 every upstream source URL listed in the APKBUILD; EVERY file is verified against the APKBUILD sha512sums before it is
 bundled. https only, host allowlist, per-object cap, hard request cap, no redirects to other hosts, nothing executed.
 Usage: fetch_base_sources.py LOCK OUTDIR [--apkbuild-dir DIR]  (OUTDIR must not exist) -> OUTDIR/{sources/,SOURCES.json,NOTICE.txt}"""
-import hashlib,io,json,re,sys,tarfile,urllib.request,urllib.parse
+import hashlib,io,json,re,sys,tarfile,urllib.request,urllib.parse,os
 from pathlib import Path
 
 import sys as _boundary_sys
@@ -53,7 +53,14 @@ def parse(apkbuild):
         l=l.strip()
         if l:h,n=l.split(None,1);sm[sub(n.strip())]=h
     return ents,sm
-def main(lockp,out,apkdir=None):
+def main(lockp,out,apkdir=None,packet=None):
+    if packet:
+        from offline_sources import restore_base_sources
+        receipt=restore_base_sources(lockp,out,packet)
+        print(json.dumps({'requests':0,'packages':len(receipt['packages']),'source_packet_sha256':receipt['source_packet_sha256']}))
+        return
+    if os.environ.get('GITHUB_ACTIONS')=='true':
+        raise SystemExit('FAIL: hosted corresponding sources require the reviewed offline packet')
     lockp=operator_path(lockp,must_exist=True);out=operator_path(out)
     if apkdir: apkdir=operator_path(apkdir,must_exist=True)
     lock=json.load(open(lockp));o=Path(out);o.mkdir(mode=0o755)
@@ -104,4 +111,4 @@ def main(lockp,out,apkdir=None):
 if __name__=='__main__':
     a=sys.argv
     if '--cache' in a:CACHE=operator_path(a[a.index('--cache')+1]);CACHE.mkdir(exist_ok=True,mode=0o700)
-    main(a[1],a[2],a[a.index('--apkbuild-dir')+1] if '--apkbuild-dir' in a else None)
+    main(a[1],a[2],a[a.index('--apkbuild-dir')+1] if '--apkbuild-dir' in a else None, a[a.index('--packet-dir')+1] if '--packet-dir' in a else None)

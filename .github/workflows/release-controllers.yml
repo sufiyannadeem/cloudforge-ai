@@ -110,21 +110,21 @@ jobs:
             --helm-verify \
             --out "$RUNNER_TEMP/argocd-chart-trust.json"
 
-      - name: Acquire Valkey inputs, restore Argo CD controller build packet, and fetch Alpine copyleft sources
+      - name: Restore pinned controller packet, acquire Valkey inputs, and verify offline copyleft sources
         env:
           VALKEY_EVIDENCE_ROOT: ${{ runner.temp }}/valkey-inputs
           ARGO_INPUTS: ${{ runner.temp }}/argo-inputs
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/fetch_inputs.py \
-            deploy/release/valkey-core/apk-lock.json "$VALKEY_EVIDENCE_ROOT" > "$RUNNER_TEMP/fetch-inputs.json"
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/fetch_base_sources.py \
-            deploy/release/valkey-core/apk-lock.json "$RUNNER_TEMP/base-source-01"
           read -r art_id art_bytes art_sha < <("$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py . --artifact)
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$art_id" > "$RUNNER_TEMP/argo-packet.zip"
           test "$(stat -c %s "$RUNNER_TEMP/argo-packet.zip")" = "$art_bytes"
           printf '%s  %s\n' "$art_sha" "$RUNNER_TEMP/argo-packet.zip" | sha256sum --check
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/argocd/review_inputs.py "$ARGO_INPUTS" --restore "$RUNNER_TEMP/argo-packet.zip"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/fetch_inputs.py \
+            deploy/release/valkey-core/apk-lock.json "$VALKEY_EVIDENCE_ROOT" --packet-dir "$ARGO_INPUTS" > "$RUNNER_TEMP/fetch-inputs.json"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/fetch_base_sources.py \
+            deploy/release/valkey-core/apk-lock.json "$RUNNER_TEMP/base-source-01" --packet-dir "$ARGO_INPUTS"
 
       - name: Build offline Valkey-core and deterministically reproducible hardened Argo CD images
         env:
@@ -358,7 +358,7 @@ jobs:
           "$RUNNER_TEMP/k8s-venv/bin/pytest" -m "not workstation" deploy/release/valkey-core/tests \
             --junitxml="$RUNNER_TEMP/junit.xml"
 
-          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/authenticate_upstream.py "$RUNNER_TEMP/argo-upstream"
+          "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/authenticate_upstream.py "$RUNNER_TEMP/argo-upstream" --packet-dir "$ARGO_INPUTS"
           "$RUNNER_TEMP/k8s-venv/bin/python" deploy/release/valkey-core/verify_argocd_manifests.py \
             "$RUNNER_TEMP/argo-upstream/install.yaml" "$RUNNER_TEMP/argo-upstream/auth.json" \
             deploy/release/argocd/manifests.yaml deploy/release/argocd/crds.yaml \
