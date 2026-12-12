@@ -3,6 +3,9 @@
 import argparse
 import hashlib
 import json
+import os
+import stat
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
@@ -14,12 +17,48 @@ from secure_paths import operator_path
 SCANS = ('valkey-core-scan.json', 'argocd-image-scan.json')
 
 
+@contextmanager
+def evidence_stream(value, *, writing=False):
+    # Authorize against independently trusted operator roots, never a CLI-supplied root.
+    path = operator_path(value, must_exist=not writing)
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    directory = os.open(path.anchor, directory_flags)
+    try:
+        # Walk through descriptors so a parent swapped for a symlink cannot escape.
+        for part in path.parts[1:-1]:
+            child = os.open(part, directory_flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL if writing else os.O_RDONLY
+        descriptor = os.open(path.name, flags | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+                             0o600, dir_fd=directory)
+    finally:
+        os.close(directory)
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError('Single-link regular evidence file required')
+        stream = os.fdopen(descriptor, 'wb' if writing else 'rb')
+        descriptor = None
+        with stream:
+            yield stream
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
+def evidence_bytes(value, limit=None):
+    with evidence_stream(value) as stream:
+        return stream.read() if limit is None else stream.read(limit + 1)
+
+
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with evidence_stream(path) as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def read(path):
-    return json.loads(operator_path(path, must_exist=True).read_bytes())
+    return json.loads(evidence_bytes(path))
 
 
 def snapshot(meta, dest):
@@ -28,14 +67,14 @@ def snapshot(meta, dest):
     errors = violations(metadata, datetime.now(timezone.utc))
     if errors:
         raise ValueError('; '.join(errors))
-    with operator_path(dest).open('xb') as output:
-        output.write(source.read_bytes())
+    with evidence_stream(dest, writing=True) as output:
+        output.write(evidence_bytes(source))
 
 
 def collect(cache_meta, started, root, out_meta, out_receipt, now=None):
     now = now or datetime.now(timezone.utc)
     root = operator_path(root, must_exist=True)
-    start = ts(operator_path(started, must_exist=True).read_text().strip())
+    start = ts(evidence_bytes(started).decode('utf-8').strip())
     metadata = read(cache_meta)
     errors = violations(metadata, now, start)
     if errors:
@@ -55,15 +94,15 @@ def collect(cache_meta, started, root, out_meta, out_receipt, now=None):
         scans[name] = {'sha256': sha(scan), 'image_id': image_id, 'db_metadata_sha256': checksum}
     receipt = {'violations': [], 'checked_at': now.isoformat(), 'metadata': metadata,
                'metadata_sha256': checksum, 'run_started_at': start.isoformat(), 'scans': scans}
-    with operator_path(out_meta).open('xb') as output:
-        output.write(source.read_bytes())
-    with operator_path(out_receipt).open('x') as output:
-        json.dump(receipt, output, sort_keys=True)
+    with evidence_stream(out_meta, writing=True) as output:
+        output.write(evidence_bytes(source))
+    with evidence_stream(out_receipt, writing=True) as output:
+        output.write(json.dumps(receipt, sort_keys=True).encode('utf-8'))
     return receipt
 
 
 def verify(raw):
-    raw = Path(raw)
+    raw = operator_path(raw, must_exist=True)
     receipt = read(raw / 'vulnerability-intelligence.json')
     metadata = read(raw / 'trivy-db-metadata.json')
     if receipt.get('violations') != [] or receipt.get('metadata') != metadata:
@@ -89,8 +128,7 @@ def diagnostics(root, out):
     for name in ('trivy-cache/db/metadata.json', *(n+'.db-metadata.json' for n in SCANS)):
         try:
             source = operator_path(root / name, must_exist=True)
-            with source.open('rb') as stream:
-                data = stream.read(8193)
+            data = evidence_bytes(source, limit=8192)
             if len(data) > 8192:
                 raise ValueError('Oversized metadata')
             item = json.loads(data)
@@ -103,8 +141,8 @@ def diagnostics(root, out):
             result[name] = {'status': 'missing'}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             result[name] = {'status': 'invalid'}
-    with operator_path(out).open('x') as stream:
-        json.dump(result, stream, sort_keys=True)
+    with evidence_stream(out, writing=True) as stream:
+        stream.write(json.dumps(result, sort_keys=True).encode('utf-8'))
 
 
 if __name__ == '__main__':
