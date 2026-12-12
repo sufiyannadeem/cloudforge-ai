@@ -184,6 +184,10 @@ def publish_controllers(root: Path, revision: str, output: Path) -> None:
         workflow_file=WORKFLOW_FILE,
     )
 
+    # Recheck the controller-only run/scan DB binding after authenticating all gates.
+    intelligence = runpy.run_path(str(ROOT / "deploy/release/valkey-core/trivy_evidence.py"))
+    intelligence["verify"](root / "release-gates/raw")
+
     chart_receipt_path = root / "release-gates/raw/argocd-chart-trust.json"
     if chart_receipt_path.is_symlink() or not chart_receipt_path.is_file():
         raise ValueError("Missing raw argocd-chart-trust.json evidence")

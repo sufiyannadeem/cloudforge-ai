@@ -28,12 +28,13 @@ def test_pinned_inputs_are_digests():
     assert '@sha256:' in K.HELPER and len(K.KIND_SHA)==64
 def test_vuln_intel_gate(tmp_path):
     m=tmp_path/'m.json';now=datetime(2026,11,28,10,tzinfo=timezone.utc)
-    m.write_text('{"UpdatedAt":"2026-11-27T13:04:37.454241928Z","DownloadedAt":"2026-11-28T09:00:00.123456789Z"}');assert V.main(str(m),str(tmp_path/'o'),now)==0
-    m.write_text('{"UpdatedAt":"2026-11-27T13:04:37Z","DownloadedAt":"2026-11-27T17:35:18Z"}');assert V.main(str(m),str(tmp_path/'o'),now)==1   # not refreshed this run
-    m.write_text('{"UpdatedAt":"2026-11-20T13:04:37Z","DownloadedAt":"2026-11-28T09:00:00Z"}');assert V.main(str(m),str(tmp_path/'o'),now)==1   # stale data
-    m.write_text('not json');
-    import pytest
-    with pytest.raises(Exception):V.main(str(m),str(tmp_path/'o'),now)
+    def write(updated,downloaded):
+        m.write_text(json.dumps({'Version':2,'NextUpdate':'2026-11-29T13:00:00Z','UpdatedAt':updated,'DownloadedAt':downloaded}))
+    write('2026-11-27T13:04:37.454241928Z','2026-11-28T09:00:00.123456789Z');assert V.main(str(m),str(tmp_path/'o'),now)==0
+    write('2026-11-27T13:04:37Z','2026-11-27T17:35:18Z');assert V.main(str(m),str(tmp_path/'o'),now)==1
+    write('2026-11-20T13:04:37Z','2026-11-28T09:00:00Z');assert V.main(str(m),str(tmp_path/'o'),now)==1
+    m.write_text('not json');assert V.main(str(m),str(tmp_path/'o'),now)==1
+    assert json.loads((tmp_path/'o').read_text())['violations']
 
 import pytest,json as _j
 def test_node_lock_absent_fails_closed(tmp_path):
