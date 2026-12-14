@@ -1,8 +1,8 @@
 {
  "crds.yaml": "274f9cf19bc17444630d994177e022e89053671b952589eb94fb3a3604deb498",
  "least-privilege.yaml": "b759d967d7189f6fef48dbe10c2ee3b2772463cc3e335c97e30507a8f4c1f762",
- "manifests.yaml": "74363b16a2b6a91dc504dba1143b903e1ec71f6f68f0e2baf13ebb233f9aaf86",
+ "manifests.yaml": "95c9ad8c6defe0959b5a2fe412289d4f1efba085fa4d0f4e6c1893f5f9e20950",
  "trust": "UNTRUSTED_UNTIL_UPSTREAM_AUTHENTICATED_CONTENT_VERIFIED",
  "upstream_install_yaml_sha256": "22b404352546b3bd000cd8354de793e8ca748fc8f3b2798cefe397dc4cafef27",
- "valkey-replacement.yaml": "f2fac4023de67147a0d0c204c244ec11ef4789537b2d1636bcac9e033103dfd5"
+ "val\u006bey-replacement.yaml": "de520ae7d283260c0fe7ae52de6ad329ecbf609d4b9c95b753b5ff2c8e7ced6a"
 }

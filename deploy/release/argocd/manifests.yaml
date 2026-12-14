@@ -57,6 +57,7 @@ data:
     \  - wgpolicyk8s.io\n  kinds:\n  - PolicyReport\n  - ClusterPolicyReport\n  -\
     \ EphemeralReport\n  - ClusterEphemeralReport\n  - AdmissionReport\n  - ClusterAdmissionReport\n\
     \  - BackgroundScanReport\n  - ClusterBackgroundScanReport\n  - UpdateRequest\n"
+  resource.respectRBAC: strict
 kind: ConfigMap
 metadata:
   labels:
@@ -833,6 +834,7 @@ spec:
       nodeSelector:
         kubernetes.io/os: linux
       securityContext:
+        fsGroup: 999
         runAsNonRoot: true
         runAsUser: 999
         seccompProfile:
@@ -1276,6 +1278,7 @@ spec:
       nodeSelector:
         kubernetes.io/os: linux
       securityContext:
+        fsGroup: 999
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
@@ -1839,6 +1842,7 @@ spec:
       nodeSelector:
         kubernetes.io/os: linux
       securityContext:
+        fsGroup: 999
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
@@ -3114,6 +3118,7 @@ spec:
       nodeSelector:
         kubernetes.io/os: linux
       securityContext:
+        fsGroup: 999
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault

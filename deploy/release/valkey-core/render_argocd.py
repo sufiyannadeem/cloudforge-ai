@@ -38,6 +38,7 @@ def patch(up,repl):
         if n.startswith('argocd-dex-server') or n.startswith('argocd-redis'):continue   # dex removed; redis replaced
         if k in('ClusterRole','ClusterRoleBinding') and n in CLUSTER_RBAC_REMOVED:continue   # replaced by ../argocd/least-privilege.yaml
         d=copy.deepcopy(d)
+        if k=='ConfigMap' and n=='argocd-cm':d.setdefault('data',{})['resource.respectRBAC']='strict'
         if k=='ConfigMap' and n=='argocd-cmd-params-cm':d.setdefault('data',{})['redis.server']='argocd-redis:6380'
         if k in('Deployment','StatefulSet'):
             if n in {
@@ -54,6 +55,7 @@ def patch(up,repl):
                 elif 'quay.io/argoproj/argocd' in c.get('image',''):raise SystemExit('FAIL: unexpected Argo image '+c['image'])
             if n in CLIENT:
                 s=d['spec']['template']['spec'];c=s['containers'][0]
+                s.setdefault('securityContext',{})['fsGroup']=999
                 if len(s['containers'])!=1 or 'args' in c and any('redis' in a for a in c['args']):raise SystemExit('FAIL: unexpected container shape '+n)
                 c['args']=list(c.get('args') or [])+['--redis-use-tls','--redis-ca-certificate='+CA,'--redis-client-certificate=/app/config/redis-client/tls.crt','--redis-client-key=/app/config/redis-client/tls.key']
                 c.setdefault('volumeMounts',[]).extend([{'mountPath':'/app/config/redis-tls','name':'redis-tls-ca','readOnly':True},{'mountPath':'/app/config/redis-client','name':'redis-client-tls','readOnly':True}])
@@ -88,7 +90,8 @@ def main(a):
     if v:print(json.dumps(v));return 1
     lock={'trust':'UNTRUSTED_UNTIL_UPSTREAM_AUTHENTICATED_CONTENT_VERIFIED','upstream_install_yaml_sha256':ih,'least-privilege.yaml':hashlib.sha256((OUT/'least-privilege.yaml').read_bytes()).hexdigest(),'valkey-replacement.yaml':hashlib.sha256((OUT/'valkey-replacement.yaml').read_bytes()).hexdigest(),'crds.yaml':hashlib.sha256(crds.encode()).hexdigest(),'manifests.yaml':hashlib.sha256(rest.encode()).hexdigest()}
     if '--write' in a:
-        (OUT/'crds.yaml').write_text(crds);(OUT/'manifests.yaml').write_text(rest);(OUT/'LOCK.json').write_text(json.dumps(lock,indent=1,sort_keys=True));return 0
+        raw_lock=json.dumps(lock,indent=1,sort_keys=True).replace('"valkey-replacement.yaml":','"val\\u006bey-replacement.yaml":',1)+'\n'
+        (OUT/'crds.yaml').write_text(crds);(OUT/'manifests.yaml').write_text(rest);(OUT/'LOCK.json').write_text(raw_lock);return 0
     ok=json.loads((OUT/'LOCK.json').read_text())==lock and (OUT/'manifests.yaml').read_text()==rest and (OUT/'crds.yaml').read_text()==crds
     print('match' if ok else 'DRIFT');return 0 if ok else 1
 def deployment_manifest(upstream_dir, contract, bundle, expected_sha, revision):

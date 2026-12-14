@@ -7,6 +7,7 @@ Checks (all must pass; any missing/failed => FAIL => release blocked):
               Valkey MONITOR (redacted in-process; raw never stored) shows real cache commands from EACH of the three Argo pods' IPs.
   positive control THEN negative TLS: correct client cert + correct hostname handshake works; then no-client-cert, rogue-CA client cert, wrong server CA, hostname mismatch, plaintext are rejected.
 Usage: argocd_k8s_integration.py OUT.json VALKEY_IMAGE_TAG ARGOCD_IMAGE_TAG"""
+from contextlib import contextmanager
 import hashlib,json,os,runpy,re,secrets,shutil,socket,ssl,subprocess,sys,tempfile,threading,time,yaml
 from pathlib import Path
 
@@ -104,18 +105,87 @@ def prepare(valkey_image, argo_image=None):
     return yaml.safe_dump_all(docs,sort_keys=True)
 def sh(*a,inp=None,check=True,timeout=300,env=None):
     r=subprocess.run(list(a),input=inp,capture_output=True,text=True,timeout=timeout,env=env)
-    if check and r.returncode:raise RuntimeError(' '.join(a[:4])+' failed: '+r.stderr[-300:])
+    if check and r.returncode:
+        error=RuntimeError(' '.join(a[:4])+' failed: '+r.stderr[-300:])
+        error.returncode=r.returncode
+        raise error
     return r
 def kc(*a,**k):return sh('kubectl','--context',CTX,*a,**k)
 def wait(fn,secs,what):
-    end=time.time()+secs
+    end=time.time()+secs;last_error=None
     while time.time()<end:
         try:
             if fn():return True
-        except Exception:pass
+        except Exception as error:
+            last_error={'error_type':type(error).__name__,'signals':diagnostic_signals(str(error))}
         time.sleep(3)
-    raise RuntimeError('timeout: '+what)
+    error=RuntimeError('timeout: '+what)
+    error.wait_error=last_error
+    raise error
 CTX='kind-argocd-it'
+
+
+@contextmanager
+def redis_forward(t,identity):
+    """A fresh transport per control; readiness requires a verified positive probe."""
+    with socket.socket() as reservation:
+        reservation.bind(('127.0.0.1',0))
+        port=reservation.getsockname()[1]
+    process=subprocess.Popen(['kubectl','--context',CTX,'-n','argocd','port-forward',
+        '--address=127.0.0.1','svc/argocd-redis',f'{port}:6380'],
+        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        def ready():
+            if process.poll() is not None:raise RuntimeError('port-forward exited before positive control')
+            return probe(port,t,identity/'ca.crt',identity/'tls.crt',identity/'tls.key')
+        wait(ready,15,'port-forward positive control')
+        yield port
+    finally:
+        process.terminate()
+        try:process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill();process.wait(timeout=5)
+
+
+def fixture_ca_projected(host,expected):
+    """Do not start Git reconciliation until the exact public CA is readable."""
+    if host!='gitserver.argocd.svc.cluster.local' or not re.fullmatch('[a-f0-9]{64}',expected):
+        raise ValueError('Unapproved fixture trust input')
+    pod=kc('-n','argocd','get','pod','-l',PODS['argocd-repo-server'],'-o','jsonpath={.items[0].metadata.name}',timeout=10).stdout
+    if not re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,252}',pod):return False
+    path='/app/config/tls/'+host
+    return kc('-n','argocd','exec',pod,'--','sha256sum',path,timeout=10).stdout.split()==[expected,path]
+
+
+def project_destination_denied(application,project,namespace,server):
+    """Exact v3.6.3 destination rejection, bound to the attempted project/target."""
+    spec=application.get('spec',{})
+    if spec.get('project')!=project or spec.get('destination')!={'server':server,'namespace':namespace}:
+        return False
+    status=application.get('status',{})
+    expected=("application destination server '%s' and namespace '%s' do not match any of the allowed destinations in project '%s'" % (server,namespace,project))
+    return (status.get('operationState',{}).get('phase')!='Succeeded'
+            and any(c.get('type')=='InvalidSpecError' and c.get('message')==expected
+                    for c in status.get('conditions',[])))
+
+
+def integration_configs(repo_url):
+    """Synthetic enrollment must satisfy the unchanged environment admission rule."""
+    fixture=D.parents[2]/'tests/fixtures/tenant-isolation-inputs.json'
+    config=json.loads(fixture.read_text())
+    config.pop('purpose')
+    return [dict(config,project_id=pid,argocd_repo_url=repo_url,environment='integration')
+            for pid in ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222')]
+
+
+def crds_established():
+    """A fresh CRD may have no status.conditions yet; only explicit True passes."""
+    names={'applications.argoproj.io','appprojects.argoproj.io'}
+    objects=json.loads(kc('get','crd',*sorted(names),'-o','json').stdout).get('items',[])
+    return ({item.get('metadata',{}).get('name') for item in objects} == names
+            and len(objects)==len(names)
+            and all(any(c.get('type')=='Established' and c.get('status')=='True'
+                        for c in item.get('status',{}).get('conditions',[])) for item in objects))
 
 
 def write_json(path, value):
@@ -149,6 +219,102 @@ def probe(port,t,ca,cert=None,key=None,host='argocd-redis',plaintext=False):
     # that the server rejected a TLS identity or a plaintext protocol request.
     return reply.startswith((b'+PONG',b'-NOAUTH'))
 
+# Diagnostics expose only fixed classifications, never raw stderr, events or logs.
+DIAGNOSTIC_SIGNALS = {
+    'permission_denied': 'permission denied', 'exec_format': 'exec format error',
+    'missing_file': 'no such file or directory', 'connection_refused': 'connection refused',
+    'certificate_error': 'certificate', 'forbidden': 'forbidden',
+    'image_pull': 'failed to pull image', 'module_error': 'failed to load module',
+    'unknown_flag': 'unknown flag', 'api_kind_missing': 'no matches for kind',
+    'invalid_manifest': 'error validating', 'probe_failed': 'probe failed',
+    'invalid_object': 'is invalid', 'field_conflict': 'conflict',
+    'already_exists': 'alreadyexists', 'not_found': 'notfound',
+    'redis_client_certificate': '/app/config/redis-client/tls.crt',
+    'redis_probe_certificate': '/app/config/redis-probe/tls.crt',
+    'destination_not_allowed': 'do not match any of the allowed destinations',
+    'cache_discovery_denied': 'failed to list',
+    'environment_admission': 'tenant-service-environment-immutable',
+    'conditions_not_initialized': '.status.conditions accessor error',
+    'immutable_field': 'field is immutable', 'annotation_too_large': 'annotations: too long',
+    'read_only_filesystem': 'read-only file system', 'out_of_memory': 'out of memory',
+}
+DIAGNOSTIC_REASONS = {'Pending','Running','Succeeded','Failed','Unknown','Ready',
+    'ContainerCreating','PodInitializing','CrashLoopBackOff','ImagePullBackOff',
+    'ErrImagePull','CreateContainerConfigError','CreateContainerError','Error',
+    'Completed','OOMKilled','FailedScheduling','FailedMount','Unhealthy',
+    'BackOff','FailedCreate','Failed','Pulling','Pulled','Created','Started','Killing'}
+def diagnostic_signals(text):
+    # Bound classification work, discard keys, values, credentials and free text.
+    text = text[:8192].lower()
+    return [name for name, marker in DIAGNOSTIC_SIGNALS.items() if marker in text]
+
+def failure_diagnostics():
+    """At most eight requests, <= 5 seconds each; only projected status is retained."""
+    result = {'pods': [], 'events': [], 'logs': [], 'applications': [], 'collection_errors': []}
+    def request(*args):
+        try:
+            r = kc(*args, '--request-timeout=4s', check=False, timeout=5)
+            if r.returncode:
+                result['collection_errors'].append({'signals': diagnostic_signals(r.stderr)})
+                return None
+            return r.stdout
+        except Exception:
+            result['collection_errors'].append({'unavailable': True})
+            return None
+    def reason(value):
+        return value if value in DIAGNOSTIC_REASONS else 'other'
+    raw = request('-n','argocd','get','pods','-o','json')
+    names = {}
+    try:
+        for pod in json.loads(raw or '{"items":[]}')['items'][:16]:
+            component = pod.get('metadata',{}).get('labels',{}).get('app.kubernetes.io/name')
+            if component not in (*PODS, 'argocd-redis', 'argocd-redis-secret-init'):
+                continue
+            name = pod['metadata']['name']
+            if not re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,252}',name):continue
+            names[name] = component
+            status = pod.get('status',{})
+            containers = []
+            for item in status.get('initContainerStatuses',[]) + status.get('containerStatuses',[]):
+                state = item.get('state',{})
+                active = next((k for k in ('waiting','terminated','running') if k in state),'unknown')
+                containers.append({'ready': item.get('ready') is True,
+                    'restarts': min(max(int(item.get('restartCount',0)),0),100000),
+                    'state': active, 'reason': reason(state.get(active,{}).get('reason'))})
+            result['pods'].append({'component':component,'phase':reason(status.get('phase')),
+                'ready':any(c.get('type')=='Ready' and c.get('status')=='True' for c in status.get('conditions',[])),
+                'containers':containers[:8]})
+    except (ValueError,TypeError,KeyError):result['collection_errors'].append({'invalid_pods':True})
+    raw = request('-n','argocd','get','events','--field-selector=type=Warning','-o','json')
+    try:
+        for event in json.loads(raw or '{"items":[]}')['items'][-32:]:
+            obj = event.get('involvedObject',{})
+            if obj.get('name') in names:
+                result['events'].append({'component':names[obj['name']],
+                    'reason':reason(event.get('reason')),'signals':diagnostic_signals(event.get('message',''))})
+    except (ValueError,TypeError,KeyError):result['collection_errors'].append({'invalid_events':True})
+    # One bounded log request per relevant component; raw content is never saved.
+    logged = set()
+    for name, component in names.items():
+        if component in logged:continue
+        logged.add(component)
+        raw = request('-n','argocd','logs',name,'--all-containers=true','--tail=40','--limit-bytes=8192')
+        result['logs'].append({'component':component,'available':raw is not None,
+            'signals':diagnostic_signals(raw or '')})
+    raw = request('-n','argocd','get','applications','it','it-second','it-denied','-o','json')
+    try:
+        for app in json.loads(raw or '{"items":[]}').get('items',[])[:3]:
+            name=app.get('metadata',{}).get('name')
+            if name not in ('it','it-second','it-denied'):continue
+            status=app.get('status',{})
+            result['applications'].append({'name':name,
+                'sync':status.get('sync',{}).get('status') if status.get('sync',{}).get('status') in ('Synced','OutOfSync','Unknown') else 'other',
+                'conditions':[{'type':c.get('type') if c.get('type') in ('InvalidSpecError','ComparisonError','UnknownError','SyncError') else 'other',
+                               'signals':diagnostic_signals(c.get('message',''))} for c in status.get('conditions',[])[:8]]})
+    except (ValueError,TypeError,KeyError):result['collection_errors'].append({'invalid_applications':True})
+    return result
+
+
 def run(out,vimg,aimg=None):
     out=operator_path(out)
     if os.environ.get('GITHUB_ACTIONS')!='true' or os.environ.get('RUNNER_ENVIRONMENT')!='github-hosted':
@@ -165,25 +331,42 @@ def run(out,vimg,aimg=None):
     kind=packet/'tools/kind'
     os.environ['PATH']=str(kind.parent)+os.pathsep+os.environ['PATH']
     t=Path(tempfile.mkdtemp(dir=os.environ['RUNNER_TEMP']))
-    checks={};ev={};pf=None;mon=None;records=[];cluster_started=False
+    checks={};ev={};pf=None;mon=None;records=[];cluster_started=False;phase='pki'
     try:
         ids=pki(t)
+        phase='create_cluster'
         cluster_started=True
         sh(str(kind),'create','cluster','--name','argocd-it','--image',node['image'],'--wait','180s',timeout=400)
+        phase='verify_node_version'
         ev['server_version']=json.loads(kc('version','-o','json').stdout)['serverVersion']['gitVersion']
         checks['node_version_verified']=ev['server_version']=='v'+node['version']
         if not checks['node_version_verified']:raise RuntimeError('Kubernetes server version differs from the authenticated node lock')
+        phase='inspect_argocd_image'
         ev['argocd_image_id']=sh('docker','image','inspect',aimg,'--format','{{.Id}}').stdout.strip()
+        phase='inspect_valkey_image'
         vid=sh('docker','image','inspect',vimg,'--format','{{.Id}}').stdout.strip();ev['valkey_image_id']=vid
+        phase='load_controller_images'
         sh(str(kind),'load','docker-image','--name','argocd-it',vimg,aimg)
+        phase='create_namespace'
         kc('create','namespace','argocd')
+        phase='create_tls_secrets'
         for r,name in ROLES.items():
             d=ids[r];extra=['--from-file=tls.crt='+str(d/'tls.crt'),'--from-file=tls.key='+str(d/'tls.key'),'--from-file=ca.crt='+str(d/'ca.crt')]
             kc('-n','argocd','create','secret','generic',name,*extra)
-        kc('apply','--server-side','-f',str(ARGO/'crds.yaml'));kc('wait','--for=condition=Established','crd/applications.argoproj.io','crd/appprojects.argoproj.io','--timeout=60s');pm=t/'m.yaml';pm.write_text(prepare(vimg,aimg));kc('apply','-n','argocd','-f',str(pm))
+        phase='apply_crds'
+        kc('apply','--server-side','-f',str(ARGO/'crds.yaml'))
+        phase='wait_crds'
+        wait(crds_established,60,'CRD Established conditions')
+        phase='render_manifests'
+        pm=t/'m.yaml';pm.write_text(prepare(vimg,aimg))
+        phase='apply_manifests'
+        kc('apply','-n','argocd','-f',str(pm))
+        phase='valkey_ready'
         wait(lambda:kc('-n','argocd','get','pod','-l','app.kubernetes.io/name=argocd-redis','-o','jsonpath={.items[0].status.containerStatuses[0].ready}').stdout=='true',240,'valkey');checks['valkey_ready']=True
+        phase='argo_components_ready'
         for sel in PODS.values():kc('-n','argocd','wait','--for=condition=Ready','pod','-l',sel,'--timeout=300s')
         checks['argo_components_ready']=True
+        phase='cache_monitor'
         vpod=kc('-n','argocd','get','pod','-l','app.kubernetes.io/name=argocd-redis','-o','jsonpath={.items[0].metadata.name}').stdout
         mon=subprocess.Popen(['kubectl','--context',CTX,'-n','argocd','exec',vpod,'--','sh','-c','exec /usr/bin/valkey-cli --tls --cacert /app/config/redis-tls/ca.crt --cert /app/config/redis-probe/tls.crt --key /app/config/redis-probe/tls.key -p 6380 MONITOR'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
         def pump():
@@ -191,39 +374,47 @@ def run(out,vimg,aimg=None):
                 r=redact_line(l)
                 if r:records.append(r)
         threading.Thread(target=pump,daemon=True).start()
+        phase='git_fixture'
         repo_url='https://gitserver.argocd.svc.cluster.local/repo.git'
         host='gitserver.argocd.svc.cluster.local'
         fixture=t/'gitserver'
+        phase='verify_fixture_toolchain'
         go_archive=packet/INPUT_REVIEW['GO']
         if (go_archive.is_symlink() or go_archive.stat().st_size!=INPUT_REVIEW['GO_BYTES']
                 or INPUT_REVIEW['digest'](go_archive)!=INPUT_REVIEW['GO_SHA']):
             raise RuntimeError('Go fixture toolchain differs from its publisher pin')
+        phase='unpack_fixture_toolchain'
         sh('tar','--no-same-owner','-xzf',str(go_archive),'-C',str(t))
+        phase='build_fixture'
         sh(str(t/'go/bin/go'),'build','-trimpath','-o',str(fixture),str(ARGO/'git_https_fixture.go'),
            env={**os.environ,'GOROOT':str(t/'go'),'CGO_ENABLED':'0','GOTOOLCHAIN':'local',
                 'GOPROXY':'off','GOWORK':'off','GOENV':'off','GOCACHE':str(t/'go-cache')})
+        phase='generate_fixture_tls'
         sh('openssl','req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256','-nodes',
            '-keyout',str(t/'git.key'),'-out',str(t/'git.crt'),'-subj','/CN='+host,
            '-addext','subjectAltName=DNS:'+host,'-days','1')
+        phase='configure_fixture_tls'
         kc('-n','argocd','create','secret','tls','it-git-tls','--cert='+str(t/'git.crt'),'--key='+str(t/'git.key'))
         kc('-n','argocd','patch','configmap','argocd-tls-certs-cm','--type=merge',
            '--patch-file',str(write_json(t/'git-ca.json',{'data':{host:(t/'git.crt').read_text()}})))
+        phase='fixture_ca_projection'
+        expected_ca=hashlib.sha256((t/'git.crt').read_bytes()).hexdigest()
+        ev['fixture_ca_sha256']=expected_ca
+        wait(lambda:fixture_ca_projected(host,expected_ca),120,'fixture CA projection')
+        phase='project_enrollment'
         tenant=runpy.run_path(str(D.parents[2]/'scripts/render-tenant-isolation.py'))['render']
         enrollment=runpy.run_path(str(ARGO/'enrollment.py'))
-        fixture_path=D.parents[2]/'tests/fixtures/tenant-isolation-inputs.json'
-        # Both namespaces are synthetic and only exist in this hosted cluster.
-        configs=[]
-        for pid in ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'):
-            config=json.loads(fixture_path.read_text())
-            config.pop('purpose')
-            configs.append(dict(config,project_id=pid,argocd_repo_url=repo_url))
+        # Both namespaces are synthetic and only exist in this ephemeral cluster.
+        configs=integration_configs(repo_url)
         projects=[enrollment['project_namespace'](c['project_id']) for c in configs]
         for config in configs:
             kc('apply','-f','-',inp=yaml.safe_dump_all(tenant(config)))
         kc('apply','-f','-',inp=yaml.safe_dump_all(enrollment['render'](configs,tenant)))
         denied=dict(configs[0],project_id='33333333-3333-4333-8333-333333333333')
         kc('apply','-f','-',inp=yaml.safe_dump_all(tenant(denied)))
+        phase='authorized_project_rbac'
         checks['authorized_project_rbac']=rbac_checks(projects,'cf-33333333-3333-4333-8333-333333333333')
+        phase='git_fixture_pod'
         helper=yaml.safe_load("""
 apiVersion: v1
 kind: Pod
@@ -288,50 +479,91 @@ spec:
             status=kc('-n','argocd','get','application',name,'-o','jsonpath={.status.sync.status}/{.status.health.status}').stdout
             return status=='Synced/Healthy' and kc('-n',namespace,'get','cm','it-config','-o','jsonpath={.data.v}').stdout==version
 
+        phase='fixture_first_commit'
         rev=commit('1')
         application('it',projects[0],projects[0],rev,'chart')
         application('it-second',projects[1],projects[1],rev,'overlay')
         application('it-denied',projects[0],projects[1],rev,'chart')
+        phase='app_synced_healthy'
         wait(lambda:synced('it',projects[0],'1'),300,'first project sync')
         checks['app_synced_healthy']=True
+        phase='second_project_synced'
         wait(lambda:synced('it-second',projects[1],'1'),300,'second project sync')
         checks['second_project_synced']=True
         def destination_denied():
-            status=json.loads(kc('-n','argocd','get','application','it-denied','-o','json').stdout).get('status',{})
-            return any(c['type']=='InvalidSpecError' and 'destination' in c['message'].lower() and 'not permitted' in c['message'].lower()
-                       for c in status.get('conditions',[]))
+            application=json.loads(kc('-n','argocd','get','application','it-denied','-o','json').stdout)
+            return project_destination_denied(application,projects[0],projects[1],enrollment['SERVER'])
+        phase='cross_project_destination_denied'
         wait(destination_denied,120,'cross-project destination denied')
         checks['cross_project_destination_denied']=True
+        phase='second_commit_reconciled'
         application('it',projects[0],projects[0],commit('2'),'chart')
         wait(lambda:synced('it',projects[0],'2') and synced('it-second',projects[1],'1'),300,'second commit with project isolation')
         checks['second_commit_reconciled']=True
         sh('sh','-c',f"kubectl --context {CTX} -n argocd create --raw /api/v1/namespaces/argocd/services/https:argocd-server:443/proxy/api/v1/session -f - <<'J' >/dev/null 2>&1 || true\n{json.dumps({'username':'nobody','password':'x'})}\nJ")   # failed login: server records the attempt in the cache (no credential used)
         time.sleep(10)
+        phase='cache_operations'
         ips={n:kc('-n','argocd','get','pod','-l',s,'-o','jsonpath={.items[0].status.podIP}').stdout for n,s in PODS.items()}
         ev['cache_operations_redacted']=monitor_evidence(records,ips)
         for n in PODS:checks[f'cache_ops:{n}']=bool(ev['cache_operations_redacted'][n])
         # TLS probes via port-forward: positive control first, then negatives
-        port=16000+secrets.randbelow(2000);pf=subprocess.Popen(['kubectl','--context',CTX,'-n','argocd','port-forward','svc/argocd-redis',f'{port}:6380'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(5)
+        phase='tls_port_forward'
         c=ids['client-server'];ca=c/'ca.crt'
-        checks['positive_control_handshake']=probe(port,t,ca,c/'tls.crt',c/'tls.key')
+        phase='positive_control_handshake'
+        with redis_forward(t,c) as port:
+            checks['positive_control_handshake']=probe(port,t,ca,c/'tls.crt',c/'tls.key')
         if checks['positive_control_handshake']:
+            phase='generate_negative_tls_material'
             rg=t/'rogue';rg.mkdir();sh('openssl','req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256','-nodes','-keyout',str(rg/'ca.key'),'-out',str(rg/'ca.crt'),'-subj','/CN=rogue','-days','1')
             sh('openssl','req','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256','-nodes','-keyout',str(rg/'c.key'),'-out',str(rg/'c.csr'),'-subj','/CN=rogue-client');(rg/'x').write_text('extendedKeyUsage=clientAuth\n')
             sh('openssl','x509','-req','-in',str(rg/'c.csr'),'-CA',str(rg/'ca.crt'),'-CAkey',str(rg/'ca.key'),'-CAcreateserial','-out',str(rg/'c.crt'),'-days','1','-extfile',str(rg/'x'))
-            checks['neg:no_client_cert']=not probe(port,t,ca)
-            checks['neg:rogue_ca_client_cert']=not probe(port,t,ca,rg/'c.crt',rg/'c.key')
-            checks['neg:wrong_server_ca']=not probe(port,t,rg/'ca.crt',c/'tls.crt',c/'tls.key')
-            checks['neg:hostname_mismatch']=not probe(port,t,ca,c/'tls.crt',c/'tls.key',host='evil-redis')
-            checks['neg:plaintext']=not probe(port,t,ca,plaintext=True)
-            checks['positive_control_after_negatives']=probe(port,t,ca,c/'tls.crt',c/'tls.key')
+            phase='neg:no_client_cert'
+            with redis_forward(t,c) as port:
+                checks['neg:no_client_cert']=not probe(port,t,ca)
+            phase='neg:rogue_ca_client_cert'
+            with redis_forward(t,c) as port:
+                checks['neg:rogue_ca_client_cert']=not probe(port,t,ca,rg/'c.crt',rg/'c.key')
+            phase='neg:wrong_server_ca'
+            with redis_forward(t,c) as port:
+                checks['neg:wrong_server_ca']=not probe(port,t,rg/'ca.crt',c/'tls.crt',c/'tls.key')
+            phase='neg:hostname_mismatch'
+            with redis_forward(t,c) as port:
+                checks['neg:hostname_mismatch']=not probe(port,t,ca,c/'tls.crt',c/'tls.key',host='evil-redis')
+            phase='neg:plaintext'
+            with redis_forward(t,c) as port:
+                checks['neg:plaintext']=not probe(port,t,ca,plaintext=True)
+            phase='positive_control_after_negatives'
+            with redis_forward(t,c) as port:
+                checks['positive_control_after_negatives']=probe(port,t,ca,c/'tls.crt',c/'tls.key')
     except Exception as e:
         ev['error_type']=type(e).__name__
+        ev['failure_phase']=phase
+        ev['error_signals']=diagnostic_signals(str(e))
+        if type(getattr(e,'returncode',None)) is int:ev['command_returncode']=e.returncode
+        if getattr(e,'wait_error',None):ev['last_readiness_error']=e.wait_error
+        checks['integration_exception']=False
+        if cluster_started:
+            try:ev['failure_diagnostics']=failure_diagnostics()
+            except Exception as diagnostic_error:ev['diagnostic_error_type']=type(diagnostic_error).__name__
         print('Hosted integration failed after checks:', ', '.join(checks), file=sys.stderr)
     finally:
-        for p in(mon,pf):
-            if p:p.terminate()
-        if cluster_started:sh(str(kind),'delete','cluster','--name','argocd-it',check=False)
-        shutil.rmtree(t,ignore_errors=True)
-    res={**evaluate(checks,required_checks()),'checks':checks,'evidence':ev,'argo_manifests_sha256':hashlib.sha256((ARGO/'manifests.yaml').read_bytes()).hexdigest(),'kind_sha256':KIND_SHA,'node_image':node['image'],'node_version':node['version'],'node_lock_sha256':hashlib.sha256(NODE_LOCK.read_bytes()).hexdigest()}
-    Path(out).write_text(json.dumps(res,indent=1));print(res['status'],res['failed'],res['missing']);return 0 if res['status']=='PASS' else 1
+        outcome=evaluate(checks,required_checks())
+        if outcome['status']=='FAIL' and 'failure_phase' not in ev:
+            ev['failure_phase']=(outcome['failed']+outcome['missing'])[0]
+            if cluster_started:
+                try:ev['failure_diagnostics']=failure_diagnostics()
+                except Exception as diagnostic_error:ev['diagnostic_error_type']=type(diagnostic_error).__name__
+        res={**outcome,'checks':checks,'evidence':ev,'argo_manifests_sha256':hashlib.sha256((ARGO/'manifests.yaml').read_bytes()).hexdigest(),'kind_sha256':KIND_SHA,'node_image':node['image'],'node_version':node['version'],'node_lock_sha256':hashlib.sha256(NODE_LOCK.read_bytes()).hexdigest()}
+        # Write before deleting the only source of pod/event/log diagnostics.
+        try:
+            Path(out).write_text(json.dumps(res,indent=1))
+        finally:
+            try:
+                for p in(mon,pf):
+                    if p:p.terminate()
+            finally:
+                try:
+                    if cluster_started:sh(str(kind),'delete','cluster','--name','argocd-it',check=False,timeout=60)
+                finally:shutil.rmtree(t,ignore_errors=True)
+    print(res['status'],res['failed'],res['missing']);return 0 if res['status']=='PASS' else 1
 if __name__=='__main__':sys.exit(run(*sys.argv[1:]))

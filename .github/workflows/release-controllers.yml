@@ -461,6 +461,9 @@ jobs:
           done
           python3 -I deploy/release/valkey-core/trivy_evidence.py diagnostics \
             "$RUNNER_TEMP" "$out/trivy-db-metadata-diagnostics.json"
+          if test -f "$RUNNER_TEMP/argocd-k8s-integration.json"; then
+            cp -- "$RUNNER_TEMP/argocd-k8s-integration.json" "$out/argocd-k8s-integration.json"
+          fi
 
       - name: Upload sanitized controller scan diagnostics
         if: always()

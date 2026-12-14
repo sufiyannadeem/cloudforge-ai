@@ -189,6 +189,7 @@ spec:
       nodeSelector:
         kubernetes.io/os: linux
       securityContext:
+        fsGroup: 999
         runAsNonRoot: true
         runAsUser: 999
         seccompProfile:

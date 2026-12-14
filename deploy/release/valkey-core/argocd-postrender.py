@@ -17,6 +17,7 @@ def main():
     docs=[d for d in yaml.safe_load_all(sys.stdin.read()) if d];out=[];seen=set()
     for d in docs:
         k,n=d['kind'],d['metadata']['name']
+        if k=='ConfigMap' and (n=='argocd-cm' or n.endswith('-argocd-cm')):d.setdefault('data',{})['resource.respectRBAC']='strict'
         if k=='ConfigMap' and n.endswith('-redis-health-configmap'):seen.add('hc');continue
         if k in('Deployment','StatefulSet'):
             spec=d['spec']['template']['spec'];c0=spec['containers'][0]
@@ -33,9 +34,11 @@ def main():
                 c0['securityContext'].update(allowPrivilegeEscalation=False,readOnlyRootFilesystem=True,runAsNonRoot=True,runAsUser=999,runAsGroup=999,capabilities={'drop':['ALL']},seccompProfile={'type':'RuntimeDefault'})
                 c0['resources']={'requests':{'cpu':'25m','memory':'128Mi'},'limits':{'cpu':'250m','memory':'256Mi'}}
                 spec['automountServiceAccountToken']=False
+                spec.setdefault('securityContext',{})['fsGroup']=999
             for key,(short,secret) in CLIENT.items():
                 if d['metadata'].get('labels',{}).get('app.kubernetes.io/name')==key:
                     seen.add(short)
+                    spec.setdefault('securityContext',{})['fsGroup']=999
                     for c in spec['containers']:
                         a=c.get('args') or []
                         if any('redis-insecure-skip-tls-verify' in x for x in a):fail('insecure skip verify in '+n)
