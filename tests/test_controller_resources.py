@@ -75,3 +75,12 @@ def test_committed_manifests_are_idempotent(filename):
 def test_non_workload_unchanged():
     doc = {"kind": "ConfigMap", "data": {"key": "value"}}
     assert apply(copy.deepcopy(doc)) == doc
+
+
+def test_copyutil_budget_covers_hardened_binary():
+    cpu, mem, mem_limit, storage, storage_limit = profiles["copyutil"]
+    assert cpu == "25m"
+    assert mem in {"128Mi", "256Mi", "512Mi"}
+    assert mem_limit == "512Mi"
+    assert storage in {"320Mi", "384Mi", "512Mi"}
+    assert storage_limit == "512Mi"
