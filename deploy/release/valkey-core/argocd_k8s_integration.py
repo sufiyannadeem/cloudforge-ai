@@ -241,16 +241,17 @@ DIAGNOSTIC_SIGNALS = {
 DIAGNOSTIC_REASONS = {'Pending','Running','Succeeded','Failed','Unknown','Ready',
     'ContainerCreating','PodInitializing','CrashLoopBackOff','ImagePullBackOff',
     'ErrImagePull','CreateContainerConfigError','CreateContainerError','Error',
-    'Completed','OOMKilled','FailedScheduling','FailedMount','Unhealthy',
-    'BackOff','FailedCreate','Failed','Pulling','Pulled','Created','Started','Killing'}
+    'Completed','OOMKilled','Evicted','ContainerStatusUnknown','FailedScheduling',
+    'FailedMount','Unhealthy','BackOff','FailedCreate','Pulling','Pulled',
+    'Created','Started','Killing'}
 def diagnostic_signals(text):
     # Bound classification work, discard keys, values, credentials and free text.
-    text = text[:8192].lower()
+    text = text[:8192].lower().replace('initialized tls certificate', '')
     return [name for name, marker in DIAGNOSTIC_SIGNALS.items() if marker in text]
 
 def failure_diagnostics():
-    """At most eight requests, <= 5 seconds each; only projected status is retained."""
-    result = {'pods': [], 'events': [], 'logs': [], 'applications': [], 'collection_errors': []}
+    """Bounded diagnostic requests <= 5 seconds each; only projected status and signals are retained."""
+    result = {'pods': [], 'events': [], 'logs': [], 'init_logs': [], 'applications': [], 'collection_errors': []}
     def request(*args):
         try:
             r = kc(*args, '--request-timeout=4s', check=False, timeout=5)
@@ -265,6 +266,7 @@ def failure_diagnostics():
         return value if value in DIAGNOSTIC_REASONS else 'other'
     raw = request('-n','argocd','get','pods','-o','json')
     names = {}
+    init_targets = []
     try:
         for pod in json.loads(raw or '{"items":[]}')['items'][:16]:
             component = pod.get('metadata',{}).get('labels',{}).get('app.kubernetes.io/name')
@@ -275,12 +277,27 @@ def failure_diagnostics():
             names[name] = component
             status = pod.get('status',{})
             containers = []
-            for item in status.get('initContainerStatuses',[]) + status.get('containerStatuses',[]):
+            for is_init, item in [(True, x) for x in status.get('initContainerStatuses',[])] + [(False, x) for x in status.get('containerStatuses',[])]:
                 state = item.get('state',{})
                 active = next((k for k in ('waiting','terminated','running') if k in state),'unknown')
-                containers.append({'ready': item.get('ready') is True,
+                entry = {'ready': item.get('ready') is True,
                     'restarts': min(max(int(item.get('restartCount',0)),0),100000),
-                    'state': active, 'reason': reason(state.get(active,{}).get('reason'))})
+                    'state': active, 'reason': reason(state.get(active,{}).get('reason'))}
+                if is_init:
+                    entry['init'] = True
+                cname = item.get('name')
+                if isinstance(cname, str) and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}', cname):
+                    entry['name'] = cname
+                if active == 'terminated' and type(state[active].get('exitCode')) is int:
+                    entry['exit_code'] = state[active]['exitCode']
+                last_term = (item.get('lastState') or {}).get('terminated') or {}
+                if last_term:
+                    entry['last_reason'] = reason(last_term.get('reason'))
+                    if type(last_term.get('exitCode')) is int:
+                        entry['last_exit_code'] = last_term['exitCode']
+                if is_init and 'name' in entry and len(init_targets) < 4:
+                    init_targets.append((name, component, entry['name'], entry['restarts'] > 0 or bool(last_term)))
+                containers.append(entry)
             result['pods'].append({'component':component,'phase':reason(status.get('phase')),
                 'ready':any(c.get('type')=='Ready' and c.get('status')=='True' for c in status.get('conditions',[])),
                 'containers':containers[:8]})
@@ -301,6 +318,14 @@ def failure_diagnostics():
         raw = request('-n','argocd','logs',name,'--all-containers=true','--tail=40','--limit-bytes=8192')
         result['logs'].append({'component':component,'available':raw is not None,
             'signals':diagnostic_signals(raw or '')})
+    for name, component, cname, has_previous in init_targets:
+        raw = request('-n','argocd','logs',name,'-c',cname,'--tail=40','--limit-bytes=8192')
+        result['init_logs'].append({'component':component,'container':cname,'previous':False,
+            'available':raw is not None,'signals':diagnostic_signals(raw or '')})
+        if has_previous:
+            prev = request('-n','argocd','logs',name,'-c',cname,'--previous','--tail=40','--limit-bytes=8192')
+            result['init_logs'].append({'component':component,'container':cname,'previous':True,
+                'available':prev is not None,'signals':diagnostic_signals(prev or '')})
     raw = request('-n','argocd','get','applications','it','it-second','it-denied','-o','json')
     try:
         for app in json.loads(raw or '{"items":[]}').get('items',[])[:3]:

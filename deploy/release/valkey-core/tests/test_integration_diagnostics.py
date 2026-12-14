@@ -12,6 +12,7 @@ def test_classification_never_returns_raw_text():
     assert K.diagnostic_signals(text)==['permission_denied','certificate_error']
     assert token not in json.dumps(K.diagnostic_signals(text))
     assert K.diagnostic_signals('x'*8192+'permission denied')==[]
+    assert K.diagnostic_signals('{"level":"info","msg":"Initialized TLS certificate"}')==[]
 
 def test_real_subprocess_error_is_classified_without_disclosing_payload():
     with pytest.raises(RuntimeError) as e:
@@ -37,8 +38,52 @@ def test_projected_pods_events_and_logs(monkeypatch):
     assert result['pods'][0]['containers'][0]['reason']=='CrashLoopBackOff'
     assert result['events'][0]['signals']==['probe_failed']
     assert result['logs'][0]['signals']==['permission_denied']
+    assert result['init_logs']==[]
     assert all(kwargs['timeout']==5 for _,kwargs in calls)
     assert any('--limit-bytes=8192' in args for args,_ in calls)
+
+def test_init_container_diagnostics_and_previous_logs(monkeypatch):
+    secret='SECRET_TOKEN'
+    pod={
+        'metadata':{'name':'argocd-repo-server-test','labels':{'app.kubernetes.io/name':'argocd-repo-server'}},
+        'status':{
+            'phase':'Pending',
+            'conditions':[{'type':'Ready','status':'False'}],
+            'initContainerStatuses':[{
+                'name':'copyutil','ready':False,'restartCount':5,
+                'state':{'waiting':{'reason':'CrashLoopBackOff','message':secret}},
+                'lastState':{'terminated':{'reason':'OOMKilled','exitCode':137,'message':secret}},
+            }],
+            'containerStatuses':[{
+                'name':'argocd-repo-server','ready':False,'restartCount':0,
+                'state':{'waiting':{'reason':'PodInitializing'}},
+            }],
+        },
+    }
+    calls=[]
+    def kc(*args,**kwargs):
+        calls.append(args)
+        if 'pods' in args:return SimpleNamespace(returncode=0,stdout=json.dumps({'items':[pod]}),stderr='')
+        if 'events' in args:return SimpleNamespace(returncode=0,stdout=json.dumps({'items':[]}),stderr='')
+        if 'applications' in args:return SimpleNamespace(returncode=0,stdout=json.dumps({'items':[]}),stderr='')
+        if '--previous' in args and 'copyutil' in args:
+            return SimpleNamespace(returncode=0,stdout='out of memory '+secret,stderr='')
+        if '-c' in args and 'copyutil' in args:
+            return SimpleNamespace(returncode=0,stdout='permission denied '+secret,stderr='')
+        return SimpleNamespace(returncode=1,stdout='',stderr='NotFound '+secret)
+    monkeypatch.setattr(K,'kc',kc)
+    result=K.failure_diagnostics()
+    assert secret not in json.dumps(result)
+    init_entry=result['pods'][0]['containers'][0]
+    assert init_entry['init'] is True
+    assert init_entry['name']=='copyutil'
+    assert init_entry['reason']=='CrashLoopBackOff'
+    assert init_entry['last_reason']=='OOMKilled'
+    assert init_entry['last_exit_code']==137
+    assert result['init_logs']==[
+        {'component':'argocd-repo-server','container':'copyutil','previous':False,'available':True,'signals':['permission_denied']},
+        {'component':'argocd-repo-server','container':'copyutil','previous':True,'available':True,'signals':['out_of_memory']},
+    ]
 
 def test_diagnostic_transport_failure_is_bounded_and_sanitized(monkeypatch):
     def fail(*args,**kwargs):raise subprocess.TimeoutExpired('SECRET',5)

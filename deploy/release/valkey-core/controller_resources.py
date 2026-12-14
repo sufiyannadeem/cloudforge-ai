@@ -12,7 +12,7 @@ PROFILES = {
     "argocd-notifications-controller": ("50m", "64Mi", "128Mi", "64Mi", "256Mi"),
     "redis": ("25m", "128Mi", "256Mi", "64Mi", "256Mi"),
     "secret-init": ("25m", "64Mi", "128Mi", "32Mi", "128Mi"),
-    "copyutil": ("25m", "32Mi", "64Mi", "32Mi", "128Mi"),
+    "copyutil": ("25m", "128Mi", "512Mi", "320Mi", "512Mi"),
 }
 
 
