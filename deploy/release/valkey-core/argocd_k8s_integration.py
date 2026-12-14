@@ -224,7 +224,8 @@ DIAGNOSTIC_SIGNALS = {
     'permission_denied': 'permission denied', 'exec_format': 'exec format error',
     'missing_file': 'no such file or directory', 'connection_refused': 'connection refused',
     'certificate_error': 'certificate', 'forbidden': 'forbidden',
-    'image_pull': 'failed to pull image', 'module_error': 'failed to load module',
+    'image_pull': 'failed to pull image', 'image_never_pull': 'not present with pull policy of never',
+    'module_error': 'failed to load module',
     'unknown_flag': 'unknown flag', 'api_kind_missing': 'no matches for kind',
     'invalid_manifest': 'error validating', 'probe_failed': 'probe failed',
     'invalid_object': 'is invalid', 'field_conflict': 'conflict',
@@ -240,7 +241,7 @@ DIAGNOSTIC_SIGNALS = {
 }
 DIAGNOSTIC_REASONS = {'Pending','Running','Succeeded','Failed','Unknown','Ready',
     'ContainerCreating','PodInitializing','CrashLoopBackOff','ImagePullBackOff',
-    'ErrImagePull','CreateContainerConfigError','CreateContainerError','Error',
+    'ErrImagePull','ErrImageNeverPull','CreateContainerConfigError','CreateContainerError','Error',
     'Completed','OOMKilled','Evicted','ContainerStatusUnknown','FailedScheduling',
     'FailedMount','Unhealthy','BackOff','FailedCreate','Pulling','Pulled',
     'Created','Started','Killing'}
@@ -340,6 +341,49 @@ def failure_diagnostics():
     return result
 
 
+
+def _kind_load_ref(ref, service, expected_id):
+    """Tag immutable @sha256 controller digests as deterministic :ctrl-<12hex> local tags for kind load."""
+    if '@sha256:' not in ref:
+        return ref
+    repo, digest = ref.split('@sha256:', 1)
+    if ':' in repo.rsplit('/', 1)[-1]:
+        repo = repo[:repo.rfind(':')]
+    if not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise ValueError(f'Invalid controller digest reference for {service}')
+    if not re.fullmatch(r'sha256:[0-9a-f]{64}', expected_id):
+        raise ValueError(f'Invalid inspected image ID for {service}')
+    local_ref = f'{repo}:ctrl-{digest[:12]}'
+    sh('docker', 'tag', ref, local_ref)
+    if sh('docker', 'image', 'inspect', local_ref, '--format', '{{.Id}}').stdout.strip() != expected_id:
+        raise RuntimeError(f'Retagged {service} image ID mismatch')
+    return local_ref
+
+
+def _verify_kind_loaded_images(expected_by_ref):
+    """Enforce single-node Kind cluster invariant and verify exact loaded image IDs via crictl."""
+    nodes = json.loads(kc('get', 'nodes', '-o', 'json').stdout).get('items', [])
+    if len(nodes) != 1:
+        raise RuntimeError(f'Expected single-node Kind cluster for image verification, got {len(nodes)}')
+    for node in nodes:
+        node_name = node['metadata']['name']
+        if not re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,252}', node_name):
+            raise ValueError('Invalid Kind node name')
+        loaded = json.loads(sh('docker', 'exec', node_name, 'crictl', 'images', '--digests', '-o', 'json', timeout=60).stdout)
+        loaded_by_tag = {
+            tag: img.get('id')
+            for img in loaded.get('images', [])
+            for tag in (img.get('repoTags') or [])
+        }
+        missing = []
+        for ref, expected_id in expected_by_ref.items():
+            candidates = (ref,) if '/' in ref.split(':', 1)[0] else (ref, f'docker.io/library/{ref}')
+            if not any(loaded_by_tag.get(c) == expected_id for c in candidates):
+                missing.append(ref)
+        if missing:
+            raise RuntimeError(f'Controller image IDs missing on Kind node {node_name}: ' + ', '.join(sorted(missing)))
+
+
 def run(out,vimg,aimg=None):
     out=operator_path(out)
     if os.environ.get('GITHUB_ACTIONS')!='true' or os.environ.get('RUNNER_ENVIRONMENT')!='github-hosted':
@@ -367,11 +411,14 @@ def run(out,vimg,aimg=None):
         checks['node_version_verified']=ev['server_version']=='v'+node['version']
         if not checks['node_version_verified']:raise RuntimeError('Kubernetes server version differs from the authenticated node lock')
         phase='inspect_argocd_image'
-        ev['argocd_image_id']=sh('docker','image','inspect',aimg,'--format','{{.Id}}').stdout.strip()
+        aid=sh('docker','image','inspect',aimg,'--format','{{.Id}}').stdout.strip();ev['argocd_image_id']=aid
         phase='inspect_valkey_image'
         vid=sh('docker','image','inspect',vimg,'--format','{{.Id}}').stdout.strip();ev['valkey_image_id']=vid
         phase='load_controller_images'
-        sh(str(kind),'load','docker-image','--name','argocd-it',vimg,aimg)
+        load_vimg=_kind_load_ref(vimg,'valkey-core',vid)
+        load_aimg=_kind_load_ref(aimg,'argocd',aid)
+        sh(str(kind),'load','docker-image','--name','argocd-it',load_vimg,load_aimg)
+        _verify_kind_loaded_images({load_vimg:vid,load_aimg:aid})
         phase='create_namespace'
         kc('create','namespace','argocd')
         phase='create_tls_secrets'
@@ -383,7 +430,7 @@ def run(out,vimg,aimg=None):
         phase='wait_crds'
         wait(crds_established,60,'CRD Established conditions')
         phase='render_manifests'
-        pm=t/'m.yaml';pm.write_text(prepare(vimg,aimg))
+        pm=t/'m.yaml';pm.write_text(prepare(load_vimg,load_aimg))
         phase='apply_manifests'
         kc('apply','-n','argocd','-f',str(pm))
         phase='valkey_ready'

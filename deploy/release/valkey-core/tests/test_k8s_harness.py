@@ -57,3 +57,112 @@ def test_patched_digest_pinned_node_accepts_exact_sources_only(tmp_path):
     f.write_text(_j.dumps(dict(lock,image='kindest/node:v1.35.11')))
     with pytest.raises(SystemExit):
         K.load_node(f)
+
+
+def test_kind_load_ref_retags_immutable_digest_and_verifies_image_id(monkeypatch):
+    from types import SimpleNamespace
+    import pytest
+    digest = '9' * 64
+    ref = f'ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core@sha256:{digest}'
+    expected_id = 'sha256:' + 'f' * 64
+    calls = []
+
+    def fake_sh(*args, **kwargs):
+        calls.append(args)
+        if args[:3] == ('docker', 'image', 'inspect'):
+            return SimpleNamespace(stdout=expected_id + '\n', stderr='', returncode=0)
+        return SimpleNamespace(stdout='', stderr='', returncode=0)
+
+    monkeypatch.setattr(K, 'sh', fake_sh)
+    assert K._kind_load_ref(ref, 'valkey-core', expected_id) == f'ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core:ctrl-{digest[:12]}'
+    assert calls[0] == ('docker', 'tag', ref, f'ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core:ctrl-{digest[:12]}')
+    assert K._kind_load_ref('cloudforge-valkey-core:release', 'valkey-core', expected_id) == 'cloudforge-valkey-core:release'
+
+    monkeypatch.setattr(K, 'sh', lambda *a, **k: SimpleNamespace(stdout='sha256:' + '0' * 64 + '\n', stderr='', returncode=0))
+    with pytest.raises(RuntimeError, match='Retagged valkey-core image ID mismatch'):
+        K._kind_load_ref(ref, 'valkey-core', expected_id)
+
+
+def test_verify_kind_loaded_images_enforces_single_node_and_exact_crictl_id(monkeypatch):
+    from types import SimpleNamespace
+    import pytest
+    vid = 'sha256:' + '1' * 64
+    aid = 'sha256:' + '2' * 64
+    crictl_out = _j.dumps({'images': [
+        {'id': vid, 'repoTags': ['ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core:ctrl-aaaaaaaaaaaa']},
+        {'id': aid, 'repoTags': ['docker.io/library/cloudforge-argocd:release']},
+    ]})
+    monkeypatch.setattr(K, 'kc', lambda *a, **k: SimpleNamespace(stdout=_j.dumps({'items': [{'metadata': {'name': 'argocd-it-control-plane'}}]})))
+    monkeypatch.setattr(K, 'sh', lambda *a, **k: SimpleNamespace(stdout=crictl_out, stderr='', returncode=0))
+    K._verify_kind_loaded_images({
+        'ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core:ctrl-aaaaaaaaaaaa': vid,
+        'cloudforge-argocd:release': aid,
+    })
+    with pytest.raises(RuntimeError, match='missing on Kind node argocd-it-control-plane'):
+        K._verify_kind_loaded_images({'ghcr.io/sufiyannadeem/cloudforge-ai/argocd@sha256:' + 'b' * 64: aid})
+    for count in (0, 2):
+        items = [{'metadata': {'name': f'node-{i}'}} for i in range(count)]
+        monkeypatch.setattr(K, 'kc', lambda *a, items=items, **k: SimpleNamespace(stdout=_j.dumps({'items': items})))
+        with pytest.raises(RuntimeError, match=f'Expected single-node Kind cluster.*got {count}'):
+            K._verify_kind_loaded_images({'cloudforge-argocd:release': aid})
+
+
+def test_run_loads_and_renders_digest_controllers_via_retagged_local_refs(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    monkeypatch.setenv('RUNNER_ENVIRONMENT', 'github-hosted')
+    monkeypatch.setenv('ARGO_INPUTS', str(tmp_path))
+    monkeypatch.setenv('RUNNER_TEMP', str(tmp_path))
+    monkeypatch.setattr(K, 'operator_path', lambda p: Path(p))
+    monkeypatch.setattr(K, 'authenticate_node', lambda _: None)
+    monkeypatch.setitem(K.INPUT_REVIEW, 'TOOLS', {})
+    monkeypatch.setattr(K, 'pki', lambda _: {r: tmp_path for r in K.ROLES})
+    monkeypatch.setattr(K, 'crds_established', lambda: True)
+    monkeypatch.setattr(K, 'failure_diagnostics', lambda: {'pods': []})
+
+    v_digest, a_digest = '1' * 64, '2' * 64
+    vref = f'ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core@sha256:{v_digest}'
+    aref = f'ghcr.io/sufiyannadeem/cloudforge-ai/argocd@sha256:{a_digest}'
+    vid, aid = 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64
+    v_tag = f'ghcr.io/sufiyannadeem/cloudforge-ai/valkey-core:ctrl-{v_digest[:12]}'
+    a_tag = f'ghcr.io/sufiyannadeem/cloudforge-ai/argocd:ctrl-{a_digest[:12]}'
+    node = K.load_node()
+    sh_calls = []
+    applied = []
+
+    def fake_sh(*args, **kwargs):
+        sh_calls.append(args)
+        if args[:3] == ('docker', 'image', 'inspect'):
+            return SimpleNamespace(stdout=(vid if args[3] in (vref, v_tag) else aid) + '\n', stderr='', returncode=0)
+        if args[:4] == ('docker', 'exec', 'argocd-it-control-plane', 'crictl'):
+            return SimpleNamespace(stdout=_j.dumps({'images': [
+                {'id': vid, 'repoTags': [v_tag]},
+                {'id': aid, 'repoTags': [a_tag]},
+            ]}), stderr='', returncode=0)
+        return SimpleNamespace(stdout='', stderr='', returncode=0)
+
+    def fake_kc(*args, **kwargs):
+        if args[:2] == ('version', '-o'):
+            return SimpleNamespace(stdout=_j.dumps({'serverVersion': {'gitVersion': 'v' + node['version']}}), stderr='', returncode=0)
+        if args[:2] == ('get', 'nodes'):
+            return SimpleNamespace(stdout=_j.dumps({'items': [{'metadata': {'name': 'argocd-it-control-plane'}}]}), stderr='', returncode=0)
+        if 'apply' in args and '-f' in args:
+            manifest_file = Path(args[args.index('-f') + 1])
+            if manifest_file.name == 'm.yaml':
+                applied.append(manifest_file.read_text(encoding='utf-8'))
+        if 'argocd-redis' in args and 'get' in args:
+            raise RuntimeError('stop-after-apply')
+        return SimpleNamespace(stdout='', stderr='', returncode=0)
+
+    monkeypatch.setattr(K, 'sh', fake_sh)
+    monkeypatch.setattr(K, 'kc', fake_kc)
+    monkeypatch.setattr(K, 'wait', lambda fn, secs, what: True if what == 'CRD Established conditions' else fn())
+    out = tmp_path / 'out.json'
+    assert K.run(out, vref, aref) == 1
+    assert any(c[1:4] == ('load', 'docker-image', '--name') and c[5:] == (v_tag, a_tag) for c in sh_calls)
+    assert len(applied) == 1
+    docs = [d for d in yaml.safe_load_all(applied[0]) if d and d['kind'] in ('Deployment', 'StatefulSet', 'Job')]
+    imgs = {(c['image'], c.get('imagePullPolicy')) for d in docs for c in d['spec']['template']['spec'].get('initContainers', []) + d['spec']['template']['spec']['containers']}
+    assert imgs == {(v_tag, 'Never'), (a_tag, 'Never')}
+    ev = _j.loads(out.read_text(encoding='utf-8'))['evidence']
+    assert ev['valkey_image_id'] == vid and ev['argocd_image_id'] == aid
