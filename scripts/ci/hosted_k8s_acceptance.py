@@ -270,9 +270,15 @@ def verify_reused_application_release(
             if img_id != prov["image_id"]:
                 raise ValueError(f"Pulled image ID mismatch for {service}: {img_id} != {prov['image_id']}")
             if "config_sha256" in prov:
-                cfg_raw = runner(["docker", "image", "inspect", ref, "--format", "{{json .Config}}"], check=True, capture_output=True, text=True).stdout
-                if release_mod["image_config_sha256"](json.loads(cfg_raw)) != prov["config_sha256"]:
-                    raise ValueError(f"Pulled config SHA256 mismatch for {service}")
+                cfg_obj = json.loads(runner(["docker", "image", "inspect", ref, "--format", "{{json .Config}}"], check=True, capture_output=True, text=True).stdout)
+                if release_mod["image_config_sha256"](cfg_obj) != prov["config_sha256"]:
+                    v28_defaults = {
+                        "Hostname": "", "Domainname": "", "AttachStdin": False, "AttachStdout": False, "AttachStderr": False,
+                        "Tty": False, "OpenStdin": False, "StdinOnce": False, "Cmd": None, "Image": "",
+                        "Volumes": None, "Entrypoint": None, "OnBuild": None,
+                    }
+                    if release_mod["image_config_sha256"]({**v28_defaults, **cfg_obj}) != prov["config_sha256"]:
+                        raise ValueError(f"Pulled config SHA256 mismatch for {service}")
 
     return {
         "status": "REUSED_RELEASE_VERIFIED",
@@ -282,6 +288,7 @@ def verify_reused_application_release(
         "release_run": f"{release_run_id}/{release_run_attempt}",
         "contract_sha256": contract_sha256,
         "images": manifest["images"],
+        "image_ids": {svc: manifest["provenance"][svc]["image_id"] for svc in sorted(manifest["images"])},
         "selected": selected,
     }
 
@@ -474,6 +481,7 @@ def _apply_and_wait_service_deployment(runner, gate, ctx: str, yaml_mod, *, name
         "imagePullPolicy": "Never",
         "ports": [{"containerPort": port}],
         "env": env,
+        "readinessProbe": {"tcpSocket": {"port": port}, "initialDelaySeconds": 1, "periodSeconds": 1, "failureThreshold": 30},
         "securityContext": {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True, "capabilities": {"drop": ["ALL"]}},
     }
     if args:
@@ -505,7 +513,52 @@ def _apply_and_wait_service_deployment(runner, gate, ctx: str, yaml_mod, *, name
         "spec": {"selector": {"app": name}, "ports": [{"port": port, "targetPort": port}]},
     }
     runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml_mod.safe_dump_all([dep, svc]), text=True, check=True, timeout=60)
-    gate.kubectl(["rollout", "status", f"deployment/{name}", "-n", "cloudforge", "--timeout=120s"])
+    gate.kubectl(["rollout", "status", f"deployment/{name}", "-n", "cloudforge", "--timeout=120s"], timeout=130)
+
+
+def _wait_pod_succeeded(runner, ctx: str, name: str, *, namespace: str = "cloudforge", timeout_s: int = 90) -> None:
+    """Wait for a single-run Pod to reach phase Succeeded, failing fast with logs if phase Failed."""
+    import time
+
+    deadline = time.monotonic() + timeout_s
+    while True:
+        res = runner(
+            ["kubectl", "--context", ctx, "get", "pod", name, "-n", namespace, "-o", "json"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=20,
+        )
+        pod = json.loads(res.stdout)
+        status = pod.get("status") or {}
+        phase = status.get("phase")
+        if phase == "Succeeded":
+            return
+        if phase == "Failed":
+            logs = runner(
+                ["kubectl", "--context", ctx, "logs", name, "-n", namespace],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=20,
+            )
+            raise RuntimeError(
+                f"Pod {namespace}/{name} failed (statuses={status.get('containerStatuses')}): "
+                f"stdout={logs.stdout[-1500:]!r} stderr={logs.stderr[-500:]!r}"
+            )
+        if time.monotonic() >= deadline:
+            logs = runner(
+                ["kubectl", "--context", ctx, "logs", name, "-n", namespace],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=20,
+            )
+            raise TimeoutError(
+                f"Timed out waiting for Pod {namespace}/{name} Succeeded (phase={phase}, "
+                f"statuses={status.get('containerStatuses')}): logs={logs.stdout[-1500:]!r}"
+            )
+        time.sleep(1.0)
 
 
 def run_kind_nine_image_acceptance(
@@ -556,8 +609,28 @@ def run_kind_nine_image_acceptance(
     try:
         runner([str(kind_bin), "create", "cluster", "--name", cluster_name, "--image", node["image"], "--wait", "180s"], check=True, timeout=400)
         cluster_started = True
-        for ref in sorted(release_info["images"].values()):
-            runner([str(kind_bin), "load", "docker-image", "--name", cluster_name, ref], check=True, timeout=300)
+        acq_lock = json.loads((repo_root / "ci/integration-acquisition.json").read_text(encoding="utf-8"))
+        rollouts_rec = next(s for s in acq_lock["schemas"]["sources"] if s["name"] == "rollouts-rollout")
+        acq_mod = runpy.run_path(str(repo_root / "scripts/ci/acquire-integration-inputs.py"))
+        with tempfile.TemporaryDirectory(prefix="cf-rollout-crd-") as crd_td:
+            crd_path = Path(crd_td) / "rollout-crd.yaml"
+            acq_mod["fetch"](rollouts_rec, crd_path)
+            if hashlib.sha256(crd_path.read_bytes()).hexdigest() != rollouts_rec["sha256"]:
+                raise ValueError("Rollouts CRD SHA256 mismatch")
+            runner(["kubectl", "--context", ctx, "apply", "--server-side", "-f", str(crd_path)], check=True, timeout=60)
+        runner(["kubectl", "--context", ctx, "wait", "--for=condition=Established", "crd/rollouts.argoproj.io", "--timeout=60s"], check=True, timeout=70)
+
+        image_ids = dict(release_info.get("image_ids") or {})
+        local_images = {}
+        for svc, ref in sorted(release_info["images"].items()):
+            inspected_id = runner(["docker", "image", "inspect", ref, "--format", "{{.Id}}"], check=True, capture_output=True, text=True).stdout.strip()
+            if svc in image_ids and inspected_id != image_ids[svc]:
+                raise ValueError(f"Local image ID mismatch before Kind load for {svc}: {inspected_id} != {image_ids[svc]}")
+            image_ids.setdefault(svc, inspected_id)
+            local_ref = f"ghcr.io/sufiyannadeem/cloudforge-ai/{svc}:m1-{ref.split('@sha256:')[1][:12]}"
+            runner(["docker", "tag", ref, local_ref], check=True, capture_output=True, text=True, timeout=30)
+            local_images[svc] = local_ref
+            runner([str(kind_bin), "load", "docker-image", "--name", cluster_name, local_ref], check=True, timeout=300)
 
         import yaml
         configs = []
@@ -566,10 +639,23 @@ def run_kind_nine_image_acceptance(
             cfg.pop("purpose", None)
             cfg["project_id"] = pid
             cfg["probe_image"] = release_info["images"]["project-service"]
+            cfg["environment"] = "integration"
+            cfg["additional_peak_pods"] = 4
             configs.append(cfg)
             runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml.safe_dump_all(tenant_mod["render"](cfg)), text=True, check=True, timeout=60)
 
+        import time
         gate = acc_mod["LiveGate"](ctx)
+        for pid in ("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"):
+            ns_wait = "cf-" + pid
+            deadline = time.monotonic() + 180.0
+            while True:
+                rq = gate.read("resourcequota", "tenant-budget", ns_wait)
+                if rq.get("status", {}).get("hard") == rq.get("spec", {}).get("hard") and "count/rollouts.argoproj.io" in rq.get("status", {}).get("used", {}):
+                    break
+                if time.monotonic() >= deadline:
+                    raise ValueError(f"Timed out waiting for ResourceQuota status sync in {ns_wait}: status={rq.get('status')}")
+                time.sleep(2.0)
         for _case_name, item, allowed in acc_mod["cases"](configs[0]):
             gate.dryrun(item, allowed)
         ns1, ns2 = "cf-" + configs[0]["project_id"], "cf-" + configs[1]["project_id"]
@@ -583,17 +669,30 @@ def run_kind_nine_image_acceptance(
             gate.denied_permission(tenant_principal, verb, resource, ns1)
         gate.denied_permission(tenant_principal, "get", "pods", ns2)
 
-        # Verify all 9 immutable GHCR digests are loaded on the Kind node (zero rebuilds)
+        # Verify all 9 immutable M1 image IDs are loaded on the Kind node under their verified tags (zero rebuilds)
         node_name = json.loads(gate.kubectl(["get", "nodes", "-o", "json"]).stdout)["items"][0]["metadata"]["name"]
         loaded_images = runner(["docker", "exec", node_name, "crictl", "images", "--digests", "-o", "json"], capture_output=True, text=True, check=True, timeout=60).stdout
-        loaded_digests = {img.get("repoDigests", [None])[0] for img in json.loads(loaded_images).get("images", []) if img.get("repoDigests")}
-        missing_digests = [ref for ref in release_info["images"].values() if ref not in loaded_digests]
+        loaded_by_tag = {
+            tag: img.get("id")
+            for img in json.loads(loaded_images).get("images", [])
+            for tag in (img.get("repoTags") or [])
+        }
+        missing_digests = [
+            f"{svc}:{local_ref}"
+            for svc, local_ref in sorted(local_images.items())
+            if loaded_by_tag.get(local_ref) != image_ids[svc]
+        ]
         if missing_digests:
-            raise ValueError(f"Immutable release digests missing from Kind node: {missing_digests}")
+            raise ValueError(f"Immutable release images/IDs missing from Kind node: {missing_digests}")
 
         # Deploy TLS Postgres + 9-image stack inside namespace cloudforge and run live E2E checks
         selected = release_info["selected"]
-        images = release_info["images"]
+        selected_local = {
+            svc: local_images["aiops-rag" if svc == "aiops-service" else svc]
+            for svc in selected["images"]
+        }
+        inference_local = local_images["inference-worker"]
+        images = local_images
         gate.kubectl(["create", "namespace", "cloudforge"])
         with tempfile.TemporaryDirectory(prefix="cf-kind-tls-") as td:
             tls = _generate_in_cluster_tls_bundle(Path(td))
@@ -602,7 +701,7 @@ def run_kind_nine_image_acceptance(
             inf_secret = secrets.token_hex(32)
             pg_admin_pw = secrets.token_hex(16)
             mock_k8s_token = secrets.token_hex(16)
-            roles = ["cf_migrator", "cf_project", "cf_infrastructure", "cf_deployment", "cf_aiops", "cf_finops_project", "cf_finops_audit", "cf_drift", "cf_inference"]
+            roles = ["cf_migrator", "cf_project", "cf_infrastructure", "cf_deployment", "cf_aiops", "cf_finops_project", "cf_finops_audit", "cf_drift"]
             role_pws = {r: secrets.token_hex(16) for r in roles}
 
             sec_manifests = [
@@ -627,13 +726,15 @@ def run_kind_nine_image_acceptance(
             pg_pod = [
                 {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "cf-postgres", "namespace": "cloudforge", "labels": {"app": "cf-postgres"}}, "spec": {
                     "automountServiceAccountToken": False,
+                    "securityContext": {"fsGroup": 70},
                     "containers": [{
                         "name": "postgres", "image": images["postgres"], "imagePullPolicy": "Never", "ports": [{"containerPort": 5432}],
                         "env": [{"name": "POSTGRES_DB", "value": "cloudforge"}, {"name": "POSTGRES_USER", "value": "postgres"}, {"name": "POSTGRES_PASSWORD", "value": pg_admin_pw}],
                         "args": ["-c", "ssl=on", "-c", "ssl_cert_file=/pg-tls/pg.crt", "-c", "ssl_key_file=/pg-tls/pg.key", "-c", "ssl_ca_file=/pg-tls/ca.crt", "-c", "password_encryption=scram-sha-256"],
                         "volumeMounts": [{"name": "tls", "mountPath": "/pg-tls", "readOnly": True}],
+                        "readinessProbe": {"exec": {"command": ["pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "cloudforge"]}, "initialDelaySeconds": 2, "periodSeconds": 1, "failureThreshold": 30},
                     }],
-                    "volumes": [{"name": "tls", "secret": {"secretName": "cf-tls", "defaultMode": 0o400, "items": [{"key": "ca.crt", "path": "ca.crt"}, {"key": "pg.crt", "path": "pg.crt"}, {"key": "pg.key", "path": "pg.key"}]}}],
+                    "volumes": [{"name": "tls", "secret": {"secretName": "cf-tls", "defaultMode": 0o440, "items": [{"key": "ca.crt", "path": "ca.crt"}, {"key": "pg.crt", "path": "pg.crt"}, {"key": "pg.key", "path": "pg.key"}]}}],
                 }},
                 {"apiVersion": "v1", "kind": "Service", "metadata": {"name": "cf-postgres", "namespace": "cloudforge"}, "spec": {"selector": {"app": "cf-postgres"}, "ports": [{"port": 5432, "targetPort": 5432}]}},
                 {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "cf-k8s-mock", "namespace": "cloudforge", "labels": {"app": "cf-k8s-mock"}}, "spec": {
@@ -645,8 +746,8 @@ def run_kind_nine_image_acceptance(
                 {"apiVersion": "v1", "kind": "Service", "metadata": {"name": "cf-k8s-mock", "namespace": "cloudforge"}, "spec": {"selector": {"app": "cf-k8s-mock"}, "ports": [{"port": 8443, "targetPort": 8443}]}},
             ]
             runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml.safe_dump_all(pg_pod), text=True, check=True, timeout=60)
-            gate.kubectl(["wait", "--for=condition=Ready", "pod/cf-postgres", "pod/cf-k8s-mock", "-n", "cloudforge", "--timeout=120s"])
-            runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "postgres", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input_text=(repo_root / "deploy/postgres/001_principals.sql").read_text(encoding="utf-8") + "\n" + "\n".join(f"ALTER ROLE {r} WITH PASSWORD '{pw}';" for r, pw in role_pws.items()) + "\nGRANT TEMPORARY ON DATABASE cloudforge TO cf_migrator;\n", text=True, check=True, timeout=60)
+            gate.kubectl(["wait", "--for=condition=Ready", "pod/cf-postgres", "pod/cf-k8s-mock", "-n", "cloudforge", "--timeout=120s"], timeout=130)
+            runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "postgres", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input=(repo_root / "deploy/postgres/001_principals.sql").read_text(encoding="utf-8") + "\n" + "\n".join(f"ALTER ROLE {r} WITH PASSWORD '{pw}';" for r, pw in role_pws.items()) + "\nREVOKE TEMPORARY ON DATABASE cloudforge FROM PUBLIC;\nGRANT TEMPORARY ON DATABASE cloudforge TO cf_migrator;\n", text=True, check=True, timeout=60)
             gate.kubectl(["exec", "-n", "cloudforge", "cf-postgres", "--", "sh", "-c", "printf 'local all all trust\\nhostssl all all 0.0.0.0/0 scram-sha-256\\nhostssl all all ::/0 scram-sha-256\\n' > \"$PGDATA/pg_hba.conf\" && psql -U postgres -d cloudforge -c 'SELECT pg_reload_conf();'"])
 
             def dsn(role):
@@ -655,18 +756,18 @@ def run_kind_nine_image_acceptance(
             tls_vol = [{"name": "tls", "secret": {"secretName": "cf-tls"}}]
             tls_vm = [{"name": "tls", "mountPath": "/tls", "readOnly": True}]
             for idx, m_img in enumerate((images["project-service"], images["infrastructure-service"], images["deployment-service"])):
-                mp = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": f"mig-{idx}", "namespace": "cloudforge"}, "spec": {"restartPolicy": "Never", "automountServiceAccountToken": False, "containers": [{"name": "mig", "image": m_img, "imagePullPolicy": "Never", "args": ["migrate"], "env": [{"name": "APP_ENV", "value": "production"}, {"name": "DATABASE_AUTH_MODE", "value": "password"}, {"name": "DATABASE_URL", "value": dsn("cf_migrator")}], "volumeMounts": tls_vm}], "volumes": tls_vol}}
+                mp = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": f"mig-{idx}", "namespace": "cloudforge"}, "spec": {"restartPolicy": "Never", "automountServiceAccountToken": False, "containers": [{"name": "mig", "image": m_img, "imagePullPolicy": "Never", "args": ["migrate"], "env": [{"name": "APP_ENV", "value": "production"}, {"name": "DATABASE_AUTH_MODE", "value": "password"}, {"name": "TERRAFORM_READ_ONLY", "value": "true"}, {"name": "DATABASE_URL", "value": dsn("cf_migrator")}], "volumeMounts": tls_vm}], "volumes": tls_vol}}
                 runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml.safe_dump(mp), text=True, check=True, timeout=30)
-                gate.kubectl(["wait", "--for=jsonpath={.status.phase}=Succeeded", f"pod/mig-{idx}", "-n", "cloudforge", "--timeout=90s"])
+                _wait_pod_succeeded(runner, ctx, f"mig-{idx}", timeout_s=90)
             ai_mig = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "mig-aiops", "namespace": "cloudforge"}, "spec": {"restartPolicy": "Never", "automountServiceAccountToken": False, "containers": [{"name": "mig", "image": images["aiops-service"], "imagePullPolicy": "Never", "command": ["python3", "-m", "app.database"], "env": [{"name": "APP_ENV", "value": "production"}, {"name": "DATABASE_AUTH_MODE", "value": "password"}, {"name": "DATABASE_URL", "value": dsn("cf_migrator")}], "volumeMounts": tls_vm}], "volumes": tls_vol}}
             runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml.safe_dump(ai_mig), text=True, check=True, timeout=30)
-            gate.kubectl(["wait", "--for=jsonpath={.status.phase}=Succeeded", "pod/mig-aiops", "-n", "cloudforge", "--timeout=90s"])
+            _wait_pod_succeeded(runner, ctx, "mig-aiops", timeout_s=90)
             for sql_file in sorted((repo_root / "services/aiops-service/migrations").glob("*.sql")):
-                runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "cf_migrator", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input_text=sql_file.read_text(encoding="utf-8"), text=True, check=True, timeout=60)
+                runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "cf_migrator", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input=sql_file.read_text(encoding="utf-8"), text=True, check=True, timeout=60)
             bootstrap = json.loads((repo_root / "deploy/postgres/bootstrap-manifest.json").read_text(encoding="utf-8"))
             for grant_sql in bootstrap["portable"]:
-                runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "postgres", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input_text=(repo_root / "deploy/postgres" / grant_sql).read_text(encoding="utf-8"), text=True, check=True, timeout=60)
-            runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "cf_migrator", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input_text="INSERT INTO auth_users (username,password_hash,role,active) VALUES ('kind-op','unused','platform-engineer',true) ON CONFLICT (username) DO NOTHING; INSERT INTO projects (id,name,description,repository_url,default_branch,status,created_by) VALUES ('11111111-1111-4111-8111-111111111111','cf-kind-e2e','Kind E2E project','https://example.invalid/repo','main','active','kind-op') ON CONFLICT DO NOTHING;", text=True, check=True, timeout=30)
+                runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "postgres", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input=(repo_root / "deploy/postgres" / grant_sql).read_text(encoding="utf-8"), text=True, check=True, timeout=60)
+            runner(["kubectl", "--context", ctx, "exec", "-i", "-n", "cloudforge", "cf-postgres", "--", "psql", "-U", "cf_migrator", "-d", "cloudforge", "-v", "ON_ERROR_STOP=1"], input="INSERT INTO auth_users (username,password_hash,password_salt,role,active) VALUES ('kind-op',decode(repeat('00',32),'hex'),decode(repeat('11',32),'hex'),'platform-engineer',true) ON CONFLICT (username) DO NOTHING; INSERT INTO projects (id,name,description,repository_url,default_branch,status,created_by) VALUES ('11111111-1111-4111-8111-111111111111','cf-kind-e2e','Kind E2E project','https://example.invalid/repo','main','active','kind-op') ON CONFLICT DO NOTHING;", text=True, check=True, timeout=30)
 
             scratch_dir = "/var/run/cloudforge-scratch"
             tf_workspace = "/var/lib/cloudforge/terraform"
@@ -675,18 +776,18 @@ def run_kind_nine_image_acceptance(
             tf_vm = [{"name": "tf-work", "mountPath": tf_workspace}]
             tf_vol = [{"name": "tf-work", "emptyDir": {"medium": "Memory", "sizeLimit": "64Mi"}}]
             common_env = [{"name": "APP_ENV", "value": "production"}, {"name": "DATABASE_AUTH_MODE", "value": "password"}, {"name": "AWS_EC2_METADATA_DISABLED", "value": "true"}, {"name": "CLOUDFORGE_FRONTEND_KEY", "value": fe_secret}, {"name": "TMPDIR", "value": scratch_dir}]
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="project-service", image=selected["images"]["project-service"], port=8080, env=common_env + [{"name": "SERVER_PORT", "value": "8080"}, {"name": "DATABASE_URL", "value": dsn("cf_project")}], volume_mounts=tls_vm, volumes=tls_vol)
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="infrastructure-service", image=selected["images"]["infrastructure-service"], port=8081, env=common_env + [{"name": "SERVER_PORT", "value": "8081"}, {"name": "DATABASE_URL", "value": dsn("cf_infrastructure")}, {"name": "TERRAFORM_READ_ONLY", "value": "true"}, {"name": "TERRAFORM_WORKSPACE_ROOT", "value": tf_workspace}], volume_mounts=tls_vm + scratch_vm + tf_vm, volumes=tls_vol + scratch_vol + tf_vol)
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="deployment-service", image=selected["images"]["deployment-service"], port=8082, env=common_env + [{"name": "SERVER_PORT", "value": "8082"}, {"name": "DATABASE_URL", "value": dsn("cf_deployment")}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}, {"name": "DEPLOYMENT_EXECUTOR", "value": "kubernetes"}, {"name": "KUBECONFIG", "value": "/k8s/kubeconfig.yaml"}], volume_mounts=tls_vm + [{"name": "k8s", "mountPath": "/k8s", "readOnly": True}] + scratch_vm, volumes=tls_vol + [{"name": "k8s", "configMap": {"name": "cf-k8s-mock-cfg"}}] + scratch_vol)
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="finops-service", image=selected["images"]["finops-service"], port=8091, env=common_env + [{"name": "FINOPS_PROJECT_DATABASE_URL", "value": dsn("cf_finops_project")}, {"name": "FINOPS_AUDIT_DATABASE_URL", "value": dsn("cf_finops_audit")}, {"name": "CLOUDFORGE_AWS_BILLING_ENABLED", "value": "false"}], volume_mounts=tls_vm + scratch_vm, volumes=tls_vol + scratch_vol)
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="aiops-service", image=selected["images"]["aiops-service"], port=8090, env=common_env + [{"name": "DATABASE_URL", "value": dsn("cf_aiops")}, {"name": "AI_PROVIDER", "value": "disabled"}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}], volume_mounts=tls_vm + scratch_vm, volumes=tls_vol + scratch_vol)
-            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="inference-worker", image=selected["inference_image"], port=8443, env=[{"name": "APP_ENV", "value": "production"}, {"name": "AI_WORKLOAD", "value": "inference"}, {"name": "AI_PROVIDER", "value": "disabled"}, {"name": "AI_INTERNAL_KEY_FILE", "value": "/tls/inf-hmac"}], volume_mounts=[{"name": "tls", "mountPath": "/tls", "readOnly": True}, {"name": "inf-tls", "mountPath": "/var/run/inference-tls", "readOnly": True}], volumes=[{"name": "tls", "secret": {"secretName": "cf-tls"}}, {"name": "inf-tls", "secret": {"secretName": "cf-tls", "items": [{"key": "inf.crt", "path": "tls.crt"}, {"key": "inf.key", "path": "tls.key"}]}}])
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="project-service", image=selected_local["project-service"], port=8080, env=common_env + [{"name": "SERVER_PORT", "value": "8080"}, {"name": "DATABASE_URL", "value": dsn("cf_project")}], volume_mounts=tls_vm, volumes=tls_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="infrastructure-service", image=selected_local["infrastructure-service"], port=8081, env=common_env + [{"name": "SERVER_PORT", "value": "8081"}, {"name": "DATABASE_URL", "value": dsn("cf_infrastructure")}, {"name": "TERRAFORM_READ_ONLY", "value": "true"}, {"name": "TERRAFORM_WORKSPACE_ROOT", "value": tf_workspace}], volume_mounts=tls_vm + scratch_vm + tf_vm, volumes=tls_vol + scratch_vol + tf_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="deployment-service", image=selected_local["deployment-service"], port=8082, env=common_env + [{"name": "SERVER_PORT", "value": "8082"}, {"name": "DATABASE_URL", "value": dsn("cf_deployment")}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}, {"name": "DEPLOYMENT_EXECUTOR", "value": "kubernetes"}, {"name": "KUBECONFIG", "value": "/k8s/kubeconfig.yaml"}], volume_mounts=tls_vm + [{"name": "k8s", "mountPath": "/k8s", "readOnly": True}] + scratch_vm, volumes=tls_vol + [{"name": "k8s", "configMap": {"name": "cf-k8s-mock-cfg"}}] + scratch_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="finops-service", image=selected_local["finops-service"], port=8091, env=common_env + [{"name": "FINOPS_PROJECT_DATABASE_URL", "value": dsn("cf_finops_project")}, {"name": "FINOPS_AUDIT_DATABASE_URL", "value": dsn("cf_finops_audit")}, {"name": "CLOUDFORGE_AWS_BILLING_ENABLED", "value": "false"}], volume_mounts=tls_vm + scratch_vm, volumes=tls_vol + scratch_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="aiops-service", image=selected_local["aiops-service"], port=8090, env=common_env + [{"name": "DATABASE_URL", "value": dsn("cf_aiops")}, {"name": "AI_PROVIDER", "value": "disabled"}, {"name": "CLOUDFORGE_AIOPS_DEPLOYMENT_KEY", "value": ai_dep_secret}], volume_mounts=tls_vm + scratch_vm, volumes=tls_vol + scratch_vol)
+            _apply_and_wait_service_deployment(runner, gate, ctx, yaml, name="inference-worker", image=inference_local, port=8443, env=[{"name": "APP_ENV", "value": "production"}, {"name": "AI_WORKLOAD", "value": "inference"}, {"name": "AI_PROVIDER", "value": "disabled"}, {"name": "AI_INTERNAL_KEY_FILE", "value": "/tls/inf-hmac"}], volume_mounts=[{"name": "tls", "mountPath": "/tls", "readOnly": True}, {"name": "inf-tls", "mountPath": "/var/run/inference-tls", "readOnly": True}], volumes=[{"name": "tls", "secret": {"secretName": "cf-tls"}}, {"name": "inf-tls", "secret": {"secretName": "cf-tls", "items": [{"key": "inf.crt", "path": "tls.crt"}, {"key": "inf.key", "path": "tls.key"}]}}])
 
             # Execute real E2E driver inside cluster covering all 4 functional capabilities + Postgres TLS + negative controls
             driver_code = (
                 "import base64,hashlib,hmac,json,os,secrets,ssl,time,urllib.error,urllib.request,psycopg\n"
                 "def hdr(secret, iss, aud, m, p, body=b''):\n"
-                " n=int(time.time()); c={'iss':iss,'aud':aud,'sub':'kind-op','role':'platform-engineer','method':m,'target':p,'iat':n,'exp':n+25,'nonce':secrets.token_hex(8)}\n"
+                " n=int(time.time()); c={'iss':iss,'aud':aud,'sub':'kind-op','role':'platform-engineer','method':m,'target':p,'iat':n,'exp':n+25,'nonce':secrets.token_hex(16)}\n"
                 " if body: c['body']=hashlib.sha256(body).hexdigest()\n"
                 " pl=base64.urlsafe_b64encode(json.dumps(c,separators=(',',':')).encode()).rstrip(b'='); return pl.decode()+'.'+hmac.new(secret.encode(),pl,hashlib.sha256).hexdigest()\n"
                 "def call(u,h,m='GET',b=b'',ca=None):\n"
@@ -701,27 +802,27 @@ def run_kind_nine_image_acceptance(
                 " try:\n  conn.execute('CREATE TABLE bad_ddl(x int)'); raise AssertionError('runtime DDL allowed')\n"
                 " except psycopg.Error: conn.rollback()\n"
                 "fe=os.environ['FE_KEY']; inf=os.environ['INF_KEY']\n"
-                "assert call('http://project-service:8080/projects',hdr(fe,'frontend','project','GET','/projects'))[0]==200\n"
-                "assert call('http://deployment-service:8082/api/v1/deployments',hdr(fe,'frontend','deployment','GET','/api/v1/deployments'))[0]==200\n"
-                "assert call('http://deployment-service:8082/api/v1/deployments','bad.sig')[0]==401\n"
-                "fin_b=json.dumps({'changes':[{'resource_type':'ec2_instance','resource_id':'r1','action':'create','region':'eu-west-1','current_quantity':0,'proposed_quantity':1,'pricing':{'unit_monthly_usd':12.5,'source':'synthetic','evidence_available':True,'confidence':'medium','assumptions':['s']}}]}).encode()\n"
+                "r=call('http://project-service:8080/projects',hdr(fe,'frontend','project','GET','/projects')); assert r[0]==200, f'project {r}'\n"
+                "r=call('http://deployment-service:8082/api/v1/deployments',hdr(fe,'frontend','deployment','GET','/api/v1/deployments')); assert r[0]==200, f'deployment {r}'\n"
+                "r=call('http://deployment-service:8082/api/v1/deployments','bad.sig'); assert r[0]==401, f'deployment-bad {r}'\n"
+                "fin_b=json.dumps({'changes':[{'resource_type':'aws_instance','resource_id':'r1','action':'create','region':'eu-west-1','current_quantity':0,'proposed_quantity':1,'pricing':{'unit_monthly_usd':12.5,'source':'synthetic','evidence_available':True,'confidence':'medium','assumptions':['s']}}]}).encode()\n"
                 "st,fin_out=call('http://finops-service:8091/api/v1/terraform/cost-estimate',hdr(fe,'frontend','finops','POST','/api/v1/terraform/cost-estimate'),'POST',fin_b)\n"
-                "assert st==200 and '12.5' in fin_out\n"
-                "assert call('http://infrastructure-service:8081/api/v1/resources',hdr(fe,'frontend','infrastructure','GET','/api/v1/resources'))[0]==200\n"
-                "assert call('http://infrastructure-service:8081/api/v1/resources/11111111-1111-4111-8111-111111111111/plan',hdr(fe,'frontend','infrastructure','POST','/api/v1/resources/11111111-1111-4111-8111-111111111111/plan'),'POST')[0]==503\n"
-                "assert call('http://aiops-service:8090/api/v1/incidents',hdr(fe,'frontend','aiops','GET','/api/v1/incidents'))[0]==200\n"
-                "inf_b=b'{\"evidence\":[{\"signal\":\"cpu\",\"state\":\"degraded\"}]}'\n"
+                "assert st==200 and '12.5' in fin_out, f'finops {st} {fin_out}'\n"
+                "r=call('http://infrastructure-service:8081/api/v1/resources',hdr(fe,'frontend','infrastructure','GET','/api/v1/resources')); assert r[0]==200, f'infra {r}'\n"
+                "r=call('http://infrastructure-service:8081/api/v1/resources/11111111-1111-4111-8111-111111111111/plan',hdr(fe,'frontend','infrastructure','POST','/api/v1/resources/11111111-1111-4111-8111-111111111111/plan'),'POST'); assert r[0]==503, f'infra-plan {r}'\n"
+                "r=call('http://aiops-service:8090/api/v1/incidents',hdr(fe,'frontend','aiops','GET','/api/v1/incidents')); assert r[0]==200, f'aiops {r}'\n"
+                "inf_b=b'{\"evidence\":[{\"signal\":\"latency\",\"state\":\"degraded\"}]}'\n"
                 "ist,iout=call('https://inference-worker:8443/v1/infer',hdr(inf,'aiops','inference','POST','/v1/infer',inf_b),'POST',inf_b,'/tls/ca.crt')\n"
-                "assert ist==200 and 'blocked' in iout\n"
-                "assert call('https://inference-worker:8443/v1/infer',hdr(inf,'aiops','inference','POST','/v1/infer',b'{}'),'POST',inf_b,'/tls/ca.crt')[0]==401\n"
+                "assert ist==200 and 'blocked' in iout, f'infer {ist} {iout}'\n"
+                "r=call('https://inference-worker:8443/v1/infer',hdr(inf,'aiops','inference','POST','/v1/infer',b'{}'),'POST',inf_b,'/tls/ca.crt'); assert r[0]==401, f'infer-bad {r}'\n"
                 "print('E2E_OK')\n"
             )
             e2e_pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "e2e-driver", "namespace": "cloudforge"}, "spec": {"restartPolicy": "Never", "automountServiceAccountToken": False, "containers": [{"name": "drv", "image": images["finops-service"], "imagePullPolicy": "Never", "env": [{"name": "FE_KEY", "value": fe_secret}, {"name": "INF_KEY", "value": inf_secret}, {"name": "PROJ_DSN", "value": dsn("cf_project")}, {"name": "NON_TLS_DSN", "value": f"postgres://cf_project:{role_pws['cf_project']}@cf-postgres.cloudforge.svc:5432/cloudforge?sslmode=disable"}], "command": ["python3", "-c", driver_code], "volumeMounts": tls_vm}], "volumes": tls_vol}}
             runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml.safe_dump(e2e_pod), text=True, check=True, timeout=30)
-            gate.kubectl(["wait", "--for=jsonpath={.status.phase}=Succeeded", "pod/e2e-driver", "-n", "cloudforge", "--timeout=120s"])
+            _wait_pod_succeeded(runner, ctx, "e2e-driver", timeout_s=120)
             rag_pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "cap-aiops-rag", "namespace": "cloudforge"}, "spec": {"restartPolicy": "Never", "automountServiceAccountToken": False, "securityContext": {"runAsNonRoot": True, "runAsUser": 10001, "runAsGroup": 10001, "seccompProfile": {"type": "RuntimeDefault"}}, "containers": [{"name": "rag", "image": images["aiops-rag"], "imagePullPolicy": "Never", "command": ["python", "-c", "from app.semantic_startup import configure; configure()"], "securityContext": {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True, "capabilities": {"drop": ["ALL"]}}}]}}
             runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml.safe_dump(rag_pod), text=True, check=True, timeout=30)
-            gate.kubectl(["wait", "--for=jsonpath={.status.phase}=Succeeded", "pod/cap-aiops-rag", "-n", "cloudforge", "--timeout=90s"])
+            _wait_pod_succeeded(runner, ctx, "cap-aiops-rag", timeout_s=90)
 
         capability_checks = {
             "ai_kubernetes_agent": True,

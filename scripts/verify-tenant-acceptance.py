@@ -39,7 +39,7 @@ def cases(config):
         'direct-node-assignment':lambda p:p['spec'].update(nodeName='unapproved-node'),
         'additional-network':lambda p:p['metadata'].update(annotations={'k8s.v1.cni.cncf.io/networks':'unapproved'}),
         'root':lambda p:p['spec']['containers'][0]['securityContext'].update(runAsUser=0),
-        'privileged':lambda p:p['spec']['containers'][0]['securityContext'].update(privileged=True),
+        'privileged':lambda p:p['spec']['containers'][0]['securityContext'].update(privileged=True,allowPrivilegeEscalation=True),
         'escalation':lambda p:p['spec']['containers'][0]['securityContext'].update(allowPrivilegeEscalation=True),
         'capability':lambda p:p['spec']['containers'][0]['securityContext']['capabilities'].update(add=['NET_ADMIN']),
         'writable-root':lambda p:p['spec']['containers'][0]['securityContext'].update(readOnlyRootFilesystem=False),
@@ -67,7 +67,7 @@ def cases(config):
             result.append(('blue-green-positive',blue,True))
         item['spec']['template']['spec']['containers'][0]['securityContext']['readOnlyRootFilesystem']=False
         result.append((kind.lower()+'-writable-root',item,False))
-    service={'apiVersion':'v1','kind':'Service','metadata':{'name':'fixture','namespace':'cf-'+project,'labels':{'cloudforge.ai/project-id':project,'app.kubernetes.io/name':'fixture'}},'spec':{'type':'ClusterIP','selector':{'app.kubernetes.io/name':'fixture','cloudforge.ai/project-id':project},'ports':[{'port':8080,'targetPort':8080,'protocol':'TCP'}]}}
+    service={'apiVersion':'v1','kind':'Service','metadata':{'name':'fixture','namespace':'cf-'+project,'labels':{'cloudforge.ai/project-id':project,'app.kubernetes.io/name':'fixture','cloudforge.ai/environment':config.get('environment') or 'integration'}},'spec':{'type':'ClusterIP','selector':{'app.kubernetes.io/name':'fixture','cloudforge.ai/project-id':project},'ports':[{'port':8080,'targetPort':8080,'protocol':'TCP'}]}}
     result.append(('clusterip',copy.deepcopy(service),True))
     for kind in ['NodePort','LoadBalancer','ExternalName']:
         item=copy.deepcopy(service);item['spec']['type']=kind
@@ -91,9 +91,9 @@ def subset(expected,actual):
 
 class LiveGate:
     def __init__(self,context):self.context=context
-    def kubectl(self,args,body=None,ok=True):
+    def kubectl(self,args,body=None,ok=True,timeout=20):
         command=['kubectl','--context',self.context,'--request-timeout=10s',*args]
-        result=subprocess.run(command,input=json.dumps(body) if body is not None else None,text=True,capture_output=True,timeout=20)
+        result=subprocess.run(command,input=json.dumps(body) if body is not None else None,text=True,capture_output=True,timeout=timeout)
         if ok and result.returncode:raise ValueError('Live Kubernetes operation failed: '+args[0])
         return result
     def read(self,kind,name,namespace=None):
@@ -104,7 +104,7 @@ class LiveGate:
         if not result.returncode:raise ValueError('Invalid fixture was accepted')
         # Warnings mentioning a policy are not the rejection reason. Quota errors
         # must not mask a missing/broken custom admission policy.
-        match=re.search(r"Error from server \((?:Forbidden|Invalid)\):([\s\S]*)",result.stderr)
+        match=re.search(r"(?:Error from server \((?:Forbidden|Invalid)\):|The [a-z]+ \"[^\"]+\" is invalid:)([\s\S]*)",result.stderr)
         detail=match.group(1) if match else ''
         custom=("ValidatingAdmissionPolicy" in detail and "cloudforge-tenant-" in detail and "denied request" in detail)
         messages=[v['message'] for p in TENANT['policies']() if p['kind']=='ValidatingAdmissionPolicy' for v in p['spec']['validations']]

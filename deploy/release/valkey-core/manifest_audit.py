@@ -4,6 +4,7 @@ from itertools import chain
 CLIENTS={'argocd-server':'argocd-redis-client-server','argocd-repo-server':'argocd-redis-client-repo-server','argocd-application-controller':'argocd-redis-client-application-controller'}
 def audit(text):
     v=[];docs=[d for d in yaml.safe_load_all(text) if d]
+    if not any(d['kind']=='ConfigMap' and (d['metadata']['name']=='argocd-cm' or d['metadata']['name'].endswith('-argocd-cm')) and d.get('data',{}).get('resource.respectRBAC')=='strict' for d in docs):v.append('strict cache RBAC required')
     if re.search(r'redis-cli(?![a-z])',text):v.append('redis-cli present')
     if re.search(r'redis-insecure-skip-tls-verify',text):v.append('client skip-verify flag')
     if re.search(r'valkey-cli[^\n]*(--insecure|--no-auth-warning)',text) or '--tls --insecure' in text:v.append('insecure probe')
@@ -28,6 +29,8 @@ def audit(text):
     sc=c['securityContext']
     if not(sc.get('readOnlyRootFilesystem') and sc.get('runAsNonRoot') and sc.get('allowPrivilegeEscalation') is False and sc['capabilities']['drop']==['ALL'] and sc['seccompProfile']['type']=='RuntimeDefault' and sc.get('runAsUser')==999):v.append('container securityContext')
     if spec.get('automountServiceAccountToken') is not False:v.append('SA token mounted')
+    if spec.get('securityContext',{}).get('fsGroup')!=999:v.append('redis TLS filesystem group')
+    if not any(v.get('name')=='redis-probe-tls' and v.get('secret',{}).get('defaultMode')==0o440 for v in spec.get('volumes',[])):v.append('redis probe TLS mode')
     if not c.get('resources',{}).get('limits'):v.append('no limits')
     secrets=[]
     for d in docs:
@@ -40,5 +43,7 @@ def audit(text):
                 sn=[x['secret']['secretName'] for x in s['volumes'] if x['name']=='redis-client-tls']
                 if sn!=[CLIENTS[n]]:v.append(f'{n} client cert secret {sn}')
                 secrets+=sn
+                if s.get('securityContext',{}).get('fsGroup')!=999:v.append(f'{n} TLS filesystem group')
+                if not any(v.get('name')=='redis-client-tls' and v.get('secret',{}).get('defaultMode')==0o440 for v in s.get('volumes',[])):v.append(f'{n} TLS mode')
     if len(set(secrets))!=3:v.append('client certificates not distinct')
     return v

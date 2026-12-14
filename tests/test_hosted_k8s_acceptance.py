@@ -658,3 +658,162 @@ def test_preflight_kind_build_verifies_contract_and_rejects_incompatibilities(tm
     wf_text = (ROOT / ".github/workflows/kind-node.yml").read_text(encoding="utf-8")
     assert wf_text.index("kind_node_lock.py preflight") < wf_text.index("kind\" build node-image")
     assert "--base-image \"$KIND_NODE_BASE_IMAGE\"" in wf_text
+
+
+def test_acceptance_tenant_config_labels_all_four_services_and_headroom():
+    tenant_mod = runpy.run_path(str(ROOT / "scripts/render-tenant-isolation.py"))
+    acc_mod = runpy.run_path(str(ROOT / "scripts/verify-tenant-acceptance.py"))
+    services = []
+    configs = []
+    for pid in ("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"):
+        cfg = json.loads((ROOT / "tests/fixtures/tenant-isolation-inputs.json").read_text(encoding="utf-8"))
+        cfg.pop("purpose", None)
+        cfg["project_id"] = pid
+        cfg["probe_image"] = "ghcr.io/sufiyannadeem/cloudforge-ai/project-service@sha256:" + "a" * 64
+        cfg["environment"] = "integration"
+        cfg["additional_peak_pods"] = 4
+        configs.append(cfg)
+        docs = tenant_mod["render"](cfg)
+        services.extend(doc for doc in docs if doc["kind"] == "Service")
+    assert len(services) == 4
+    assert all(svc["metadata"]["labels"].get("cloudforge.ai/environment") == "integration" for svc in services)
+    svc_case = [item for name, item, allowed in acc_mod["cases"](configs[0]) if name == "clusterip" and allowed]
+    assert len(svc_case) == 1
+    assert svc_case[0]["metadata"]["labels"]["cloudforge.ai/environment"] == "integration"
+
+    rq = next(doc for doc in tenant_mod["render"](configs[0]) if doc["kind"] == "ResourceQuota")
+    quota_obj = {
+        "spec": rq["spec"],
+        "status": {"hard": dict(rq["spec"]["hard"]), "used": {k: "0" for k in rq["spec"]["hard"]}},
+    }
+    acc_mod["require_headroom"](configs[0], quota_obj)
+    tight = {**configs[0], "additional_peak_pods": 0}
+    with pytest.raises(ValueError, match="headroom of at least four pods"):
+        acc_mod["require_headroom"](tight, quota_obj)
+    exhausted = {**quota_obj, "status": {"hard": dict(rq["spec"]["hard"]), "used": dict(rq["spec"]["hard"])}}
+    with pytest.raises(ValueError, match="quota headroom"):
+        acc_mod["require_headroom"](configs[0], exhausted)
+
+
+def test_docker_v29_zero_value_omitempty_config_normalization_and_tamper_rejection(tmp_path, monkeypatch):
+    if not PUB_CONTRACT.is_file():
+        pytest.skip("Published 47772484905/1 evidence directory unavailable")
+    contract = json.loads(PUB_CONTRACT.read_text(encoding="utf-8"))
+    rel_mod = runpy.run_path(str(ROOT / "scripts/release-images.py"))
+    v28_cfg = {
+        "Hostname": "", "Domainname": "", "User": "10001", "AttachStdin": False,
+        "AttachStdout": False, "AttachStderr": False, "Tty": False, "OpenStdin": False,
+        "StdinOnce": False, "Env": ["PATH=/usr/bin"], "Cmd": None, "Image": "",
+        "Volumes": None, "WorkingDir": "/app", "Entrypoint": None, "OnBuild": None,
+    }
+    v28_sha = rel_mod["image_config_sha256"](v28_cfg)
+    v29_cfg = {"User": "10001", "Env": ["PATH=/usr/bin"], "WorkingDir": "/app"}
+    assert rel_mod["image_config_sha256"](v29_cfg) != v28_sha
+
+    patched = copy.deepcopy(contract)
+    for prov in patched["provenance"].values():
+        prov["config_sha256"] = v28_sha
+    cpath = tmp_path / "release-contract.json"
+    bpath = tmp_path / "release-contract.sigstore.json"
+    cpath.write_text(json.dumps(patched), encoding="utf-8")
+    bpath.write_text("{}", encoding="utf-8")
+    csha = hashlib.sha256(cpath.read_bytes()).hexdigest()
+
+    monkeypatch.setenv("SEMANTIC_CANDIDATE_SHA256", "4ea4a11cd27f224235bb1ad0a864bd65a4e6786877d98eda174ce02672e7b835")
+    rel_mod_path = ROOT / "scripts/release-images.py"
+    orig_runpy = ACC_MOD["runpy"].run_path
+
+    def fake_run_path(path, *args, **kwargs):
+        mod = orig_runpy(path, *args, **kwargs)
+        if Path(path) == rel_mod_path:
+            monkeypatch.setitem(mod["verify_contract"].__globals__, "run", lambda *a: "")
+            monkeypatch.setitem(mod["verify_signed_image"].__globals__, "run", lambda *a: "")
+            monkeypatch.setitem(mod["verify_manifest"].__globals__, "verify_signed_image", lambda *a, **kw: None)
+        return mod
+
+    monkeypatch.setattr(ACC_MOD["runpy"], "run_path", fake_run_path)
+
+    def fake_api(_path):
+        return {
+            "head_sha": ACC_MOD["DEFAULT_RELEASE_REVISION"],
+            "head_branch": "main",
+            "event": "workflow_dispatch",
+            "path": ".github/workflows/release-images.yml",
+            "status": "completed",
+            "conclusion": "success",
+        }
+
+    returned_cfg = [v29_cfg]
+
+    def fake_runner(cmd, **kwargs):
+        if cmd[:2] == ["docker", "pull"]:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if cmd[:3] == ["docker", "image", "inspect"]:
+            svc = cmd[3].rsplit("/", 1)[1].split("@")[0]
+            if "{{.Id}}" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, contract["provenance"][svc]["image_id"] + "\n", "")
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(returned_cfg[0]), "")
+        if "merge-base" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        if "diff" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, ".github/workflows/hosted-k8s-acceptance.yml\n", "")
+        if "rev-parse" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "a" * 40 + "\n", "")
+        raise AssertionError(cmd)
+
+    res = ACC_MOD["verify_reused_application_release"](
+        contract_path=cpath,
+        bundle_path=bpath,
+        release_revision=ACC_MOD["DEFAULT_RELEASE_REVISION"],
+        release_run_id="47772484905",
+        release_run_attempt="1",
+        contract_sha256=csha,
+        profile="portfolio",
+        head_sha="f" * 40,
+        api_fn=fake_api,
+        runner=fake_runner,
+        verify_registry_pulls=True,
+    )
+    assert res["status"] == "REUSED_RELEASE_VERIFIED"
+    assert len(res["image_ids"]) == 9
+
+    returned_cfg[0] = {**v29_cfg, "User": "0"}
+    with pytest.raises(ValueError, match="config SHA256 mismatch"):
+        ACC_MOD["verify_reused_application_release"](
+            contract_path=cpath,
+            bundle_path=bpath,
+            release_revision=ACC_MOD["DEFAULT_RELEASE_REVISION"],
+            release_run_id="47772484905",
+            release_run_attempt="1",
+            contract_sha256=csha,
+            profile="portfolio",
+            head_sha="f" * 40,
+            api_fn=fake_api,
+            runner=fake_runner,
+            verify_registry_pulls=True,
+        )
+
+
+def test_admission_denial_accepts_kubectl_v135_invalid_format_and_empty_dir_cel_guards():
+    from types import SimpleNamespace
+    acc_mod = runpy.run_path(str(ROOT / "scripts/verify-tenant-acceptance.py"))
+    tenant_mod = runpy.run_path(str(ROOT / "scripts/render-tenant-isolation.py"))
+    gate = acc_mod["LiveGate"]("unused")
+    v135_err = (
+        'The pods "unbounded-volume" is invalid: : ValidatingAdmissionPolicy '
+        "'cloudforge-tenant-pods' with binding 'cloudforge-tenant-pods' denied request: "
+        "tenant-only-bounded-tmp-volume\n"
+    )
+    gate.admission_denial(
+        SimpleNamespace(returncode=1, stderr=v135_err),
+        "tenant-only-bounded-tmp-volume",
+    )
+    with pytest.raises(ValueError):
+        gate.admission_denial(
+            SimpleNamespace(returncode=1, stderr='The pods "bad" is invalid: spec.containers[0]: Forbidden: exceeded quota\n'),
+        )
+
+    pod_policy = next(p for p in tenant_mod["policies"]() if p["metadata"]["name"] == "cloudforge-tenant-pods")
+    expr = next(v["expression"] for v in pod_policy["spec"]["validations"] if v["message"] == "tenant-only-bounded-tmp-volume")
+    assert "has(v.emptyDir.medium)" in expr and "has(v.emptyDir.sizeLimit)" in expr
+
