@@ -275,3 +275,23 @@ def test_fixture_ca_projection_requires_exact_public_hash(monkeypatch,checksum,e
     monkeypatch.setattr(K,'kc',kc)
     assert K.fixture_ca_projected('gitserver.argocd.svc.cluster.local','a'*64) is expected
     with pytest.raises(ValueError):K.fixture_ca_projected('../escape','a'*64)
+
+
+def test_err_image_never_pull_is_preserved_in_pod_reasons_and_event_signals(monkeypatch):
+    pod={
+        'metadata':{'name':'argocd-redis-0','labels':{'app.kubernetes.io/name':'argocd-redis'}},
+        'status':{
+            'phase':'Pending','conditions':[{'type':'Ready','status':'False'}],
+            'containerStatuses':[{'name':'redis','ready':False,'restartCount':0,'state':{'waiting':{'reason':'ErrImageNeverPull','message':'Container image "ghcr.io/x@sha256:abc" is not present with pull policy of Never'}}}],
+        },
+    }
+    events={'items':[{'involvedObject':{'name':'argocd-redis-0'},'reason':'Failed','message':'Container image "ghcr.io/x@sha256:abc" is not present with pull policy of Never'}]}
+    def kc(*args,**kwargs):
+        if 'pods' in args:return SimpleNamespace(returncode=0,stdout=json.dumps({'items':[pod]}),stderr='')
+        if 'events' in args:return SimpleNamespace(returncode=0,stdout=json.dumps(events),stderr='')
+        if 'applications' in args:return SimpleNamespace(returncode=0,stdout=json.dumps({'items':[]}),stderr='')
+        return SimpleNamespace(returncode=1,stdout='',stderr='NotFound')
+    monkeypatch.setattr(K,'kc',kc)
+    result=K.failure_diagnostics()
+    assert result['pods'][0]['containers'][0]['reason']=='ErrImageNeverPull'
+    assert result['events'][0]['signals']==['image_never_pull']
