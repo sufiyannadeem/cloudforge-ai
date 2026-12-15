@@ -399,5 +399,3 @@ elif 'state' in args and 'list' in args: pass
     idx_term = next(i for i, l in enumerate(td_calls) if 'AWS ec2 terminate-instances' in l)
     idx_final = next(i for i, l in enumerate(td_calls) if 'TF ' in l and 'plan -destroy' in l)
     assert idx_stage1 < idx_term < idx_final
-
-
