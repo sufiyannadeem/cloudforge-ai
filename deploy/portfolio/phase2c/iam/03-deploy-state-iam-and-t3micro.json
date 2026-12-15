@@ -2,7 +2,7 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "PortfolioStateBucketMetadata",
+      "Sid": "StateBktMeta",
       "Effect": "Allow",
       "Action": [
         "s3:GetBucketLocation",
@@ -11,7 +11,7 @@
       "Resource": "arn:aws:s3:::cloudforge-ai-933018172228-tfstate"
     },
     {
-      "Sid": "PortfolioStateObjectsReadWriteOnly",
+      "Sid": "StateObjRW",
       "Effect": "Allow",
       "Action": [
         "s3:GetObject",
@@ -20,7 +20,7 @@
       "Resource": "arn:aws:s3:::cloudforge-ai-933018172228-tfstate/portfolios/*/terraform.tfstate"
     },
     {
-      "Sid": "PortfolioStateLockObjects",
+      "Sid": "StateLockObj",
       "Effect": "Allow",
       "Action": [
         "s3:DeleteObject",
@@ -30,26 +30,14 @@
       "Resource": "arn:aws:s3:::cloudforge-ai-933018172228-tfstate/portfolios/*/terraform.tfstate.tflock"
     },
     {
-      "Sid": "RegionalStateAndWorkloadKms",
+      "Sid": "KmsReadCrypto",
       "Effect": "Allow",
       "Action": [
-        "kms:CancelKeyDeletion",
-        "kms:CreateAlias",
-        "kms:CreateGrant",
-        "kms:CreateKey",
         "kms:Decrypt",
-        "kms:DeleteAlias",
         "kms:DescribeKey",
-        "kms:EnableKeyRotation",
         "kms:GenerateDataKey",
-        "kms:GetKeyPolicy",
-        "kms:GetKeyRotationStatus",
-        "kms:ListAliases",
-        "kms:ListResourceTags",
-        "kms:PutKeyPolicy",
-        "kms:TagResource",
-        "kms:UntagResource",
-        "kms:UpdateAlias"
+        "kms:GetKey*",
+        "kms:List*"
       ],
       "Resource": "*",
       "Condition": {
@@ -59,81 +47,137 @@
       }
     },
     {
-      "Sid": "RegionalSessionRunOwnedKmsScheduleDeletion",
+      "Sid": "KmsCreate",
       "Effect": "Allow",
-      "Action": "kms:ScheduleKeyDeletion",
+      "Action": "kms:CreateKey",
       "Resource": "*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "eu-west-1",
+          "aws:RequestTag/Project": "cf-portfolio",
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
+    },
+    {
+      "Sid": "KmsOwnedMutDel",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CancelKeyDeletion",
+        "kms:CreateGrant",
+        "kms:EnableKeyRotation",
+        "kms:PutKeyPolicy",
+        "kms:ScheduleKeyDeletion",
+        "kms:TagResource",
+        "kms:UntagResource"
+      ],
+      "Resource": "arn:aws:kms:eu-west-1:933018172228:key/*",
+      "Condition": {
+        "StringEquals": {
           "aws:ResourceTag/Project": "cf-portfolio",
           "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
     {
-      "Sid": "PortfolioScopedIamRolesWithBoundary",
+      "Sid": "KmsAlias",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateAlias",
+        "kms:DeleteAlias",
+        "kms:UpdateAlias"
+      ],
+      "Resource": [
+        "arn:aws:kms:eu-west-1:933018172228:alias/cf-portfolio-dev-*",
+        "arn:aws:kms:eu-west-1:933018172228:key/*"
+      ]
+    },
+    {
+      "Sid": "IamRead",
+      "Effect": "Allow",
+      "Action": [
+        "iam:Get*",
+        "iam:List*"
+      ],
+      "Resource": [
+        "arn:aws:iam::933018172228:role/cf-portfolio-*",
+        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*",
+        "arn:aws:iam::933018172228:oidc-provider/*"
+      ]
+    },
+    {
+      "Sid": "IamCreateRole",
       "Effect": "Allow",
       "Action": "iam:CreateRole",
       "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-*",
       "Condition": {
         "StringEquals": {
           "iam:PermissionsBoundary": "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary",
+          "aws:RequestTag/Project": "cf-portfolio",
           "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
     {
-      "Sid": "PortfolioScopedIamLifecycleAndProfiles",
+      "Sid": "IamCreateProfOidc",
       "Effect": "Allow",
       "Action": [
-        "iam:AddRoleToInstanceProfile",
         "iam:CreateInstanceProfile",
-        "iam:GetInstanceProfile",
-        "iam:GetRole",
-        "iam:GetRolePolicy",
-        "iam:ListAttachedRolePolicies",
-        "iam:ListInstanceProfilesForRole",
-        "iam:ListRolePolicies",
-        "iam:RemoveRoleFromInstanceProfile",
-        "iam:TagRole",
-        "iam:UntagRole",
-        "iam:UpdateAssumeRolePolicy"
+        "iam:CreateOpenIDConnectProvider"
       ],
       "Resource": [
-        "arn:aws:iam::933018172228:role/cf-portfolio-*",
-        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*"
-      ]
-    },
-    {
-      "Sid": "SessionRunOwnedIamRoleAndProfileDeletion",
-      "Effect": "Allow",
-      "Action": [
-        "iam:DeleteInstanceProfile",
-        "iam:DeleteRole"
-      ],
-      "Resource": [
-        "arn:aws:iam::933018172228:role/cf-portfolio-*",
-        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*"
+        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*",
+        "arn:aws:iam::933018172228:oidc-provider/*"
       ],
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:RequestTag/Project": "cf-portfolio",
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
+    },
+    {
+      "Sid": "IamOwnedMutDel",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AddRoleToInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:DeleteOpenIDConnectProvider",
+        "iam:DeleteRole",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagOpenIDConnectProvider",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateOpenIDConnectProviderThumbprint"
+      ],
+      "Resource": [
+        "arn:aws:iam::933018172228:role/cf-portfolio-*",
+        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*",
+        "arn:aws:iam::933018172228:oidc-provider/*"
+      ],
+      "Condition": {
+        "StringEquals": {
           "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
     {
-      "Sid": "PortfolioDbRolesInlinePolicyOnly",
+      "Sid": "IamDbInline",
       "Effect": "Allow",
       "Action": [
         "iam:PutRolePolicy",
         "iam:DeleteRolePolicy"
       ],
-      "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-dev-db-*"
+      "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-dev-db-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
     },
     {
-      "Sid": "AttachApprovedEksAndCsiManagedPolicies",
+      "Sid": "IamAttachPol",
       "Effect": "Allow",
       "Action": [
         "iam:AttachRolePolicy",
@@ -152,11 +196,14 @@
             "arn:aws:iam::aws:policy/service-role/AmazonEFSCSIDriverPolicy",
             "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
           ]
+        },
+        "StringEquals": {
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
     {
-      "Sid": "PassScopedPortfolioRolesOnly",
+      "Sid": "IamPassOwned",
       "Effect": "Allow",
       "Action": "iam:PassRole",
       "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-*",
@@ -167,35 +214,13 @@
             "eks.amazonaws.com",
             "elasticfilesystem.amazonaws.com",
             "rds.amazonaws.com"
-          ]
-        }
-      }
-    },
-    {
-      "Sid": "OidcProviderAndServiceLinkedRoles",
-      "Effect": "Allow",
-      "Action": [
-        "iam:CreateOpenIDConnectProvider",
-        "iam:GetOpenIDConnectProvider",
-        "iam:TagOpenIDConnectProvider",
-        "iam:UpdateOpenIDConnectProviderThumbprint"
-      ],
-      "Resource": "arn:aws:iam::933018172228:oidc-provider/*"
-    },
-    {
-      "Sid": "SessionRunOwnedOidcProviderDeletion",
-      "Effect": "Allow",
-      "Action": "iam:DeleteOpenIDConnectProvider",
-      "Resource": "arn:aws:iam::933018172228:oidc-provider/*",
-      "Condition": {
-        "StringEquals": {
-          "aws:ResourceTag/Project": "cf-portfolio",
+          ],
           "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
     {
-      "Sid": "ServiceLinkedRolesForPortfolioServices",
+      "Sid": "IamSlr",
       "Effect": "Allow",
       "Action": "iam:CreateServiceLinkedRole",
       "Resource": "*",
@@ -212,7 +237,7 @@
       }
     },
     {
-      "Sid": "ScopedT3MicroWithSessionRunBinding",
+      "Sid": "Ec2RunT3",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
       "Resource": "arn:aws:ec2:eu-west-1:933018172228:instance/*",
@@ -225,7 +250,7 @@
       }
     },
     {
-      "Sid": "T3MicroSupportingEc2Resources",
+      "Sid": "Ec2RunDeps",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
       "Resource": [
@@ -242,7 +267,7 @@
       }
     },
     {
-      "Sid": "SessionRunOwnedT3MicroTerminateAndStartStop",
+      "Sid": "Ec2OwnedT3",
       "Effect": "Allow",
       "Action": [
         "ec2:StartInstances",
@@ -258,26 +283,20 @@
       }
     },
     {
-      "Sid": "RegionalAmiSsmAndCostChecks",
+      "Sid": "ReadCostSts",
       "Effect": "Allow",
       "Action": [
         "budgets:ViewBudget",
-        "ce:GetCostAndUsage",
-        "ce:GetCostForecast",
-        "freetier:GetAccountPlanState",
-        "freetier:GetFreeTierUsage",
+        "ce:GetCost*",
+        "freetier:Get*",
         "sts:GetCallerIdentity"
       ],
       "Resource": "*"
     },
     {
-      "Sid": "RegionalPublicAmiSsmParameters",
+      "Sid": "SsmAmiRead",
       "Effect": "Allow",
-      "Action": [
-        "ssm:GetParameter",
-        "ssm:GetParameters",
-        "ssm:GetParametersByPath"
-      ],
+      "Action": "ssm:GetParameter*",
       "Resource": "arn:aws:ssm:eu-west-1::parameter/aws/service/*"
     }
   ]

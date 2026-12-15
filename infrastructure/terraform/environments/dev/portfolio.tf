@@ -44,6 +44,15 @@ variable "portfolio_teardown_hours" {
     error_message = "Portfolio reserves at least 6 hours for ordered teardown and verification."
   }
 }
+variable "iam_permissions_boundary_arn" {
+  type        = string
+  default     = ""
+  description = "Permissions boundary ARN attached to Terraform-created IAM roles in portfolio deployments."
+  validation {
+    condition     = var.iam_permissions_boundary_arn == "" || can(regex("^arn:aws:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$", var.iam_permissions_boundary_arn))
+    error_message = "iam_permissions_boundary_arn must be empty or a valid IAM policy ARN."
+  }
+}
 variable "runtime_endpoint_services" {
   type    = set(string)
   default = ["sts", "ec2", "monitoring"]
@@ -63,9 +72,10 @@ resource "terraform_data" "portfolio_bounds" {
     precondition {
       condition = (local.internal_tls && var.aws_region == "eu-west-1" && var.project_name == "cf-portfolio" && var.environment == "dev" &&
         can(regex("^cf-p2c-[a-z0-9-]+$", var.deployment_run_id)) &&
+        endswith(var.iam_permissions_boundary_arn, ":policy/CloudForgeDeployPermissionsBoundary") &&
         var.eks_node_min_size == 4 && var.eks_node_desired_size == 4 && var.eks_node_max_size == 4 &&
       var.eks_node_instance_types == tolist(["m7i-flex.large"]) && var.rds_instance_class == "db.t4g.small" && !var.rds_multi_az)
-      error_message = "Portfolio requires unique deployment_run_id (cf-p2c-*), exactly four m7i-flex.large workers, separate names, Ireland and a single-AZ DB."
+      error_message = "Portfolio requires unique deployment_run_id (cf-p2c-*), CloudForgeDeployPermissionsBoundary, exactly four m7i-flex.large workers, separate names, Ireland and a single-AZ DB."
     }
     precondition {
       condition = (var.rds_iam_authentication && var.manage_strict_vpc_cni && var.enable_nat_gateway && var.single_nat_gateway &&

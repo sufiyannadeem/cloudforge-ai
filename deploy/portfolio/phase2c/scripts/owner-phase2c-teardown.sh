@@ -10,12 +10,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 REGION="eu-west-1"
+ACCOUNT_ID="933018172228"
 AWS_BIN="${AWS_BIN:-aws}"
 TF_BIN="${TF_BIN:-terraform}"
 AUDIT_PROFILE="${AUDIT_PROFILE:-cloudforge-audit-keyless}"
-DEPLOY_PROFILE="${DEPLOY_PROFILE:-cloudforge-deploy-keyless}"
+CHANGE_PROFILE="${CHANGE_PROFILE:-cloudforge-change-keyless}"
+CHANGE_ROLE_NAME="${CHANGE_ROLE_NAME:-cloudforge-human-change}"
+DEPLOY_ROLE_NAME="${DEPLOY_ROLE_NAME:-cloudforge-deploy-keyless}"
 TF_DEV="${ROOT}/infrastructure/terraform/environments/dev"
 TF_VAR_DIR="${TF_VAR_DIR:?Set TF_VAR_DIR to owner-only directory holding backend.hcl and portfolio.tfvars}"
+BOUNDARY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/CloudForgeDeployPermissionsBoundary"
+# shellcheck source=./phase2c-auth-lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/phase2c-auth-lib.sh"
 
 RUN_ID="${RUN_ID:-m12-4w-run1}"
 DEPLOYMENT_RUN_ID="${DEPLOYMENT_RUN_ID:-cf-p2c-${RUN_ID}}"
@@ -49,8 +55,10 @@ if [[ "${CONFIRM_STAGE1_DESTROY:-NO}" != "YES" ]]; then
   echo "Set CONFIRM_STAGE1_DESTROY=YES after confirming RDS deletion_protection/final_snapshot settings in ${TF_VAR_DIR}/portfolio.tfvars."
   exit 2
 fi
-"${TF_BIN}" -chdir="${TF_DEV}" init -backend-config="${TF_VAR_DIR}/backend.hcl" -lockfile=readonly
-"${TF_BIN}" -chdir="${TF_DEV}" destroy -auto-approve -var-file="${TF_VAR_DIR}/portfolio.tfvars" \
+ensure_deploy_session --force
+run_as_deploy "${TF_BIN}" -chdir="${TF_DEV}" init -backend-config="${TF_VAR_DIR}/backend.hcl" -lockfile=readonly
+run_as_deploy "${TF_BIN}" -chdir="${TF_DEV}" destroy -auto-approve -var-file="${TF_VAR_DIR}/portfolio.tfvars" \
+  -var="deployment_run_id=${DEPLOYMENT_RUN_ID}" -var="iam_permissions_boundary_arn=${BOUNDARY_ARN}" \
   -target=aws_apigatewayv2_api_mapping.public \
   -target=aws_apigatewayv2_domain_name.public \
   -target=aws_apigatewayv2_stage.default \
@@ -70,23 +78,24 @@ fi
 
 echo "=== STEP 4: Terminate DeploymentRun-Owned Standalone EC2s, Operator SG & IAM Profile/Role ==="
 if [[ -n "${OP_AND_TENANT_IDS}" ]]; then
-  "${AWS_BIN}" ec2 terminate-instances --region "${REGION}" --profile "${DEPLOY_PROFILE}" --instance-ids ${OP_AND_TENANT_IDS}
+  run_as_deploy "${AWS_BIN}" ec2 terminate-instances --region "${REGION}" --instance-ids ${OP_AND_TENANT_IDS}
   "${AWS_BIN}" ec2 wait instance-terminated --region "${REGION}" --profile "${AUDIT_PROFILE}" --instance-ids ${OP_AND_TENANT_IDS}
 fi
 if [[ -n "${OPERATOR_SG_ID:-}" ]]; then
-  "${AWS_BIN}" ec2 delete-security-group --region "${REGION}" --profile "${DEPLOY_PROFILE}" --group-id "${OPERATOR_SG_ID}"
+  run_as_deploy "${AWS_BIN}" ec2 delete-security-group --region "${REGION}" --group-id "${OPERATOR_SG_ID}"
 fi
 if [[ -n "${OPERATOR_PROFILE_NAME:-}" && -n "${OPERATOR_ROLE_NAME:-}" ]]; then
-  "${AWS_BIN}" iam remove-role-from-instance-profile --instance-profile-name "${OPERATOR_PROFILE_NAME}" --role-name "${OPERATOR_ROLE_NAME}" --profile "${DEPLOY_PROFILE}"
-  "${AWS_BIN}" iam delete-instance-profile --instance-profile-name "${OPERATOR_PROFILE_NAME}" --profile "${DEPLOY_PROFILE}"
-  "${AWS_BIN}" iam detach-role-policy --role-name "${OPERATOR_ROLE_NAME}" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore --profile "${DEPLOY_PROFILE}"
-  "${AWS_BIN}" iam delete-role --role-name "${OPERATOR_ROLE_NAME}" --profile "${DEPLOY_PROFILE}"
+  run_as_deploy "${AWS_BIN}" iam remove-role-from-instance-profile --instance-profile-name "${OPERATOR_PROFILE_NAME}" --role-name "${OPERATOR_ROLE_NAME}"
+  run_as_deploy "${AWS_BIN}" iam delete-instance-profile --instance-profile-name "${OPERATOR_PROFILE_NAME}"
+  run_as_deploy "${AWS_BIN}" iam detach-role-policy --role-name "${OPERATOR_ROLE_NAME}" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+  run_as_deploy "${AWS_BIN}" iam delete-role --role-name "${OPERATOR_ROLE_NAME}"
 fi
 
 echo "=== STEP 5: Final Terraform Destroy (VPC, NAT, EIP, KMS, Workload Roles; State Preserved) ==="
-"${TF_BIN}" -chdir="${TF_DEV}" plan -destroy -var-file="${TF_VAR_DIR}/portfolio.tfvars" -out=destroy-final.tfplan
-"${TF_BIN}" -chdir="${TF_DEV}" apply -auto-approve destroy-final.tfplan
-REMAINING="$("${TF_BIN}" -chdir="${TF_DEV}" state list | wc -l | tr -d ' ')"
+run_as_deploy "${TF_BIN}" -chdir="${TF_DEV}" plan -destroy -var-file="${TF_VAR_DIR}/portfolio.tfvars" \
+  -var="deployment_run_id=${DEPLOYMENT_RUN_ID}" -var="iam_permissions_boundary_arn=${BOUNDARY_ARN}" -out=destroy-final.tfplan
+run_as_deploy "${TF_BIN}" -chdir="${TF_DEV}" apply -auto-approve destroy-final.tfplan
+REMAINING="$(run_as_deploy "${TF_BIN}" -chdir="${TF_DEV}" state list | wc -l | tr -d ' ')"
 if [[ "${REMAINING}" != "0" ]]; then
   echo "FATAL: ${REMAINING} Terraform-managed dev resources still in state. Preserving state bucket."
   exit 3

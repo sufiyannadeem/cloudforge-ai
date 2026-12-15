@@ -5,7 +5,8 @@
   "trust_verification_requirements": {
     "source_role_name": "cloudforge-human-change",
     "cli_profile_alias": "cloudforge-change-keyless",
-    "require_mfa_or_verified_federated_owner": true,
+    "require_upstream_mfa_or_federated_owner": true,
+    "forbid_blind_trust_cloning": true,
     "require_session_deployment_run_tag": true,
     "forbid_wildcard_principal": true,
     "forbid_iam_users_or_access_keys": true
@@ -14,7 +15,7 @@
     "Version": "2012-10-17",
     "Statement": [
       {
-        "Sid": "AllowMfaOwnerAssumeRoleWithDeploymentRunSessionTag",
+        "Sid": "AllowVerifiedOwnerChangeRoleWithDeploymentRunTagSession",
         "Effect": "Allow",
         "Principal": {
           "AWS": "arn:aws:iam::933018172228:role/cloudforge-human-change"
@@ -25,9 +26,10 @@
         ],
         "Condition": {
           "StringEquals": {
-            "aws:PrincipalAccount": "933018172228"
+            "aws:PrincipalAccount": "933018172228",
+            "aws:PrincipalArn": "arn:aws:iam::933018172228:role/cloudforge-human-change"
           },
-          "Bool": {
+          "BoolIfExists": {
             "aws:MultiFactorAuthPresent": "true"
           },
           "StringLike": {
@@ -42,5 +44,5 @@
       }
     ]
   },
-  "federated_alternative_note": "When assuming cloudforge-deploy-keyless, pass --tags Key=DeploymentRun,Value=<DEPLOYMENT_RUN_ID> --transitive-tag-keys DeploymentRun so aws:PrincipalTag/DeploymentRun binds the exact run for the entire 1h session."
+  "renewal_note": "Renew at <=45m intervals across the 108h lifecycle via sts assume-role --tags Key=DeploymentRun,Value=<DEPLOYMENT_RUN_ID> --transitive-tag-keys DeploymentRun --profile cloudforge-change-keyless."
 }

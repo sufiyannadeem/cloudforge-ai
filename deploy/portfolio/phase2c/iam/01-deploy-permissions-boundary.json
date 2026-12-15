@@ -2,21 +2,25 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AllowRegionalSvcs",
+      "Sid": "RegSvcs",
       "Effect": "Allow",
       "Action": [
         "acm:*",
         "autoscaling:*",
         "cloudwatch:*",
         "ec2:*",
+        "ec2messages:*",
         "ecr:*",
         "eks:*",
         "elasticfilesystem:*",
         "elasticloadbalancing:*",
         "kms:*",
         "logs:*",
+        "rds-db:*",
         "rds:*",
-        "secretsmanager:*"
+        "secretsmanager:*",
+        "ssm:*",
+        "ssmmessages:*"
       ],
       "Resource": "*",
       "Condition": {
@@ -26,13 +30,13 @@
       }
     },
     {
-      "Sid": "AllowApigw",
+      "Sid": "Apigw",
       "Effect": "Allow",
       "Action": "apigateway:*",
       "Resource": "arn:aws:apigateway:eu-west-1::/*"
     },
     {
-      "Sid": "AllowStateLogS3",
+      "Sid": "StateS3",
       "Effect": "Allow",
       "Action": [
         "s3:GetBucketLocation",
@@ -49,7 +53,7 @@
       ]
     },
     {
-      "Sid": "AllowGlobalRead",
+      "Sid": "GlobalRead",
       "Effect": "Allow",
       "Action": [
         "budgets:ViewBudget",
@@ -58,11 +62,9 @@
         "freetier:Get*",
         "iam:Get*",
         "iam:List*",
-        "pricing:DescribeServices",
-        "pricing:Get*",
+        "pricing:*",
         "s3:ListAllMyBuckets",
-        "servicequotas:Get*",
-        "servicequotas:List*",
+        "servicequotas:*",
         "ssm:GetParameter*",
         "sts:GetCallerIdentity",
         "tag:GetResources"
@@ -70,7 +72,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "BoundaryRoleLifecycle",
+      "Sid": "BndRoles",
       "Effect": "Allow",
       "Action": [
         "iam:AddRoleToInstanceProfile",
@@ -89,7 +91,7 @@
       ]
     },
     {
-      "Sid": "BoundaryDbInline",
+      "Sid": "BndDb",
       "Effect": "Allow",
       "Action": [
         "iam:PutRolePolicy",
@@ -98,7 +100,7 @@
       "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-dev-db-*"
     },
     {
-      "Sid": "BoundaryManagedPols",
+      "Sid": "BndPols",
       "Effect": "Allow",
       "Action": [
         "iam:AttachRolePolicy",
@@ -121,7 +123,7 @@
       }
     },
     {
-      "Sid": "BoundaryOidcSlrPass",
+      "Sid": "BndOidc",
       "Effect": "Allow",
       "Action": [
         "iam:CreateOpenIDConnectProvider",
@@ -138,7 +140,7 @@
       ]
     },
     {
-      "Sid": "DenyPaidAndUpgrade",
+      "Sid": "DenyPaid",
       "Effect": "Deny",
       "Action": [
         "aws-marketplace:*",
@@ -157,22 +159,21 @@
       "Resource": "*"
     },
     {
-      "Sid": "DenyEscAndBoundary",
+      "Sid": "DenyEsc",
       "Effect": "Deny",
       "Action": [
         "iam:*User*",
         "iam:*Group*",
         "iam:*PolicyVersion*",
+        "iam:*PermissionsBoundary",
         "iam:CreateAccessKey",
         "iam:CreatePolicy",
-        "iam:DeletePolicy",
-        "iam:DeleteRolePermissionsBoundary",
-        "iam:PutRolePermissionsBoundary"
+        "iam:DeletePolicy"
       ],
       "Resource": "*"
     },
     {
-      "Sid": "DenyHumanDeployIam",
+      "Sid": "DenyHumanIam",
       "Effect": "Deny",
       "Action": [
         "iam:AttachRolePolicy",
@@ -234,6 +235,9 @@
       ],
       "Resource": "*",
       "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::933018172228:role/cloudforge-deploy-keyless"
+        },
         "Null": {
           "aws:PrincipalTag/DeploymentRun": "true"
         }
@@ -301,13 +305,13 @@
       }
     },
     {
-      "Sid": "DenyPassRoleScope",
+      "Sid": "DenyPassScope",
       "Effect": "Deny",
       "Action": "iam:PassRole",
       "NotResource": "arn:aws:iam::933018172228:role/cf-portfolio-*"
     },
     {
-      "Sid": "DenyPassRoleSvc",
+      "Sid": "DenyPassSvc",
       "Effect": "Deny",
       "Action": "iam:PassRole",
       "Resource": "*",

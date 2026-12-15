@@ -2,31 +2,12 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "RegionalVpcAndEc2NetworkingCreateAndRead",
+      "Sid": "NetEksAsgRead",
       "Effect": "Allow",
       "Action": [
-        "ec2:AllocateAddress",
-        "ec2:AssociateAddress",
-        "ec2:AssociateRouteTable",
-        "ec2:AttachInternetGateway",
-        "ec2:AuthorizeSecurityGroupEgress",
-        "ec2:AuthorizeSecurityGroupIngress",
-        "ec2:CreateInternetGateway",
-        "ec2:CreateLaunchTemplate",
-        "ec2:CreateLaunchTemplateVersion",
-        "ec2:CreateNatGateway",
-        "ec2:CreateNetworkInterface",
-        "ec2:CreateRoute",
-        "ec2:CreateRouteTable",
-        "ec2:CreateSecurityGroup",
-        "ec2:CreateSubnet",
-        "ec2:CreateTags",
-        "ec2:CreateVpc",
-        "ec2:CreateVpcEndpoint",
-        "ec2:DeleteLaunchTemplateVersions",
-        "ec2:DeleteNetworkInterface",
-        "ec2:DeleteRoute",
-        "ec2:DeleteTags",
+        "autoscaling:DescribeAutoScalingGroups",
+        "autoscaling:DescribeLoadBalancerTargetGroups",
+        "autoscaling:DescribeTags",
         "ec2:DescribeAccountAttributes",
         "ec2:DescribeAddresses",
         "ec2:DescribeAvailabilityZones",
@@ -51,14 +32,100 @@
         "ec2:DescribeVpcEndpointServices",
         "ec2:DescribeVpcEndpoints",
         "ec2:DescribeVpcs",
+        "eks:DescribeAccessEntry",
+        "eks:DescribeAddon",
+        "eks:DescribeAddonConfiguration",
+        "eks:DescribeAddonVersions",
+        "eks:DescribeCluster",
+        "eks:DescribeClusterVersions",
+        "eks:DescribeNodegroup",
+        "eks:DescribeUpdate",
+        "eks:ListAccessEntries",
+        "eks:ListAddons",
+        "eks:ListAssociatedAccessPolicies",
+        "eks:ListTagsForResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-1"
+        }
+      }
+    },
+    {
+      "Sid": "Ec2CreateOwned",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AllocateAddress",
+        "ec2:CreateInternetGateway",
+        "ec2:CreateLaunchTemplate",
+        "ec2:CreateNatGateway",
+        "ec2:CreateRouteTable",
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateSubnet",
+        "ec2:CreateVpc",
+        "ec2:CreateVpcEndpoint"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-1",
+          "aws:RequestTag/Project": "cf-portfolio",
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
+    },
+    {
+      "Sid": "Ec2MutDelOwned",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateLaunchTemplateVersion",
+        "ec2:DeleteInternetGateway",
+        "ec2:DeleteLaunchTemplate",
+        "ec2:DeleteLaunchTemplateVersions",
+        "ec2:DeleteNatGateway",
+        "ec2:DeleteRouteTable",
+        "ec2:DeleteSecurityGroup",
+        "ec2:DeleteSubnet",
+        "ec2:DeleteVpc",
+        "ec2:DeleteVpcEndpoints",
+        "ec2:ModifySubnetAttribute",
+        "ec2:ModifyVpcAttribute",
+        "ec2:ModifyVpcEndpoint",
+        "ec2:ReleaseAddress"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-1",
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
+    },
+    {
+      "Sid": "Ec2WiringAndAsgRegional",
+      "Effect": "Allow",
+      "Action": [
+        "autoscaling:AttachLoadBalancerTargetGroups",
+        "autoscaling:CreateOrUpdateTags",
+        "autoscaling:DeleteTags",
+        "autoscaling:DetachLoadBalancerTargetGroups",
+        "ec2:AssociateAddress",
+        "ec2:AssociateRouteTable",
+        "ec2:AttachInternetGateway",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:CreateNetworkInterface",
+        "ec2:CreateRoute",
+        "ec2:CreateTags",
+        "ec2:DeleteNetworkInterface",
+        "ec2:DeleteRoute",
+        "ec2:DeleteTags",
         "ec2:DetachInternetGateway",
         "ec2:DisassociateAddress",
         "ec2:DisassociateRouteTable",
         "ec2:ModifySecurityGroupRules",
-        "ec2:ModifySubnetAttribute",
-        "ec2:ModifyVpcAttribute",
-        "ec2:ModifyVpcEndpoint",
-        "ec2:ReleaseAddress",
         "ec2:ReplaceRoute",
         "ec2:ReplaceRouteTableAssociation",
         "ec2:RevokeSecurityGroupEgress",
@@ -72,49 +139,37 @@
       }
     },
     {
-      "Sid": "RegionalSessionRunOwnedVpcAndNetworkTeardownOnly",
+      "Sid": "EksCreateOwned",
       "Effect": "Allow",
       "Action": [
-        "ec2:DeleteInternetGateway",
-        "ec2:DeleteLaunchTemplate",
-        "ec2:DeleteNatGateway",
-        "ec2:DeleteRouteTable",
-        "ec2:DeleteSecurityGroup",
-        "ec2:DeleteSubnet",
-        "ec2:DeleteVpc",
-        "ec2:DeleteVpcEndpoints"
+        "eks:CreateAccessEntry",
+        "eks:CreateAddon",
+        "eks:CreateCluster",
+        "eks:CreateNodegroup"
       ],
-      "Resource": "*",
+      "Resource": [
+        "arn:aws:eks:eu-west-1:933018172228:cluster/cf-portfolio-dev-eks",
+        "arn:aws:eks:eu-west-1:933018172228:nodegroup/cf-portfolio-dev-eks/*/*",
+        "arn:aws:eks:eu-west-1:933018172228:addon/cf-portfolio-dev-eks/*/*",
+        "arn:aws:eks:eu-west-1:933018172228:access-entry/cf-portfolio-dev-eks/*"
+      ],
       "Condition": {
         "StringEquals": {
-          "aws:RequestedRegion": "eu-west-1",
-          "aws:ResourceTag/Project": "cf-portfolio",
-          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+          "aws:RequestTag/Project": "cf-portfolio",
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
     {
-      "Sid": "RegionalEksClusterNodegroupAddonCreateRead",
+      "Sid": "EksMutDelOwned",
       "Effect": "Allow",
       "Action": [
         "eks:AssociateAccessPolicy",
-        "eks:CreateAccessEntry",
-        "eks:CreateAddon",
-        "eks:CreateCluster",
-        "eks:CreateNodegroup",
-        "eks:DescribeAccessEntry",
-        "eks:DescribeAddon",
-        "eks:DescribeAddonConfiguration",
-        "eks:DescribeAddonVersions",
-        "eks:DescribeCluster",
-        "eks:DescribeClusterVersions",
-        "eks:DescribeNodegroup",
-        "eks:DescribeUpdate",
+        "eks:DeleteAccessEntry",
+        "eks:DeleteAddon",
+        "eks:DeleteCluster",
+        "eks:DeleteNodegroup",
         "eks:DisassociateAccessPolicy",
-        "eks:ListAccessEntries",
-        "eks:ListAddons",
-        "eks:ListAssociatedAccessPolicies",
-        "eks:ListTagsForResource",
         "eks:TagResource",
         "eks:UntagResource",
         "eks:UpdateAccessEntry",
@@ -124,59 +179,16 @@
         "eks:UpdateNodegroupConfig",
         "eks:UpdateNodegroupVersion"
       ],
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "eu-west-1"
-        }
-      }
-    },
-    {
-      "Sid": "RegionalSessionRunOwnedEksClusterAndNodegroupDelete",
-      "Effect": "Allow",
-      "Action": [
-        "eks:DeleteCluster",
-        "eks:DeleteNodegroup"
-      ],
       "Resource": [
         "arn:aws:eks:eu-west-1:933018172228:cluster/cf-portfolio-dev-eks",
-        "arn:aws:eks:eu-west-1:933018172228:nodegroup/cf-portfolio-dev-eks/*/*"
+        "arn:aws:eks:eu-west-1:933018172228:nodegroup/cf-portfolio-dev-eks/*/*",
+        "arn:aws:eks:eu-west-1:933018172228:addon/cf-portfolio-dev-eks/*/*",
+        "arn:aws:eks:eu-west-1:933018172228:access-entry/cf-portfolio-dev-eks/*"
       ],
       "Condition": {
         "StringEquals": {
           "aws:ResourceTag/Project": "cf-portfolio",
           "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
-        }
-      }
-    },
-    {
-      "Sid": "RegionalExactClusterAddonAndAccessEntryDelete",
-      "Effect": "Allow",
-      "Action": [
-        "eks:DeleteAccessEntry",
-        "eks:DeleteAddon"
-      ],
-      "Resource": [
-        "arn:aws:eks:eu-west-1:933018172228:addon/cf-portfolio-dev-eks/*/*",
-        "arn:aws:eks:eu-west-1:933018172228:access-entry/cf-portfolio-dev-eks/*"
-      ]
-    },
-    {
-      "Sid": "RegionalAutoScalingNodeGroupAttachments",
-      "Effect": "Allow",
-      "Action": [
-        "autoscaling:AttachLoadBalancerTargetGroups",
-        "autoscaling:CreateOrUpdateTags",
-        "autoscaling:DeleteTags",
-        "autoscaling:DescribeAutoScalingGroups",
-        "autoscaling:DescribeLoadBalancerTargetGroups",
-        "autoscaling:DescribeTags",
-        "autoscaling:DetachLoadBalancerTargetGroups"
-      ],
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "eu-west-1"
         }
       }
     }

@@ -273,6 +273,7 @@ run "portfolio_tls_and_fixed_capacity" {
   variables {
     deployment_profile           = "portfolio"
     deployment_run_id            = "cf-p2c-fixture-001"
+    iam_permissions_boundary_arn = "arn:aws:iam::123456789012:policy/CloudForgeDeployPermissionsBoundary"
     project_name                 = "cf-portfolio"
     eks_node_instance_types      = ["m7i-flex.large"]
     eks_node_min_size            = 4
@@ -306,6 +307,10 @@ run "portfolio_tls_and_fixed_capacity" {
     condition     = aws_lb.internal.access_logs[0].enabled && aws_lb.internal.access_logs[0].bucket == "portfolio-alb-logs-fixture"
     error_message = "Portfolio access logs must use the reviewed delivery bucket."
   }
+  assert {
+    condition     = aws_iam_role.eks_cluster.permissions_boundary == var.iam_permissions_boundary_arn && aws_iam_role.eks_nodes.permissions_boundary == var.iam_permissions_boundary_arn && aws_iam_role.database_workload["project-service"].permissions_boundary == var.iam_permissions_boundary_arn
+    error_message = "All Terraform-created portfolio IAM roles must attach CloudForgeDeployPermissionsBoundary."
+  }
 }
 run "portfolio_incomplete_bindings_fail_closed" {
   command = plan
@@ -314,11 +319,37 @@ run "portfolio_incomplete_bindings_fail_closed" {
   }
   expect_failures = [terraform_data.portfolio_bounds]
 }
+run "portfolio_rejects_missing_permissions_boundary" {
+  command = plan
+  variables {
+    deployment_profile           = "portfolio"
+    deployment_run_id            = "cf-p2c-fixture-001"
+    project_name                 = "cf-portfolio"
+    eks_node_instance_types      = ["m7i-flex.large"]
+    eks_node_min_size            = 4
+    eks_node_desired_size        = 4
+    eks_node_max_size            = 4
+    rds_instance_class           = "db.t4g.small"
+    rds_iam_authentication       = true
+    manage_strict_vpc_cni        = true
+    vpc_cni_addon_version        = "v1.21.0-eksbuild.1"
+    private_runtime_endpoints    = true
+    runtime_endpoint_services    = ["sts"]
+    enable_nat_gateway           = true
+    single_nat_gateway           = true
+    alb_access_log_bucket        = "portfolio-alb-logs-fixture"
+    portfolio_expires_at         = "2026-12-01T00:00:00Z"
+    internal_alb_certificate_arn = "arn:aws:acm:eu-west-1:123456789012:certificate/00000000-0000-0000-0000-000000000001"
+    internal_alb_server_name     = "cloudforge.nadeemsufiyan.in"
+  }
+  expect_failures = [terraform_data.portfolio_bounds]
+}
 run "portfolio_rejects_three_workers" {
   command = plan
   variables {
     deployment_profile           = "portfolio"
     deployment_run_id            = "cf-p2c-fixture-001"
+    iam_permissions_boundary_arn = "arn:aws:iam::123456789012:policy/CloudForgeDeployPermissionsBoundary"
     project_name                 = "cf-portfolio"
     eks_node_instance_types      = ["m7i-flex.large"]
     eks_node_min_size            = 3
@@ -344,6 +375,7 @@ run "portfolio_rejects_exceeding_108h_lifetime" {
   variables {
     deployment_profile           = "portfolio"
     deployment_run_id            = "cf-p2c-fixture-001"
+    iam_permissions_boundary_arn = "arn:aws:iam::123456789012:policy/CloudForgeDeployPermissionsBoundary"
     project_name                 = "cf-portfolio"
     eks_node_instance_types      = ["m7i-flex.large"]
     eks_node_min_size            = 4
@@ -369,6 +401,7 @@ run "portfolio_rejects_missing_deployment_run_id" {
   command = plan
   variables {
     deployment_profile           = "portfolio"
+    iam_permissions_boundary_arn = "arn:aws:iam::123456789012:policy/CloudForgeDeployPermissionsBoundary"
     project_name                 = "cf-portfolio"
     eks_node_instance_types      = ["m7i-flex.large"]
     eks_node_min_size            = 4

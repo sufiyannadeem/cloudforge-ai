@@ -2,14 +2,31 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "RegionalRdsDeployment",
+      "Sid": "DataEdgeRead",
       "Effect": "Allow",
       "Action": [
-        "rds:AddTagsToResource",
-        "rds:CreateDBInstance",
-        "rds:CreateDBParameterGroup",
-        "rds:CreateDBSnapshot",
-        "rds:CreateDBSubnetGroup",
+        "acm:DescribeCertificate",
+        "acm:ListCertificates",
+        "ecr:DescribeRepositories",
+        "ecr:GetLifecyclePolicy",
+        "ecr:ListImages",
+        "ecr:ListTagsForResource",
+        "elasticfilesystem:DescribeAccessPoints",
+        "elasticfilesystem:DescribeFileSystems",
+        "elasticfilesystem:DescribeMountTargetSecurityGroups",
+        "elasticfilesystem:DescribeMountTargets",
+        "elasticfilesystem:ListTagsForResource",
+        "elasticloadbalancing:DescribeListeners",
+        "elasticloadbalancing:DescribeLoadBalancerAttributes",
+        "elasticloadbalancing:DescribeLoadBalancers",
+        "elasticloadbalancing:DescribeTags",
+        "elasticloadbalancing:DescribeTargetGroupAttributes",
+        "elasticloadbalancing:DescribeTargetGroups",
+        "logs:DescribeLogGroups",
+        "logs:DescribeResourcePolicies",
+        "logs:GetLogDelivery",
+        "logs:ListLogDeliveries",
+        "logs:ListTagsForResource",
         "rds:DescribeDBEngineVersions",
         "rds:DescribeDBInstances",
         "rds:DescribeDBParameterGroups",
@@ -18,10 +35,7 @@
         "rds:DescribeDBSubnetGroups",
         "rds:DescribeOrderableDBInstanceOptions",
         "rds:ListTagsForResource",
-        "rds:ModifyDBInstance",
-        "rds:ModifyDBParameterGroup",
-        "rds:ModifyDBSubnetGroup",
-        "rds:RemoveTagsFromResource"
+        "secretsmanager:DescribeSecret"
       ],
       "Resource": "*",
       "Condition": {
@@ -31,24 +45,100 @@
       }
     },
     {
-      "Sid": "RegionalSessionRunOwnedDataAndEdgeDeletesOnly",
+      "Sid": "EcrAuthToken",
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*"
+    },
+    {
+      "Sid": "DataEdgeCreateOwned",
       "Effect": "Allow",
       "Action": [
-        "ecr:DeleteRepository",
-        "elasticfilesystem:DeleteFileSystem",
-        "elasticloadbalancing:DeleteLoadBalancer",
-        "elasticloadbalancing:DeleteTargetGroup",
-        "logs:DeleteLogGroup",
-        "rds:DeleteDBInstance",
-        "rds:DeleteDBParameterGroup",
-        "rds:DeleteDBSnapshot",
-        "rds:DeleteDBSubnetGroup"
+        "ecr:CreateRepository",
+        "elasticfilesystem:CreateAccessPoint",
+        "elasticfilesystem:CreateFileSystem",
+        "elasticloadbalancing:CreateLoadBalancer",
+        "elasticloadbalancing:CreateTargetGroup",
+        "logs:CreateLogGroup",
+        "rds:CreateDBInstance",
+        "rds:CreateDBParameterGroup",
+        "rds:CreateDBSnapshot",
+        "rds:CreateDBSubnetGroup"
       ],
       "Resource": [
         "arn:aws:ecr:eu-west-1:933018172228:repository/cloudforge/*",
         "arn:aws:elasticfilesystem:eu-west-1:933018172228:file-system/*",
-        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:loadbalancer/app/cf-portfolio-dev-*",
-        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:targetgroup/cf-portfolio-dev-*",
+        "arn:aws:elasticfilesystem:eu-west-1:933018172228:access-point/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:loadbalancer/app/cf-portfolio-dev-*/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:targetgroup/cf-fe-*/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:targetgroup/cf-portfolio-dev-*/*",
+        "arn:aws:logs:eu-west-1:933018172228:log-group:/aws/*/cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:db:cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:pg:cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:snapshot:cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:subgrp:cf-portfolio-dev-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "cf-portfolio",
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
+    },
+    {
+      "Sid": "DataEdgeMutDelOwned",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:CompleteLayerUpload",
+        "ecr:DeleteLifecyclePolicy",
+        "ecr:DeleteRepository",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:PutImageScanningConfiguration",
+        "ecr:PutImageTagMutability",
+        "ecr:PutLifecyclePolicy",
+        "ecr:TagResource",
+        "ecr:UntagResource",
+        "ecr:UploadLayerPart",
+        "elasticfilesystem:DeleteAccessPoint",
+        "elasticfilesystem:DeleteFileSystem",
+        "elasticfilesystem:TagResource",
+        "elasticfilesystem:UntagResource",
+        "elasticfilesystem:UpdateFileSystem",
+        "elasticloadbalancing:AddTags",
+        "elasticloadbalancing:DeleteLoadBalancer",
+        "elasticloadbalancing:DeleteTargetGroup",
+        "elasticloadbalancing:ModifyLoadBalancerAttributes",
+        "elasticloadbalancing:ModifyTargetGroup",
+        "elasticloadbalancing:ModifyTargetGroupAttributes",
+        "elasticloadbalancing:RemoveTags",
+        "elasticloadbalancing:SetSecurityGroups",
+        "elasticloadbalancing:SetSubnets",
+        "logs:DeleteLogGroup",
+        "logs:DeleteRetentionPolicy",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:UntagResource",
+        "rds:AddTagsToResource",
+        "rds:DeleteDBInstance",
+        "rds:DeleteDBParameterGroup",
+        "rds:DeleteDBSnapshot",
+        "rds:DeleteDBSubnetGroup",
+        "rds:ModifyDBInstance",
+        "rds:ModifyDBParameterGroup",
+        "rds:ModifyDBSubnetGroup",
+        "rds:RemoveTagsFromResource"
+      ],
+      "Resource": [
+        "arn:aws:ecr:eu-west-1:933018172228:repository/cloudforge/*",
+        "arn:aws:elasticfilesystem:eu-west-1:933018172228:file-system/*",
+        "arn:aws:elasticfilesystem:eu-west-1:933018172228:access-point/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:loadbalancer/app/cf-portfolio-dev-*/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:targetgroup/cf-fe-*/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:targetgroup/cf-portfolio-dev-*/*",
         "arn:aws:logs:eu-west-1:933018172228:log-group:/aws/*/cf-portfolio-dev-*",
         "arn:aws:rds:eu-west-1:933018172228:db:cf-portfolio-dev-*",
         "arn:aws:rds:eu-west-1:933018172228:pg:cf-portfolio-dev-*",
@@ -63,106 +153,20 @@
       }
     },
     {
-      "Sid": "RegionalEfsAndEcrDeployment",
+      "Sid": "AlbListenersExact",
       "Effect": "Allow",
       "Action": [
-        "ecr:BatchCheckLayerAvailability",
-        "ecr:BatchGetImage",
-        "ecr:CompleteLayerUpload",
-        "ecr:CreateRepository",
-        "ecr:DeleteLifecyclePolicy",
-        "ecr:DescribeRepositories",
-        "ecr:GetDownloadUrlForLayer",
-        "ecr:GetLifecyclePolicy",
-        "ecr:InitiateLayerUpload",
-        "ecr:ListImages",
-        "ecr:ListTagsForResource",
-        "ecr:PutImage",
-        "ecr:PutImageScanningConfiguration",
-        "ecr:PutImageTagMutability",
-        "ecr:PutLifecyclePolicy",
-        "ecr:TagResource",
-        "ecr:UntagResource",
-        "ecr:UploadLayerPart",
-        "elasticfilesystem:CreateAccessPoint",
-        "elasticfilesystem:CreateFileSystem",
-        "elasticfilesystem:CreateMountTarget",
-        "elasticfilesystem:DeleteAccessPoint",
-        "elasticfilesystem:DeleteMountTarget",
-        "elasticfilesystem:DescribeAccessPoints",
-        "elasticfilesystem:DescribeFileSystems",
-        "elasticfilesystem:DescribeMountTargetSecurityGroups",
-        "elasticfilesystem:DescribeMountTargets",
-        "elasticfilesystem:ListTagsForResource",
-        "elasticfilesystem:ModifyMountTargetSecurityGroups",
-        "elasticfilesystem:TagResource",
-        "elasticfilesystem:UntagResource",
-        "elasticfilesystem:UpdateFileSystem"
-      ],
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "eu-west-1"
-        }
-      }
-    },
-    {
-      "Sid": "EcrAuthTokenForVerifiedMirror",
-      "Effect": "Allow",
-      "Action": "ecr:GetAuthorizationToken",
-      "Resource": "*"
-    },
-    {
-      "Sid": "RegionalInternalAlbAndLogs",
-      "Effect": "Allow",
-      "Action": [
-        "elasticloadbalancing:AddTags",
         "elasticloadbalancing:CreateListener",
-        "elasticloadbalancing:CreateLoadBalancer",
-        "elasticloadbalancing:CreateTargetGroup",
-        "elasticloadbalancing:DescribeListeners",
-        "elasticloadbalancing:DescribeLoadBalancerAttributes",
-        "elasticloadbalancing:DescribeLoadBalancers",
-        "elasticloadbalancing:DescribeTags",
-        "elasticloadbalancing:DescribeTargetGroupAttributes",
-        "elasticloadbalancing:DescribeTargetGroups",
-        "elasticloadbalancing:ModifyListener",
-        "elasticloadbalancing:ModifyLoadBalancerAttributes",
-        "elasticloadbalancing:ModifyTargetGroup",
-        "elasticloadbalancing:ModifyTargetGroupAttributes",
-        "elasticloadbalancing:RemoveTags",
-        "elasticloadbalancing:SetSecurityGroups",
-        "elasticloadbalancing:SetSubnets",
-        "logs:CreateLogDelivery",
-        "logs:CreateLogGroup",
-        "logs:DeleteLogDelivery",
-        "logs:DeleteRetentionPolicy",
-        "logs:DescribeLogGroups",
-        "logs:DescribeResourcePolicies",
-        "logs:GetLogDelivery",
-        "logs:ListLogDeliveries",
-        "logs:ListTagsForResource",
-        "logs:PutResourcePolicy",
-        "logs:PutRetentionPolicy",
-        "logs:TagResource",
-        "logs:UntagResource",
-        "logs:UpdateLogDelivery"
+        "elasticloadbalancing:DeleteListener",
+        "elasticloadbalancing:ModifyListener"
       ],
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "eu-west-1"
-        }
-      }
+      "Resource": [
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:loadbalancer/app/cf-portfolio-dev-*/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:listener/app/cf-portfolio-dev-*/*/*"
+      ]
     },
     {
-      "Sid": "RegionalOwnedAlbListenerDeleteOnly",
-      "Effect": "Allow",
-      "Action": "elasticloadbalancing:DeleteListener",
-      "Resource": "arn:aws:elasticloadbalancing:eu-west-1:933018172228:listener/app/cf-portfolio-dev-*/*"
-    },
-    {
-      "Sid": "RegionalApiGatewayV2AndAcmRead",
+      "Sid": "ApigwV2Exact",
       "Effect": "Allow",
       "Action": [
         "apigateway:DELETE",
@@ -171,15 +175,24 @@
         "apigateway:POST",
         "apigateway:PUT"
       ],
-      "Resource": "arn:aws:apigateway:eu-west-1::/*"
+      "Resource": [
+        "arn:aws:apigateway:eu-west-1::/apis*",
+        "arn:aws:apigateway:eu-west-1::/vpclinks*",
+        "arn:aws:apigateway:eu-west-1::/domainnames*",
+        "arn:aws:apigateway:eu-west-1::/tags*"
+      ]
     },
     {
-      "Sid": "ReadRegionalAcmAndRdsMasterSecretMetadata",
+      "Sid": "EfsMtAndLogDelivery",
       "Effect": "Allow",
       "Action": [
-        "acm:DescribeCertificate",
-        "acm:ListCertificates",
-        "secretsmanager:DescribeSecret"
+        "elasticfilesystem:CreateMountTarget",
+        "elasticfilesystem:DeleteMountTarget",
+        "elasticfilesystem:ModifyMountTargetSecurityGroups",
+        "logs:CreateLogDelivery",
+        "logs:DeleteLogDelivery",
+        "logs:PutResourcePolicy",
+        "logs:UpdateLogDelivery"
       ],
       "Resource": "*",
       "Condition": {

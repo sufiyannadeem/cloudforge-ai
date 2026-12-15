@@ -15,12 +15,13 @@ TF_BIN="${TF_BIN:-terraform}"
 # CLI profiles vs IAM role names
 AUDIT_PROFILE="${AUDIT_PROFILE:-cloudforge-audit-keyless}"
 CHANGE_PROFILE="${CHANGE_PROFILE:-cloudforge-change-keyless}"
-DEPLOY_PROFILE="${DEPLOY_PROFILE:-cloudforge-deploy-keyless}"
 AUDIT_ROLE_NAME="${AUDIT_ROLE_NAME:-cloudforge-human-audit}"
 CHANGE_ROLE_NAME="${CHANGE_ROLE_NAME:-cloudforge-human-change}"
 DEPLOY_ROLE_NAME="${DEPLOY_ROLE_NAME:-cloudforge-deploy-keyless}"
 BOUNDARY_NAME="CloudForgeDeployPermissionsBoundary"
 BOUNDARY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/${BOUNDARY_NAME}"
+# shellcheck source=./phase2c-auth-lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/phase2c-auth-lib.sh"
 
 STATE_BUCKET="cloudforge-ai-${ACCOUNT_ID}-tfstate"
 STATE_LOG_BUCKET="cloudforge-ai-${ACCOUNT_ID}-state-logs"
@@ -124,37 +125,8 @@ if [[ "${GATE_1_DONE:-0}" != "1" ]]; then
   echo "=== GATE 1: Owner IAM Bootstrap & MFA Trust Verification (\$0.00) ==="
   TRUST_TMP="$(mktemp)"
   trap 'rm -f "${TRUST_TMP}"' EXIT
-  "${AWS_BIN}" iam get-role --role-name "${CHANGE_ROLE_NAME}" --profile "${CHANGE_PROFILE}" --query 'Role.AssumeRolePolicyDocument' > "${TRUST_TMP}"
-  python3 -c "
-import json, sys
-doc = json.loads(open('${TRUST_TMP}').read())
-stmts = doc.get('Statement', [])
-assert stmts, 'Empty trust policy'
-for s in stmts:
-    assert s.get('Effect') == 'Allow'
-    pr = s.get('Principal')
-    assert pr != '*' and not (isinstance(pr, dict) and '*' in str(pr)), f'Wildcard principal forbidden: {pr}'
-    actions = s.get('Action', [])
-    if isinstance(actions, str):
-        actions = [actions]
-    if 'sts:AssumeRole' in actions and 'sts:TagSession' not in actions:
-        actions.append('sts:TagSession')
-    s['Action'] = actions[0] if len(actions) == 1 else actions
-    cond = s.get('Condition', {})
-    # Require MFA condition or same-account verified federated provider
-    has_mfa = 'aws:MultiFactorAuthPresent' in json.dumps(cond)
-    has_fed = isinstance(pr, dict) and any(k in pr for k in ('Federated', 'AWS'))
-    assert has_fed, f'Unsupported principal: {pr}'
-    if not has_mfa and 'AWS' in pr:
-        cond.setdefault('Bool', {})['aws:MultiFactorAuthPresent'] = 'true'
-        cond.setdefault('StringEquals', {})['aws:PrincipalAccount'] = '${ACCOUNT_ID}'
-    cond.setdefault('StringLike', {})['aws:RequestTag/DeploymentRun'] = 'cf-p2c-*'
-    cond.setdefault('ForAllValues:StringEquals', {})['aws:TagKeys'] = ['DeploymentRun']
-    s['Condition'] = cond
-open('${TRUST_TMP}', 'w').write(json.dumps(doc))
-print('Verified deploy role trust document:', json.dumps(doc))
-"
-  require_gate "OWNER_MFA_TRUST" "Confirm verified MFA/federated owner trust printed above for ${DEPLOY_ROLE_NAME}."
+  verify_and_build_deploy_trust "${TRUST_TMP}"
+  require_gate "OWNER_MFA_TRUST" "Confirm verified owner caller + explicit trust printed above for ${DEPLOY_ROLE_NAME}."
   ensure_policy "${BOUNDARY_NAME}" "01-deploy-permissions-boundary.json"
   if "${AWS_BIN}" iam get-role --role-name "${DEPLOY_ROLE_NAME}" --profile "${CHANGE_PROFILE}" >/dev/null 2>&1; then
     "${AWS_BIN}" iam update-assume-role-policy --role-name "${DEPLOY_ROLE_NAME}" --policy-document "file://${TRUST_TMP}" --profile "${CHANGE_PROFILE}"
@@ -174,13 +146,8 @@ print('Verified deploy role trust document:', json.dumps(doc))
     ensure_policy "${pname}" "${pfile}"
     "${AWS_BIN}" iam attach-role-policy --role-name "${DEPLOY_ROLE_NAME}" --policy-arn "arn:aws:iam::${ACCOUNT_ID}:policy/${pname}" --profile "${CHANGE_PROFILE}"
   done
-  "${AWS_BIN}" sts assume-role \
-    --role-arn "arn:aws:iam::${ACCOUNT_ID}:role/${DEPLOY_ROLE_NAME}" \
-    --role-session-name "${DEPLOYMENT_RUN_ID}" \
-    --tags "Key=DeploymentRun,Value=${DEPLOYMENT_RUN_ID}" \
-    --transitive-tag-keys DeploymentRun \
-    --duration-seconds 3600 \
-    --profile "${CHANGE_PROFILE}" --region "${REGION}" --query 'AssumedRoleUser.Arn' --output text
+  ensure_deploy_session --force
+  run_as_deploy "${AWS_BIN}" sts get-caller-identity --region "${REGION}"
   save_kv "GATE_1_DONE" "1"
 else
   echo "=== GATE 1: Resuming past completed IAM bootstrap ==="
@@ -237,11 +204,13 @@ TF_VAR_DIR="${TF_VAR_DIR:?Set TF_VAR_DIR to owner-only directory holding backend
 if [[ "${GATE_4_DONE:-0}" != "1" ]]; then
   require_gate "GATE_4_VPC_AND_T3MICRO_EC2" "Deploy VPC+NAT, operator SG/role, private operator t3.micro & tenant t3.micro (Run=${DEPLOYMENT_RUN_ID})."
   check_setup_clock_and_budget
+  ensure_deploy_session --force
   echo "=== GATE 4: Staged VPC + Private Operator t3.micro + Tenant t3.micro ==="
-  "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" init -backend-config="${TF_VAR_DIR}/backend.hcl" -lockfile=readonly
-  "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" apply -target=module.vpc -var-file="${TF_VAR_DIR}/portfolio.tfvars"
-  VPC_ID="$("${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" output -raw vpc_id)"
-  PRIV_SUBNET_ID="$("${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" output -json private_subnets | python3 -c "import json,sys; print(json.load(sys.stdin)[0])")"
+  run_as_deploy "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" init -backend-config="${TF_VAR_DIR}/backend.hcl" -lockfile=readonly
+  run_as_deploy "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" apply -target=module.vpc -var-file="${TF_VAR_DIR}/portfolio.tfvars" \
+    -var="deployment_run_id=${DEPLOYMENT_RUN_ID}" -var="iam_permissions_boundary_arn=${BOUNDARY_ARN}"
+  VPC_ID="$(run_as_deploy "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" output -raw vpc_id)"
+  PRIV_SUBNET_ID="$(run_as_deploy "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" output -json private_subnets | python3 -c "import json,sys; print(json.load(sys.stdin)[0])")"
   AL2023_AMI="$("${AWS_BIN}" ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 --region "${REGION}" --profile "${AUDIT_PROFILE}" --query Parameter.Value --output text)"
   save_kv "VPC_ID" "${VPC_ID}"
   save_kv "PRIV_SUBNET_ID" "${PRIV_SUBNET_ID}"
@@ -249,43 +218,43 @@ if [[ "${GATE_4_DONE:-0}" != "1" ]]; then
   OP_ROLE="cf-portfolio-op-role-${RUN_ID}"
   OP_PROF="cf-portfolio-op-prof-${RUN_ID}"
   if [[ -z "${OPERATOR_SG_ID:-}" ]]; then
-    OPERATOR_SG_ID="$("${AWS_BIN}" ec2 create-security-group --group-name "cf-portfolio-op-sg-${RUN_ID}" \
+    OPERATOR_SG_ID="$(run_as_deploy "${AWS_BIN}" ec2 create-security-group --group-name "cf-portfolio-op-sg-${RUN_ID}" \
       --description "Private EKS operator SG for ${DEPLOYMENT_RUN_ID}" --vpc-id "${VPC_ID}" \
       --tag-specifications "ResourceType=security-group,Tags=[{Key=Project,Value=cf-portfolio},{Key=DeploymentRun,Value=${DEPLOYMENT_RUN_ID}},{Key=ManagedBy,Value=phase2c-owner}]" \
-      --region "${REGION}" --profile "${DEPLOY_PROFILE}" --query GroupId --output text)"
+      --region "${REGION}" --query GroupId --output text)"
     save_kv "OPERATOR_SG_ID" "${OPERATOR_SG_ID}"
   fi
-  if ! "${AWS_BIN}" iam get-role --role-name "${OP_ROLE}" --profile "${DEPLOY_PROFILE}" >/dev/null 2>&1; then
-    "${AWS_BIN}" iam create-role --role-name "${OP_ROLE}" \
+  if ! run_as_deploy "${AWS_BIN}" iam get-role --role-name "${OP_ROLE}" >/dev/null 2>&1; then
+    run_as_deploy "${AWS_BIN}" iam create-role --role-name "${OP_ROLE}" \
       --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}' \
       --permissions-boundary "${BOUNDARY_ARN}" \
-      --tags Key=Project,Value=cf-portfolio Key=DeploymentRun,Value="${DEPLOYMENT_RUN_ID}" \
-      --profile "${DEPLOY_PROFILE}" >/dev/null
-    "${AWS_BIN}" iam attach-role-policy --role-name "${OP_ROLE}" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore --profile "${DEPLOY_PROFILE}"
-    "${AWS_BIN}" iam create-instance-profile --instance-profile-name "${OP_PROF}" --profile "${DEPLOY_PROFILE}" >/dev/null
-    "${AWS_BIN}" iam add-role-to-instance-profile --instance-profile-name "${OP_PROF}" --role-name "${OP_ROLE}" --profile "${DEPLOY_PROFILE}"
+      --tags Key=Project,Value=cf-portfolio Key=DeploymentRun,Value="${DEPLOYMENT_RUN_ID}" >/dev/null
+    run_as_deploy "${AWS_BIN}" iam attach-role-policy --role-name "${OP_ROLE}" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+    run_as_deploy "${AWS_BIN}" iam create-instance-profile --instance-profile-name "${OP_PROF}" \
+      --tags Key=Project,Value=cf-portfolio Key=DeploymentRun,Value="${DEPLOYMENT_RUN_ID}" >/dev/null
+    run_as_deploy "${AWS_BIN}" iam add-role-to-instance-profile --instance-profile-name "${OP_PROF}" --role-name "${OP_ROLE}"
   fi
   save_kv "OPERATOR_ROLE_NAME" "${OP_ROLE}"
   save_kv "OPERATOR_PROFILE_NAME" "${OP_PROF}"
 
   if [[ -z "${OPERATOR_INSTANCE_ID:-}" ]]; then
-    OPERATOR_INSTANCE_ID="$("${AWS_BIN}" ec2 run-instances --image-id "${AL2023_AMI}" --instance-type t3.micro \
+    OPERATOR_INSTANCE_ID="$(run_as_deploy "${AWS_BIN}" ec2 run-instances --image-id "${AL2023_AMI}" --instance-type t3.micro \
       --subnet-id "${PRIV_SUBNET_ID}" --security-group-ids "${OPERATOR_SG_ID}" \
       --iam-instance-profile Name="${OP_PROF}" --no-associate-public-ip-address \
       --credit-specification CpuCredits=standard --metadata-options HttpTokens=required,HttpPutResponseHopLimit=1 \
       --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=cf-portfolio-operator-${RUN_ID}},{Key=Project,Value=cf-portfolio},{Key=DeploymentRun,Value=${DEPLOYMENT_RUN_ID}},{Key=ManagedBy,Value=phase2c-owner},{Key=Role,Value=private-operator}]" \
       "ResourceType=volume,Tags=[{Key=Project,Value=cf-portfolio},{Key=DeploymentRun,Value=${DEPLOYMENT_RUN_ID}}]" \
-      --region "${REGION}" --profile "${DEPLOY_PROFILE}" --query 'Instances[0].InstanceId' --output text)"
+      --region "${REGION}" --query 'Instances[0].InstanceId' --output text)"
     save_kv "OPERATOR_INSTANCE_ID" "${OPERATOR_INSTANCE_ID}"
   fi
   if [[ -z "${TENANT_INSTANCE_ID:-}" ]]; then
-    TENANT_INSTANCE_ID="$("${AWS_BIN}" ec2 run-instances --image-id "${AL2023_AMI}" --instance-type t3.micro \
+    TENANT_INSTANCE_ID="$(run_as_deploy "${AWS_BIN}" ec2 run-instances --image-id "${AL2023_AMI}" --instance-type t3.micro \
       --subnet-id "${PRIV_SUBNET_ID}" --security-group-ids "${OPERATOR_SG_ID}" \
       --no-associate-public-ip-address --credit-specification CpuCredits=standard \
       --metadata-options HttpTokens=required,HttpPutResponseHopLimit=1 \
       --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=cf-portfolio-tenant-${RUN_ID}},{Key=Project,Value=cf-portfolio},{Key=DeploymentRun,Value=${DEPLOYMENT_RUN_ID}},{Key=ManagedBy,Value=phase2c-owner},{Key=Role,Value=tenant}]" \
       "ResourceType=volume,Tags=[{Key=Project,Value=cf-portfolio},{Key=DeploymentRun,Value=${DEPLOYMENT_RUN_ID}}]" \
-      --region "${REGION}" --profile "${DEPLOY_PROFILE}" --query 'Instances[0].InstanceId' --output text)"
+      --region "${REGION}" --query 'Instances[0].InstanceId' --output text)"
     save_kv "TENANT_INSTANCE_ID" "${TENANT_INSTANCE_ID}"
   fi
   echo "Operator EC2=${OPERATOR_INSTANCE_ID}, Tenant EC2=${TENANT_INSTANCE_ID}, Operator SG=${OPERATOR_SG_ID}, Role=arn:aws:iam::${ACCOUNT_ID}:role/${OP_ROLE}"
@@ -295,10 +264,12 @@ fi
 if [[ "${GATE_5_DONE:-0}" != "1" ]]; then
   require_gate "GATE_5_FULL_DEV_APPLY" "Plan & apply 4 x m7i-flex.large EKS, RDS db.t4g.small, EFS, ECR, Internal ALB, API Gateway v2."
   check_setup_clock_and_budget
+  ensure_deploy_session
   echo "=== GATE 5: Full Terraform Plan & Apply ==="
-  "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" plan -var-file="${TF_VAR_DIR}/portfolio.tfvars" -out=portfolio.tfplan
-  "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" apply portfolio.tfplan
-  "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" output godaddy_application_cname
+  run_as_deploy "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" plan -var-file="${TF_VAR_DIR}/portfolio.tfvars" \
+    -var="deployment_run_id=${DEPLOYMENT_RUN_ID}" -var="iam_permissions_boundary_arn=${BOUNDARY_ARN}" -out=portfolio.tfplan
+  run_as_deploy "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" apply portfolio.tfplan
+  run_as_deploy "${TF_BIN}" -chdir="${ROOT}/infrastructure/terraform/environments/dev" output godaddy_application_cname
   save_kv "GATE_5_DONE" "1"
 fi
 

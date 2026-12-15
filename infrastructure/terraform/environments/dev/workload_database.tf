@@ -61,8 +61,9 @@ locals {
   database_oidc = replace(aws_iam_openid_connect_provider.eks.url, "https://", "")
 }
 resource "aws_iam_role" "database_workload" {
-  for_each = { for name, workload in local.database_workloads : name => workload if !contains(keys(var.database_existing_role_names), name) }
-  name     = "${local.name_prefix}-db-${each.key}"
+  for_each             = { for name, workload in local.database_workloads : name => workload if !contains(keys(var.database_existing_role_names), name) }
+  name                 = "${local.name_prefix}-db-${each.key}"
+  permissions_boundary = var.iam_permissions_boundary_arn != "" ? var.iam_permissions_boundary_arn : null
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

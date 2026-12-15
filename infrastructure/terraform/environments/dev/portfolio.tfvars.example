@@ -1,6 +1,7 @@
 # REVIEW ONLY. No account eligibility, price freshness or release approval implied.
 deployment_profile             = "portfolio"
 deployment_run_id              = "" # BLOCKED; bind cf-p2c-<run-id> matching DeploymentRun ownership tags.
+iam_permissions_boundary_arn   = "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary"
 project_name                   = "cf-portfolio"
 environment                    = "dev"
 aws_region                     = "eu-west-1"
