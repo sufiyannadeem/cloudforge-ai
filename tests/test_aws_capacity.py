@@ -212,7 +212,7 @@ def test_operator_overhead_removes_current_quota_candidates(rendered):
 # --- budget -----------------------------------------------------------------
 def test_budget_windows_and_reserve_arithmetic(report):
     windows = candidate(report, 'm7i-flex.large', 3)['cost']['windows']
-    assert set(windows) == {'24h', '48h', '96h'}
+    assert set(windows) == {'24h', '48h', '96h', '108h'}
     assert windows['24h']['stress_with_18pct_tax'] == '43.06'
     assert windows['96h']['stress_with_18pct_tax'] == '115.58'
     assert windows['96h']['credits_remaining_stress_tax'] == '78.95'
@@ -719,6 +719,7 @@ def test_operator_and_witness_cost_are_added_to_every_window(rendered):
     low, high = candidate(base, 'm7i-flex.large', 3)['cost'], candidate(extra, 'm7i-flex.large', 3)['cost']
     assert cap.D(high['hourly_usd']) - cap.D(low['hourly_usd']) == cap.D('0.12')
     assert cap.D(high['windows']['96h']['expected_with_teardown']) - cap.D(low['windows']['96h']['expected_with_teardown']) > cap.D('11')
+    assert '108h' in candidate(base, 'm7i-flex.large', 4)['cost']['windows']
     assert extra['operator'] == dict(placement='in_account', vcpu=2, operator_hourly_usd='0.10', witness_hourly_usd='0.02')
 
 

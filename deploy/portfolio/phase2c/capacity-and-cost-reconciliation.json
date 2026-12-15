@@ -1,0 +1,79 @@
+{
+  "phase": "2C",
+  "candidate_topology": {
+    "eks_workers": { "instance_type": "m7i-flex.large", "count": 4, "vcpus": 8 },
+    "tenant_ec2": { "instance_type": "t3.micro", "count": 1, "vcpus": 2, "credit_mode": "standard" },
+    "private_operator_ec2": { "instance_type": "t3.micro", "count": 1, "vcpus": 2, "credit_mode": "standard" },
+    "total_ec2_vcpus": 12,
+    "account_vcpu_quota": 16,
+    "vcpu_headroom": 4
+  },
+  "capacity_verdict": "CONDITIONAL_CANDIDATE_NOT_UNCONDITIONAL_GO",
+  "flex_node_budget": {
+    "per_node_raw_vcpu_m": 2000,
+    "per_node_kubelet_reserve_m": 70,
+    "per_node_allocatable_m": 1930,
+    "per_node_40pct_flex_baseline_m": 730,
+    "per_node_daemonset_m": 290,
+    "per_node_net_non_ds_40pct_baseline_m": 440,
+    "four_node_net_non_ds_40pct_baseline_m": 1760,
+    "n_minus_1_three_node_net_non_ds_40pct_baseline_m": 1320,
+    "n_minus_1_three_node_allocatable_m": 5790,
+    "k8s_steady_requests_with_ds_m": 4910,
+    "k8s_n_minus_1_allocatable_headroom_m": 880
+  },
+  "measured_vs_assumed_non_daemonset_cpu_m": {
+    "measured_apps_7_containers_m": 50.27,
+    "measured_rag_amortized_m": 99.94,
+    "measured_rag_active_burst_mean_m": 741.11,
+    "measured_rag_active_burst_peak_m": 754.38,
+    "measured_infra_7_containers_m": 54.69,
+    "measured_subtotal_m": 204.90,
+    "unmeasured_controllers_csi_coredns_requests_m": 1490.00,
+    "unmeasured_controllers_50pct_sensitivity_m": 745.00,
+    "unmeasured_drift_request_m": 200.00,
+    "unmeasured_tenant_admitted_peak_m": 400.00,
+    "sensitivity_without_additional_security_reserve_m": 1549.90,
+    "supplemental_security_runtime_reserve_6x50m": 300.00,
+    "conservative_sensitivity_with_full_300m_reserve_m": 1849.90,
+    "delta_vs_1760m_four_node_40pct_baseline_m": -89.90
+  },
+  "security_reserve_and_rag_reconciliation": {
+    "security_reserve_basis": "50m CPU / 64Mi RAM per application x 6 applications = 300m / 384Mi total already embedded in the 1,150m app request budget (800m base + 50m frontend-tls + 300m security reserve).",
+    "no_double_counting": "If the 300m security reserve is active only inside measured/baseline workload, 50%-controller sensitivity totals 1,549.90m. If the full 300m supplemental reserve is additional active load, the conservative sensitivity total is 1,849.90m (-89.90m over 1,760m 40% Flex baseline).",
+    "rag_wiring": "aiops-inference (inference-worker) disabled (enable_isolated_inference=false, ai.provider=disabled); semantic RAG (knowledge_references) active inside aiops-service."
+  },
+  "flex_performance_risks": [
+    "m7i-flex.large has no T-series CPU credit bank; 40% baseline (730m/node, 440m net after DaemonSets) is the conservative sustained floor with no SLA above 40%.",
+    "Single-pod aiops-rag bursts (741.11m mean / 754.38m peak) exceed one node's 440m net baseline (+314m) and require uncontended AWS host burst capacity up to 1,930m allocatable.",
+    "At 1,849.90m conservative sensitivity, concurrent unmeasured controller/CSI/security/tenant load exceeds 1,760m and relies on M7i-flex burst headroom.",
+    "Local container benchmarks do not prove 96-hour AWS host burst availability or EKS CNI/EBS/EFS controller behavior."
+  ],
+  "cost_and_time_guardrail": {
+    "credits_usd": "194.529533",
+    "protected_reserve_usd": "50.00",
+    "usable_allowance_usd": "144.529533",
+    "setup_reserve_hours": 6,
+    "min_healthy_operation_hours": 96,
+    "teardown_reserve_hours": 6,
+    "max_planned_lifetime_hours": 108,
+    "aws_credit_hourly_usd": "0.74016",
+    "external_non_credit_hourly_usd": "0.08641",
+    "at_108h": {
+      "aws_credit_expected_usd": "95.94",
+      "aws_credit_rds_stress_usd": "112.14",
+      "aws_credit_stress_tax_18pct_usd": "132.33",
+      "external_cash_expected_usd": "9.33",
+      "external_cash_with_18pct_tax_usd": "11.02",
+      "combined_expected_usd": "105.27",
+      "combined_rds_stress_usd": "121.47",
+      "combined_stress_tax_18pct_usd": "143.34",
+      "remaining_credits_combined_stress_tax_usd": "51.19"
+    },
+    "at_120h_breach": {
+      "aws_credit_stress_tax_18pct_usd": "144.93",
+      "combined_stress_tax_18pct_usd": "157.17",
+      "note": "Exceeds $144.529533 cap if total lifetime reaches 120h; setup > 6h forces immediate abort/teardown."
+    }
+  }
+}

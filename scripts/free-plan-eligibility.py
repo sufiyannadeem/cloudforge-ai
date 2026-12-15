@@ -26,13 +26,18 @@ def assess(plan,evidence,policy,now=None):
         if value is not True:reasons.append(reason)
     need(policy.get('free_plan_required') is True,'Free Plan policy missing')
     need(policy.get('allow_plan_upgrade') is False,'Plan upgrade must be forbidden')
-    need(type(policy.get('days')) is int and policy.get('days')==4,'Four-day scope required')
+    need(type(policy.get('days')) is int and policy.get('days')==4,'Four-day minimum healthy operation scope required')
+    planned_h=policy.get('planned_hours')
+    if planned_h is not None:
+        setup_h=policy.get('setup_hours',6);healthy_h=policy.get('healthy_hours',96);teardown_h=policy.get('teardown_hours',6)
+        need(type(planned_h) is int and planned_h==108 and 0<=setup_h<=6 and healthy_h>=96 and teardown_h>=6 and setup_h+healthy_h+teardown_h<=108,'Planned 108h window must reserve <=6h setup, >=96h healthy and >=6h teardown')
     need(evidence.get('accountPlanType')=='FREE' and evidence.get('accountPlanStatus')=='ACTIVE','Account Free/ACTIVE state unverified')
     account=evidence.get('accountId')
     need(isinstance(account,str) and bool(re.fullmatch('[0-9]{12}',account)) and account==policy.get('account_id'),'Exact account identity unverified')
     observed=evidence.get('observed_at');expires=evidence.get('accountPlanExpirationEpoch')
     need(type(observed) is int and 0<=now-observed<=900,'Account evidence stale or missing')
-    need(type(expires) is int and expires>=now+4*86400+86400,'Plan must cover deployment plus teardown margin')
+    horizon_seconds=(planned_h*3600 if isinstance(planned_h,int) else 4*86400)+86400
+    need(type(expires) is int and expires>=now+horizon_seconds,'Plan must cover deployment plus teardown margin')
     try:
         credit=Decimal(str(evidence['accountPlanRemainingCredits']['amount']));unit=evidence['accountPlanRemainingCredits']['unit']
         total=Decimal(str(evidence['combined_total_usd']))

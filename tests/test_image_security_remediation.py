@@ -86,3 +86,13 @@ def test_python_alpine_runtimes_require_patched_sqlite_libs():
     ]:
         text=(ROOT/name).read_text()
         assert '"sqlite-libs>=3.54.1-r0"' in text,(name,'sqlite-libs')
+
+
+def test_python_alpine_runtimes_require_patched_krb5_libs_floor():
+    for name in [
+        'services/aiops-service/Dockerfile',
+        'services/aiops-service/Dockerfile.inference',
+        'services/finops-service/Dockerfile',
+    ]:
+        text=(ROOT/name).read_text()
+        assert '"krb5-libs>=1.22.3-r0"' in text and 'krb5-libs=1.22.3-r0' not in text,name

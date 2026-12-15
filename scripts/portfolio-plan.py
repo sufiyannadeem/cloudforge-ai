@@ -15,6 +15,11 @@ D=Decimal
 
 def money(value):return str(value.quantize(D('.01'),rounding=ROUND_CEILING))
 
+def _is_external_cash_row(name):
+    lower = name.lower()
+    return 'witness' in lower or 'external issuer' in lower
+
+
 def evaluate(config):
     credits=D(config['total_credits_usd']);allowance=D(config['allowance_usd']);reserve=D(config['reserve_usd'])
     if credits!=D('194.53') or allowance!=credits-reserve or reserve!=D('50'):raise ValueError('Review a new budget instead of widening this envelope')
@@ -26,28 +31,69 @@ def evaluate(config):
         elif row['basis']=='month':hourly=rate*quantity/D(730)
         elif row['basis']=='day':hourly=rate*quantity/D(24)
         else:raise ValueError('Unknown price basis')
-        rows.append(dict(name=row['name'],hourly=hourly))
+        rows.append(dict(name=row['name'],hourly=hourly,external_cash=_is_external_cash_row(row['name'])))
     hourly=sum((r['hourly'] for r in rows),D(0));cap=allowance
+    aws_hourly=sum((r['hourly'] for r in rows if not r['external_cash']),D(0))
+    external_hourly=sum((r['hourly'] for r in rows if r['external_cash']),D(0))
     contingency=D('10');cleanup=D('6')
     scenarios=[]
-    for label,hours in [('daily',24),('4-day',96),('5-day',120),('7-day',168),('10-day',240),('730-hour-month',730)]:
+    for label,hours in [('daily',24),('4-day',96),('108h-planned',108),('5-day',120),('7-day',168),('10-day',240),('730-hour-month',730)]:
         usage=hourly*hours;envelope=usage+contingency+cleanup
+        aws_envelope=aws_hourly*hours+contingency+cleanup
+        external_usage=external_hourly*hours
         # RDS T4g is Unlimited. Zero surplus is an assumption, not a configuration.
         stress=envelope+D('.075')*2*hours
+        aws_stress=aws_envelope+D('.075')*2*hours
         scenarios.append(dict(period=label,hours=hours,usage=money(usage),contingency='10.00',cleanup='6.00',
             expected_envelope=money(envelope),rds_surplus_stress_envelope=money(stress),
             tax_18_percent_sensitivity=money(envelope*D('1.18')),
             combined_stress_tax_envelope=money(stress*D('1.18')),
+            aws_credit_expected_envelope=money(aws_envelope),
+            aws_credit_stress_envelope=money(aws_stress),
+            aws_credit_stress_tax_18pct=money(aws_stress*D('1.18')),
+            external_non_credit_cash_exposure=money(external_usage),
+            aws_credit_preserves_reserve=aws_stress*D('1.18')<=cap,
             combined_preserves_reserve=stress*D('1.18')<=cap,
             expected_preserves_reserve=envelope<=cap,stress_preserves_reserve=stress<=cap,
             remaining_credits_expected=str(credits-D(money(envelope))),
+            remaining_credits_aws_stress_tax=str(credits-D(money(aws_stress*D('1.18')))),
             remaining_deployment_allowance_expected=str(cap-D(money(envelope))),
             remaining_credits_combined=str(credits-D(money(stress*D('1.18'))))))
-    itemized=[dict(name=r['name'],daily=money(r['hourly']*24),four_day=money(r['hourly']*96),five_day=money(r['hourly']*120),seven_day=money(r['hourly']*168),
-        ten_day=money(r['hourly']*240),monthly_730h=money(r['hourly']*730)) for r in rows]
+    itemized=[dict(name=r['name'],daily=money(r['hourly']*24),four_day=money(r['hourly']*96),planned_108h=money(r['hourly']*108),five_day=money(r['hourly']*120),seven_day=money(r['hourly']*168),
+        ten_day=money(r['hourly']*240),monthly_730h=money(r['hourly']*730),external_cash=r['external_cash']) for r in rows]
     return dict(status='NO-GO',reason='Planning arithmetic only: eligibility, prices, tax, network, capacity and required release evidence unverified; arithmetic alone cannot authorize deployment',
         total_credits_usd=str(credits),allowance_usd=str(allowance),reserve_usd=str(reserve),spend_envelope_usd=str(cap),
-        initial_planning_days=4,billing_cap_enforced=False,itemized=itemized,scenarios=scenarios)
+        initial_planning_days=4,planned_lifetime_hours=108,min_healthy_hours=96,setup_reserve_hours=6,teardown_reserve_hours=6,
+        aws_hourly_usd=str(aws_hourly.quantize(D('.00001'))),external_hourly_usd=str(external_hourly.quantize(D('.00001'))),
+        billing_cap_enforced=False,itemized=itemized,scenarios=scenarios)
+
+
+def evaluate_timing_and_cost_guardrail(config,*,setup_hours=6,healthy_hours=96,teardown_hours=6,elapsed_setup_hours=0,actual_spent_credits_usd='0'):
+    """Fail-closed timing (<=6h setup, >=96h healthy, >=6h teardown, <=108h total) and credit reserve check."""
+    plan=evaluate(config)
+    s_h,h_h,t_h,el_h=D(str(setup_hours)),D(str(healthy_hours)),D(str(teardown_hours)),D(str(elapsed_setup_hours))
+    spent=D(str(actual_spent_credits_usd))
+    total_h=s_h+h_h+t_h
+    reasons=[]
+    if s_h<0 or s_h>D('6'):reasons.append('Setup window exceeds 6h cap')
+    if el_h<0 or el_h>D('6'):reasons.append('Actual setup exceeded 6h cutoff; abort and teardown immediately')
+    if h_h<D('96'):reasons.append('Healthy operation window below 96h minimum')
+    if t_h<D('6'):reasons.append('Teardown reserve below 6h minimum')
+    if total_h>D('108'):reasons.append('Total infrastructure lifetime exceeds 108h cap')
+    if spent<0:reasons.append('Spent credits cannot be negative')
+    aws_h=D(plan['aws_hourly_usd']);ext_h=D(plan['external_hourly_usd'])
+    rem_h=max(D('0'),total_h-el_h)
+    proj_aws_stress_tax=(spent+aws_h*rem_h+D('10')+D('6')+D('0.15')*rem_h)*D('1.18')
+    proj_ext_tax=(ext_h*total_h)*D('1.18')
+    cap=D('144.529533');reserve=D('50.00');credits=D('194.529533')
+    if proj_aws_stress_tax>cap:reasons.append('Projected AWS credit consumption + RDS stress + 18% tax breaches $144.529533 cap ($50 reserve)')
+    if proj_aws_stress_tax+proj_ext_tax>cap:reasons.append('Projected combined AWS + external cash + stress + 18% tax breaches $144.529533 cap ($50 reserve)')
+    return dict(verdict='PASS_GUARDRAIL_NOT_DEPLOYMENT_AUTH' if not reasons else 'ABORT_NO_GO',
+        planned_hours=str(total_h),setup_hours=str(s_h),healthy_hours=str(h_h),teardown_hours=str(t_h),elapsed_setup_hours=str(el_h),
+        projected_aws_stress_tax_usd=money(proj_aws_stress_tax),projected_external_cash_tax_usd=money(proj_ext_tax),
+        projected_combined_stress_tax_usd=money(proj_aws_stress_tax+proj_ext_tax),
+        projected_aws_remaining_credits_usd=str((credits-D(money(proj_aws_stress_tax))).quantize(D('.01'))),
+        preserves_50_reserve=not reasons,reasons=reasons)
 
 
 def capacity():

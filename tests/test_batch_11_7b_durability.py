@@ -73,9 +73,10 @@ def test_authenticated_negative(tmp_path,keys,field,value):
 def test_five_day_budget():
     m=runpy.run_path(str(ROOT/'scripts/portfolio-plan.py'))
     result=m['evaluate'](json.loads((ROOT/'deploy/portfolio/cost-inputs.json').read_text()))
-    assert result['initial_planning_days']==4
+    assert result['initial_planning_days']==4 and result['planned_lifetime_hours']==108
+    planned=next(s for s in result['scenarios'] if s['period']=='108h-planned')
     five=next(s for s in result['scenarios'] if s['period']=='5-day')
-    assert five['combined_preserves_reserve']
+    assert planned['combined_preserves_reserve'] and five['expected_preserves_reserve']
     assert result['allowance_usd']=='144.53'
 
 

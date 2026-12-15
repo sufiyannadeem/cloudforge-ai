@@ -192,10 +192,22 @@
       "usd": "0.01"
     },
     {
-      "name": "REVIEW ONLY three m7i-flex.large workers Ireland Linux official widget",
+      "name": "REVIEW ONLY four m7i-flex.large workers Ireland Linux official widget",
       "basis": "hour",
-      "quantity": "3",
+      "quantity": "4",
       "usd": "0.10673"
+    },
+    {
+      "name": "one private operator t3.micro Standard credits",
+      "basis": "hour",
+      "quantity": "1",
+      "usd": "0.0114"
+    },
+    {
+      "name": "private operator gp3 root 20 GiB",
+      "basis": "month",
+      "quantity": "20",
+      "usd": "0.088"
     },
     {
       "name": "Independent witness t3.small hosting full compute cost; separate funding/Free Plan eligibility UNVERIFIED",
@@ -216,9 +228,9 @@
       "usd": "1.25"
     },
     {
-      "name": "Two extra worker gp3 root volumes 20 GiB each",
+      "name": "Three extra worker gp3 root volumes 20 GiB each",
       "basis": "month",
-      "quantity": "40",
+      "quantity": "60",
       "usd": "0.088"
     },
     {

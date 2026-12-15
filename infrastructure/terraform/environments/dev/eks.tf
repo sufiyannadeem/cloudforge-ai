@@ -24,8 +24,9 @@ resource "aws_kms_alias" "eks" {
 # 2. EKS Cluster Control Plane IAM Role
 # -----------------------------------------------------------------------------
 resource "aws_iam_role" "eks_cluster" {
-  name        = "${local.name_prefix}-eks-cluster-role"
-  description = "IAM role for CloudForge AI EKS control plane"
+  name                 = "${local.name_prefix}-eks-cluster-role"
+  description          = "IAM role for CloudForge AI EKS control plane"
+  permissions_boundary = var.iam_permissions_boundary_arn != "" ? var.iam_permissions_boundary_arn : null
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -175,8 +176,9 @@ resource "aws_iam_openid_connect_provider" "eks" {
 # 6. EKS Managed Node Group IAM Role
 # -----------------------------------------------------------------------------
 resource "aws_iam_role" "eks_nodes" {
-  name        = "${local.name_prefix}-eks-node-role"
-  description = "IAM role for CloudForge AI EKS worker nodes"
+  name                 = "${local.name_prefix}-eks-node-role"
+  description          = "IAM role for CloudForge AI EKS worker nodes"
+  permissions_boundary = var.iam_permissions_boundary_arn != "" ? var.iam_permissions_boundary_arn : null
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

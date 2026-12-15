@@ -1,13 +1,15 @@
 # REVIEW ONLY. No account eligibility, price freshness or release approval implied.
 deployment_profile             = "portfolio"
+deployment_run_id              = "" # BLOCKED; bind cf-p2c-<run-id> matching DeploymentRun ownership tags.
+iam_permissions_boundary_arn   = "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary"
 project_name                   = "cf-portfolio"
 environment                    = "dev"
 aws_region                     = "eu-west-1"
 eks_cluster_version            = "1.35"
-eks_node_instance_types        = ["m7i-flex.large"]
-eks_node_min_size              = 3
-eks_node_desired_size          = 3
-eks_node_max_size              = 3
+eks_node_instance_types        = ["m7i-flex.large"] # 4 workers (8 vCPU) + 1 tenant t3.micro (2) + 1 private operator t3.micro (2) = 12/16 EC2 vCPU.
+eks_node_min_size              = 4
+eks_node_desired_size          = 4
+eks_node_max_size              = 4
 rds_instance_class             = "db.t4g.small"
 rds_multi_az                   = false
 rds_iam_authentication         = true
@@ -21,7 +23,10 @@ private_runtime_endpoints      = true
 runtime_endpoint_services      = ["sts"]
 enable_nat_gateway             = true
 single_nat_gateway             = true
-portfolio_expires_at           = "" # BLOCKED; choose a deadline within 96 hours of first billable resource, not an automatic TTL.
+portfolio_setup_hours          = 6
+portfolio_healthy_hours        = 96
+portfolio_teardown_hours       = 6
+portfolio_expires_at           = "" # BLOCKED; bind T0 + 108h UTC (max 6h setup + >=96h healthy operation + 6h teardown), not an automatic TTL.
 eks_operator_role_arn          = ""
 eks_operator_security_group_id = ""
 # Require the independently approved existing TLS listener/certificate, state CMK,

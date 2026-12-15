@@ -1,0 +1,330 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RegSvcs",
+      "Effect": "Allow",
+      "Action": [
+        "acm:*",
+        "autoscaling:*",
+        "cloudwatch:*",
+        "ec2:*",
+        "ec2messages:*",
+        "ecr:*",
+        "eks:*",
+        "elasticfilesystem:*",
+        "elasticloadbalancing:*",
+        "kms:*",
+        "logs:*",
+        "rds-db:*",
+        "rds:*",
+        "secretsmanager:*",
+        "ssm:*",
+        "ssmmessages:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-1"
+        }
+      }
+    },
+    {
+      "Sid": "Apigw",
+      "Effect": "Allow",
+      "Action": "apigateway:*",
+      "Resource": "arn:aws:apigateway:eu-west-1::/*"
+    },
+    {
+      "Sid": "StateS3",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:ListBucket",
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::cloudforge-ai-933018172228-tfstate",
+        "arn:aws:s3:::cloudforge-ai-933018172228-tfstate/portfolios/*",
+        "arn:aws:s3:::cloudforge-ai-933018172228-state-logs",
+        "arn:aws:s3:::cloudforge-ai-933018172228-alb-logs"
+      ]
+    },
+    {
+      "Sid": "GlobalRead",
+      "Effect": "Allow",
+      "Action": [
+        "budgets:ViewBudget",
+        "ce:Get*",
+        "ecr:GetAuthorizationToken",
+        "freetier:Get*",
+        "iam:Get*",
+        "iam:List*",
+        "pricing:*",
+        "s3:ListAllMyBuckets",
+        "servicequotas:*",
+        "ssm:GetParameter*",
+        "sts:GetCallerIdentity",
+        "tag:GetResources"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "BndRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AddRoleToInstanceProfile",
+        "iam:CreateInstanceProfile",
+        "iam:CreateRole",
+        "iam:DeleteInstanceProfile",
+        "iam:DeleteRole",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::933018172228:role/cf-portfolio-*",
+        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*"
+      ]
+    },
+    {
+      "Sid": "BndDb",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-dev-db-*"
+    },
+    {
+      "Sid": "BndPols",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-*",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
+            "arn:aws:iam::aws:policy/AmazonEKSVPCResourceController",
+            "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+            "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+            "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
+            "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
+            "arn:aws:iam::aws:policy/service-role/AmazonEFSCSIDriverPolicy",
+            "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "BndOidc",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateOpenIDConnectProvider",
+        "iam:DeleteOpenIDConnectProvider",
+        "iam:TagOpenIDConnectProvider",
+        "iam:UpdateOpenIDConnectProviderThumbprint",
+        "iam:CreateServiceLinkedRole",
+        "iam:PassRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::933018172228:oidc-provider/*",
+        "arn:aws:iam::933018172228:role/aws-service-role/*",
+        "arn:aws:iam::933018172228:role/cf-portfolio-*"
+      ]
+    },
+    {
+      "Sid": "DenyPaid",
+      "Effect": "Deny",
+      "Action": [
+        "aws-marketplace:*",
+        "bedrock:*",
+        "controltower:*",
+        "ec2:PurchaseReservedInstancesOffering",
+        "freetier:UpgradeAccountPlan",
+        "kafka-cluster:*",
+        "kafka:*",
+        "kafkaconnect:*",
+        "organizations:*",
+        "rds:PurchaseReservedDBInstancesOffering",
+        "savingsplans:CreateSavingsPlan",
+        "supportplans:*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyEsc",
+      "Effect": "Deny",
+      "Action": [
+        "iam:*User*",
+        "iam:*Group*",
+        "iam:*PolicyVersion*",
+        "iam:*PermissionsBoundary",
+        "iam:CreateAccessKey",
+        "iam:CreatePolicy",
+        "iam:DeletePolicy"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyHumanIam",
+      "Effect": "Deny",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::933018172228:role/cloudforge-human-audit",
+        "arn:aws:iam::933018172228:role/cloudforge-human-change",
+        "arn:aws:iam::933018172228:role/cloudforge-deploy-keyless",
+        "arn:aws:iam::933018172228:policy/CloudForge*"
+      ]
+    },
+    {
+      "Sid": "DenyStateDel",
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::cloudforge-ai-933018172228-tfstate/*.tfstate"
+    },
+    {
+      "Sid": "DenyMissingDeploymentRunSessionTag",
+      "Effect": "Deny",
+      "Action": [
+        "apigateway:*",
+        "autoscaling:*",
+        "ec2:Create*",
+        "ec2:Delete*",
+        "ec2:RunInstances",
+        "ec2:TerminateInstances",
+        "ecr:Create*",
+        "ecr:Delete*",
+        "eks:Create*",
+        "eks:Delete*",
+        "eks:Update*",
+        "elasticfilesystem:Create*",
+        "elasticfilesystem:Delete*",
+        "elasticloadbalancing:Create*",
+        "elasticloadbalancing:Delete*",
+        "iam:Attach*",
+        "iam:Create*",
+        "iam:Delete*",
+        "iam:Detach*",
+        "iam:Put*",
+        "iam:Tag*",
+        "iam:Untag*",
+        "kms:Create*",
+        "kms:ScheduleKeyDeletion",
+        "logs:Create*",
+        "logs:Delete*",
+        "rds:Create*",
+        "rds:Delete*",
+        "rds:Modify*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::933018172228:role/cloudforge-deploy-keyless"
+        },
+        "Null": {
+          "aws:PrincipalTag/DeploymentRun": "true"
+        }
+      }
+    },
+    {
+      "Sid": "DenyProtectedOwnershipTagRemoval",
+      "Effect": "Deny",
+      "Action": [
+        "autoscaling:DeleteTags",
+        "ec2:DeleteTags",
+        "ecr:UntagResource",
+        "eks:UntagResource",
+        "elasticfilesystem:UntagResource",
+        "elasticloadbalancing:RemoveTags",
+        "iam:UntagOpenIDConnectProvider",
+        "iam:UntagRole",
+        "kms:UntagResource",
+        "logs:UntagResource",
+        "rds:RemoveTagsFromResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ForAnyValue:StringEquals": {
+          "aws:TagKeys": [
+            "DeploymentRun",
+            "ManagedBy",
+            "Project"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DenyMismatchedDeploymentRunTagWrite",
+      "Effect": "Deny",
+      "Action": [
+        "autoscaling:CreateOrUpdateTags",
+        "ec2:CreateTags",
+        "ecr:TagResource",
+        "eks:TagResource",
+        "elasticfilesystem:TagResource",
+        "elasticloadbalancing:AddTags",
+        "iam:TagOpenIDConnectProvider",
+        "iam:TagRole",
+        "kms:TagResource",
+        "logs:TagResource",
+        "rds:AddTagsToResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEqualsIfExists": {
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
+    },
+    {
+      "Sid": "ReqBoundary",
+      "Effect": "Deny",
+      "Action": "iam:CreateRole",
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary"
+        }
+      }
+    },
+    {
+      "Sid": "DenyPassScope",
+      "Effect": "Deny",
+      "Action": "iam:PassRole",
+      "NotResource": "arn:aws:iam::933018172228:role/cf-portfolio-*"
+    },
+    {
+      "Sid": "DenyPassSvc",
+      "Effect": "Deny",
+      "Action": "iam:PassRole",
+      "Resource": "*",
+      "Condition": {
+        "StringNotEqualsIfExists": {
+          "iam:PassedToService": [
+            "ec2.amazonaws.com",
+            "eks.amazonaws.com",
+            "elasticfilesystem.amazonaws.com",
+            "rds.amazonaws.com"
+          ]
+        }
+      }
+    }
+  ]
+}

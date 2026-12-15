@@ -1,0 +1,48 @@
+{
+  "role_name": "cloudforge-deploy-keyless",
+  "permissions_boundary": "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary",
+  "max_session_duration_seconds": 3600,
+  "trust_verification_requirements": {
+    "source_role_name": "cloudforge-human-change",
+    "cli_profile_alias": "cloudforge-change-keyless",
+    "require_upstream_mfa_or_federated_owner": true,
+    "forbid_blind_trust_cloning": true,
+    "require_session_deployment_run_tag": true,
+    "forbid_wildcard_principal": true,
+    "forbid_iam_users_or_access_keys": true
+  },
+  "assume_role_policy_template": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "AllowVerifiedOwnerChangeRoleWithDeploymentRunTagSession",
+        "Effect": "Allow",
+        "Principal": {
+          "AWS": "arn:aws:iam::933018172228:role/cloudforge-human-change"
+        },
+        "Action": [
+          "sts:AssumeRole",
+          "sts:TagSession"
+        ],
+        "Condition": {
+          "StringEquals": {
+            "aws:PrincipalAccount": "933018172228",
+            "aws:PrincipalArn": "arn:aws:iam::933018172228:role/cloudforge-human-change"
+          },
+          "BoolIfExists": {
+            "aws:MultiFactorAuthPresent": "true"
+          },
+          "StringLike": {
+            "aws:RequestTag/DeploymentRun": "cf-p2c-*"
+          },
+          "ForAllValues:StringEquals": {
+            "aws:TagKeys": [
+              "DeploymentRun"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "renewal_note": "Renew at <=45m intervals across the 108h lifecycle via sts assume-role --tags Key=DeploymentRun,Value=<DEPLOYMENT_RUN_ID> --transitive-tag-keys DeploymentRun --profile cloudforge-change-keyless."
+}
