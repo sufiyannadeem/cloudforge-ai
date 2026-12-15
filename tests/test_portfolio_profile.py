@@ -23,12 +23,21 @@ def portfolio_config():
 def test_cost_has_no_inferred_authority_or_credit_guarantee():
     data=json.loads((ROOT/'deploy/portfolio/cost-inputs.json').read_text());result=plan['evaluate'](data)
     assert result['status']=='NO-GO' and result['billing_cap_enforced'] is False
+    planned=next(s for s in result['scenarios'] if s['period']=='108h-planned')
     five=next(s for s in result['scenarios'] if s['period']=='5-day')
     ten=next(s for s in result['scenarios'] if s['period']=='10-day')
+    assert planned['expected_preserves_reserve'] and planned['stress_preserves_reserve']
+    assert planned['combined_preserves_reserve'] and planned['aws_credit_preserves_reserve']
     assert five['expected_preserves_reserve'] and five['stress_preserves_reserve']
-    assert five['combined_preserves_reserve']
+    assert not five['combined_preserves_reserve']  # 4w + tenant + operator exceeds $144.53 at 120h under combined stress + 18% tax
     assert result['spend_envelope_usd']=='144.53'
     assert not ten['expected_preserves_reserve'] and not ten['combined_preserves_reserve']
+    ok=plan['evaluate_timing_and_cost_guardrail'](data,setup_hours=6,healthy_hours=96,teardown_hours=6)
+    assert ok['preserves_50_reserve'] and ok['verdict']=='PASS_GUARDRAIL_NOT_DEPLOYMENT_AUTH'
+    bad_setup=plan['evaluate_timing_and_cost_guardrail'](data,setup_hours=7,healthy_hours=96,teardown_hours=6)
+    assert not bad_setup['preserves_50_reserve'] and bad_setup['verdict']=='ABORT_NO_GO'
+    bad_healthy=plan['evaluate_timing_and_cost_guardrail'](data,setup_hours=6,healthy_hours=90,teardown_hours=6)
+    assert not bad_healthy['preserves_50_reserve'] and bad_healthy['verdict']=='ABORT_NO_GO'
     for bad in ['NaN','-1','Infinity']:
         c=copy.deepcopy(data);c['rates'][0]['usd']=bad
         with pytest.raises(ValueError):plan['evaluate'](c)

@@ -32,7 +32,7 @@ D = Decimal
 CREDITS = D('194.53')
 RESERVE = D('50')
 ALLOWANCE = CREDITS - RESERVE
-WINDOWS = (24, 48, 96)
+WINDOWS = (24, 48, 96, 108)
 CURRENT_QUOTA_VCPU = 8
 PENDING_QUOTA_VCPU = 16
 CONTINGENCY = D('10')
@@ -75,7 +75,14 @@ HA_ADDONS = ('coredns', 'efs-csi-controller', 'ebs-csi-controller')
 # Supplemental security runtime reserve per app, preserved from the reviewed
 # portfolio model (portfolio-plan.py); it is a reserve, not a rendered container.
 SECURITY_RUNTIME_RESERVE = {'cpu_m': 50, 'memory_mi': 64}
-RESERVED_RATE_ROWS = ('REVIEW ONLY three m7i-flex.large', 'Two extra worker gp3 root volumes')
+RESERVED_RATE_ROWS = (
+    'REVIEW ONLY three m7i-flex.large',
+    'REVIEW ONLY four m7i-flex.large',
+    'Two extra worker gp3 root volumes',
+    'Three extra worker gp3 root volumes',
+    'one private operator t3.micro',
+    'private operator gp3 root',
+)
 
 # Shapes are candidates only. 'price_status' and eligibility never become verified here.
 SHAPES = {

@@ -30,6 +30,59 @@ def canonical_json(data: dict) -> str:
     return json.dumps(data, sort_keys=True, separators=(',', ':'))
 
 
+def validate_phase2c_window_and_cost(
+    *,
+    setup_hours: float = 6.0,
+    healthy_hours: float = 96.0,
+    teardown_hours: float = 6.0,
+    elapsed_setup_hours: float = 0.0,
+    spent_aws_credits_usd: str = '0.00',
+    aws_hourly_usd: str = '0.74016',
+    external_hourly_usd: str = '0.08641',
+    credits_usd: str = '194.529533',
+    required_reserve_usd: str = '50.00',
+) -> dict:
+    """Fail-closed Phase 2C check separating 96h healthy operation from 108h planned lifetime."""
+    s_h, h_h, t_h, el_h = D(str(setup_hours)), D(str(healthy_hours)), D(str(teardown_hours)), D(str(elapsed_setup_hours))
+    total_h = s_h + h_h + t_h
+    if s_h < 0 or s_h > D('6'):
+        raise ValueError(f'Setup reserve ({s_h}h) exceeds maximum 6h allocation')
+    if el_h < 0 or el_h > D('6'):
+        raise ValueError(f'Setup elapsed ({el_h}h) exceeded 6h cutoff; trigger abort teardown')
+    if h_h < D('96'):
+        raise ValueError(f'Healthy window ({h_h}h) below minimum 96h continuous SLA')
+    if t_h < D('6'):
+        raise ValueError(f'Teardown reserve ({t_h}h) below minimum 6h window')
+    if total_h > D('108'):
+        raise ValueError(f'Planned lifetime ({total_h}h) exceeds 108h maximum ceiling')
+
+    spent = D(str(spent_aws_credits_usd))
+    aws_h = D(str(aws_hourly_usd))
+    ext_h = D(str(external_hourly_usd))
+    credits = D(str(credits_usd))
+    reserve = D(str(required_reserve_usd))
+    cap = credits - reserve
+    remaining_h = max(D('0'), total_h - el_h)
+
+    proj_aws_stress_tax = (spent + aws_h * remaining_h + D('10') + D('6') + D('0.15') * remaining_h) * D('1.18')
+    proj_ext_tax = (ext_h * total_h) * D('1.18')
+    if proj_aws_stress_tax > cap:
+        raise ValueError(f'Projected AWS credit burn + stress + 18% tax (${proj_aws_stress_tax.quantize(D(".01"), rounding=ROUND_CEILING)}) breaches ${cap} cap')
+    if proj_aws_stress_tax + proj_ext_tax > cap:
+        raise ValueError(f'Projected combined AWS + external cash + stress + 18% tax (${(proj_aws_stress_tax + proj_ext_tax).quantize(D(".01"), rounding=ROUND_CEILING)}) breaches ${cap} cap')
+
+    return {
+        'planned_hours': str(total_h),
+        'setup_hours': str(s_h),
+        'healthy_hours': str(h_h),
+        'teardown_hours': str(t_h),
+        'projected_aws_stress_tax_usd': str(proj_aws_stress_tax.quantize(D('.01'), rounding=ROUND_CEILING)),
+        'projected_external_cash_tax_usd': str(proj_ext_tax.quantize(D('.01'), rounding=ROUND_CEILING)),
+        'projected_combined_stress_tax_usd': str((proj_aws_stress_tax + proj_ext_tax).quantize(D('.01'), rounding=ROUND_CEILING)),
+        'reserve_preserved': True,
+    }
+
+
 def preauthorize_teardown_scope(
     project_id: str,
     *,
@@ -38,6 +91,7 @@ def preauthorize_teardown_scope(
     allowed_tags=None,
     protected_patterns=None,
     max_duration_seconds: int = 345600,
+    allow_planned_108h: bool = False,
 ) -> dict:
     """Define the bounded scope of resources eligible for portfolio teardown."""
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{3,62}[a-z0-9]', project_id):
@@ -48,8 +102,10 @@ def preauthorize_teardown_scope(
     tags = allowed_tags or {'cloudforge.ai/portfolio-demo': 'active'}
     protected = sorted(protected_patterns or ['default-vpc', 'master-key', 'admin', 'prod', 'production', 'root'])
 
-    if max_duration_seconds <= 0 or max_duration_seconds > 345600:
-        raise ValueError('Teardown authorization window cannot exceed 96 hours (345600 seconds)')
+    max_allowed = 388800 if allow_planned_108h else 345600
+    if max_duration_seconds <= 0 or max_duration_seconds > max_allowed:
+        label = '108 hours (388800 seconds)' if allow_planned_108h else '96 hours (345600 seconds)'
+        raise ValueError(f'Teardown authorization window cannot exceed {label}')
 
     scope_data = {
         'purpose': 'solo-portfolio-teardown-scope',

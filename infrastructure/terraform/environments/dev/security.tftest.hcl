@@ -274,9 +274,12 @@ run "portfolio_tls_and_fixed_capacity" {
     deployment_profile           = "portfolio"
     project_name                 = "cf-portfolio"
     eks_node_instance_types      = ["m7i-flex.large"]
-    eks_node_min_size            = 3
-    eks_node_desired_size        = 3
-    eks_node_max_size            = 3
+    eks_node_min_size            = 4
+    eks_node_desired_size        = 4
+    eks_node_max_size            = 4
+    portfolio_setup_hours        = 6
+    portfolio_healthy_hours      = 96
+    portfolio_teardown_hours     = 6
     rds_instance_class           = "db.t4g.small"
     rds_iam_authentication       = true
     manage_strict_vpc_cni        = true
@@ -307,6 +310,55 @@ run "portfolio_incomplete_bindings_fail_closed" {
   command = plan
   variables {
     deployment_profile = "portfolio"
+  }
+  expect_failures = [terraform_data.portfolio_bounds]
+}
+run "portfolio_rejects_three_workers" {
+  command = plan
+  variables {
+    deployment_profile           = "portfolio"
+    project_name                 = "cf-portfolio"
+    eks_node_instance_types      = ["m7i-flex.large"]
+    eks_node_min_size            = 3
+    eks_node_desired_size        = 3
+    eks_node_max_size            = 3
+    rds_instance_class           = "db.t4g.small"
+    rds_iam_authentication       = true
+    manage_strict_vpc_cni        = true
+    vpc_cni_addon_version        = "v1.21.0-eksbuild.1"
+    private_runtime_endpoints    = true
+    runtime_endpoint_services    = ["sts"]
+    enable_nat_gateway           = true
+    single_nat_gateway           = true
+    alb_access_log_bucket        = "portfolio-alb-logs-fixture"
+    portfolio_expires_at         = "2026-12-01T00:00:00Z"
+    internal_alb_certificate_arn = "arn:aws:acm:eu-west-1:123456789012:certificate/00000000-0000-0000-0000-000000000001"
+    internal_alb_server_name     = "cloudforge.nadeemsufiyan.in"
+  }
+  expect_failures = [terraform_data.portfolio_bounds]
+}
+run "portfolio_rejects_exceeding_108h_lifetime" {
+  command = plan
+  variables {
+    deployment_profile           = "portfolio"
+    project_name                 = "cf-portfolio"
+    eks_node_instance_types      = ["m7i-flex.large"]
+    eks_node_min_size            = 4
+    eks_node_desired_size        = 4
+    eks_node_max_size            = 4
+    portfolio_healthy_hours      = 100
+    rds_instance_class           = "db.t4g.small"
+    rds_iam_authentication       = true
+    manage_strict_vpc_cni        = true
+    vpc_cni_addon_version        = "v1.21.0-eksbuild.1"
+    private_runtime_endpoints    = true
+    runtime_endpoint_services    = ["sts"]
+    enable_nat_gateway           = true
+    single_nat_gateway           = true
+    alb_access_log_bucket        = "portfolio-alb-logs-fixture"
+    portfolio_expires_at         = "2026-12-01T00:00:00Z"
+    internal_alb_certificate_arn = "arn:aws:acm:eu-west-1:123456789012:certificate/00000000-0000-0000-0000-000000000001"
+    internal_alb_server_name     = "cloudforge.nadeemsufiyan.in"
   }
   expect_failures = [terraform_data.portfolio_bounds]
 }

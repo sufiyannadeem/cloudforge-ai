@@ -1,12 +1,13 @@
 # Review-only short demo profile; preflight remains NO-GO until all evidence passes.
-# NO-GO: 3 x m7i-flex.large gives a 2,400m aggregate Flex CPU baseline vs 4,910m steady / 5,160m rollout requests.
+# CONDITIONAL: 4 x m7i-flex.large (8 vCPU) + 1 tenant t3.micro (2) + 1 operator t3.micro (2) = 12/16 vCPUs;
+# passes K8s N-1 (+880m allocatable) but relies on Flex burst above 40% baseline (1,760m net non-DS).
 # Never upgrade the account. No MSK, Marketplace, extra tenant resources or Kafka.
 enable_nat_gateway        = true
 single_nat_gateway        = true
 private_runtime_endpoints = true
-eks_node_min_size         = 3
-eks_node_desired_size     = 3
-eks_node_max_size         = 3 # Fixed preview pool; no automatic scale-out
+eks_node_min_size         = 4
+eks_node_desired_size     = 4
+eks_node_max_size         = 4 # Fixed preview pool; no automatic scale-out
 # Bind the real reviewed role and existing VPC-connected operator SG; never invent values.
 eks_operator_role_arn          = ""
 eks_public_access_cidrs        = [] # Compatibility input: public EKS API remains prohibited.

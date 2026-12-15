@@ -1,0 +1,27 @@
+{
+  "role_name": "cloudforge-deploy-keyless",
+  "permissions_boundary": "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary",
+  "max_session_duration_seconds": 3600,
+  "trust_template_note": "Replace OWNER_KEYLESS_ASSUME_PRINCIPAL_SPEC with the verified federated/SSO Trust from cloudforge-change-keyless via owner-phase2c-deploy.sh; never attach IAM Users or long-lived access keys.",
+  "assume_role_policy_template": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "AllowVerifiedOwnerKeylessFederationOnly",
+        "Effect": "Allow",
+        "Principal": {
+          "AWS": "arn:aws:iam::933018172228:role/REPLACE_WITH_VERIFIED_OWNER_KEYLESS_SOURCE_OR_FEDERATED_PRINCIPAL"
+        },
+        "Action": [
+          "sts:AssumeRole",
+          "sts:TagSession"
+        ],
+        "Condition": {
+          "StringEquals": {
+            "aws:PrincipalAccount": "933018172228"
+          }
+        }
+      }
+    ]
+  }
+}

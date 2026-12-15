@@ -257,3 +257,20 @@ def test_bounded_teardown_rejects_scope_violations_and_reserve_breach():
     breaching_credits = {'current_credits_usd': '52.00', 'cleanup_cost_usd': '6.00', 'required_reserve_usd': '50.00'}
     with pytest.raises(ValueError, match='violates protected \\$50.00 reserve'):
         verify_destroy_plan(valid_plan, scope, breaching_credits)
+
+
+def test_phase2c_108h_window_and_projected_cost_fail_closed():
+    validate_window = teardown['validate_phase2c_window_and_cost']
+    res = validate_window(setup_hours=6, healthy_hours=96, teardown_hours=6)
+    assert res['planned_hours'] == '108' and res['reserve_preserved']
+    scope_108 = preauthorize_teardown_scope(project_id='cf-portfolio-dev', max_duration_seconds=388800, allow_planned_108h=True)
+    assert scope_108['max_duration_seconds'] == 388800
+    with pytest.raises(ValueError, match='exceeds 6h allocation|exceeded 6h cutoff'):
+        validate_window(elapsed_setup_hours=6.5)
+    with pytest.raises(ValueError, match='below minimum 96h'):
+        validate_window(healthy_hours=95)
+    with pytest.raises(ValueError, match='exceeds 108h'):
+        validate_window(setup_hours=6, healthy_hours=97, teardown_hours=6)
+    with pytest.raises(ValueError, match='breaches'):
+        validate_window(spent_aws_credits_usd='25.00')
+
