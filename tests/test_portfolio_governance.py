@@ -289,6 +289,13 @@ def test_phase2c_iam_policies_and_role_distinction():
     effects = {s['Effect'] for s in boundary['Statement']}
     assert effects == {'Allow', 'Deny'}
     b_str = json.dumps(boundary)
+    for sid in (
+        'DenyMissingDeploymentRunSessionTag',
+        'DenyProtectedOwnershipTagRemoval',
+        'DenyMismatchedDeploymentRunTagWrite',
+    ):
+        assert sid in b_str
+    assert '${aws:PrincipalTag/DeploymentRun}' in b_str
     for role in ('cloudforge-human-audit', 'cloudforge-human-change', 'cloudforge-deploy-keyless'):
         assert f'role/{role}' in b_str
     for cli_only in ('role/cloudforge-audit-keyless', 'role/cloudforge-change-keyless'):
@@ -296,10 +303,15 @@ def test_phase2c_iam_policies_and_role_distinction():
     trust = json.loads((iam_dir / '02-deploy-role-trust-keyless.json').read_text())
     t_stmt = trust['assume_role_policy_template']['Statement'][0]
     assert t_stmt['Principal']['AWS'].endswith(':role/cloudforge-human-change')
+    assert 'sts:TagSession' in t_stmt['Action']
     assert t_stmt['Condition']['Bool']['aws:MultiFactorAuthPresent'] == 'true'
+    assert t_stmt['Condition']['ForAllValues:StringEquals']['aws:TagKeys'] == ['DeploymentRun']
     p03 = json.dumps(json.loads((iam_dir / '03-deploy-state-iam-and-t3micro.json').read_text()))
     p04 = json.dumps(json.loads((iam_dir / '04-deploy-network-eks-compute.json').read_text()))
     p05 = json.dumps(json.loads((iam_dir / '05-deploy-data-edge-fixed.json').read_text()))
+    for policy_str in (p03, p04, p05):
+        assert 'cf-p2c-*' not in policy_str
+        assert '${aws:PrincipalTag/DeploymentRun}' in policy_str
     assert 'aws:RequestTag/DeploymentRun' in p03 and 'aws:ResourceTag/DeploymentRun' in p03
     assert 't3.micro' in p03 and 'cf-portfolio-dev-db-*' in p03
     assert 'aws:ResourceTag/DeploymentRun' in p04 and 'cluster/cf-portfolio-dev-eks' in p04

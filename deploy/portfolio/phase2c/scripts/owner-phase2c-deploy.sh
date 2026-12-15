@@ -134,6 +134,12 @@ for s in stmts:
     assert s.get('Effect') == 'Allow'
     pr = s.get('Principal')
     assert pr != '*' and not (isinstance(pr, dict) and '*' in str(pr)), f'Wildcard principal forbidden: {pr}'
+    actions = s.get('Action', [])
+    if isinstance(actions, str):
+        actions = [actions]
+    if 'sts:AssumeRole' in actions and 'sts:TagSession' not in actions:
+        actions.append('sts:TagSession')
+    s['Action'] = actions[0] if len(actions) == 1 else actions
     cond = s.get('Condition', {})
     # Require MFA condition or same-account verified federated provider
     has_mfa = 'aws:MultiFactorAuthPresent' in json.dumps(cond)
@@ -142,7 +148,9 @@ for s in stmts:
     if not has_mfa and 'AWS' in pr:
         cond.setdefault('Bool', {})['aws:MultiFactorAuthPresent'] = 'true'
         cond.setdefault('StringEquals', {})['aws:PrincipalAccount'] = '${ACCOUNT_ID}'
-        s['Condition'] = cond
+    cond.setdefault('StringLike', {})['aws:RequestTag/DeploymentRun'] = 'cf-p2c-*'
+    cond.setdefault('ForAllValues:StringEquals', {})['aws:TagKeys'] = ['DeploymentRun']
+    s['Condition'] = cond
 open('${TRUST_TMP}', 'w').write(json.dumps(doc))
 print('Verified deploy role trust document:', json.dumps(doc))
 "
@@ -166,7 +174,13 @@ print('Verified deploy role trust document:', json.dumps(doc))
     ensure_policy "${pname}" "${pfile}"
     "${AWS_BIN}" iam attach-role-policy --role-name "${DEPLOY_ROLE_NAME}" --policy-arn "arn:aws:iam::${ACCOUNT_ID}:policy/${pname}" --profile "${CHANGE_PROFILE}"
   done
-  "${AWS_BIN}" sts get-caller-identity --profile "${DEPLOY_PROFILE}" --region "${REGION}"
+  "${AWS_BIN}" sts assume-role \
+    --role-arn "arn:aws:iam::${ACCOUNT_ID}:role/${DEPLOY_ROLE_NAME}" \
+    --role-session-name "${DEPLOYMENT_RUN_ID}" \
+    --tags "Key=DeploymentRun,Value=${DEPLOYMENT_RUN_ID}" \
+    --transitive-tag-keys DeploymentRun \
+    --duration-seconds 3600 \
+    --profile "${CHANGE_PROFILE}" --region "${REGION}" --query 'AssumedRoleUser.Arn' --output text
   save_kv "GATE_1_DONE" "1"
 else
   echo "=== GATE 1: Resuming past completed IAM bootstrap ==="

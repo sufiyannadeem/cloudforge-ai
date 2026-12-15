@@ -72,7 +72,7 @@
       }
     },
     {
-      "Sid": "RegionalRunOwnedVpcAndNetworkTeardownOnly",
+      "Sid": "RegionalSessionRunOwnedVpcAndNetworkTeardownOnly",
       "Effect": "Allow",
       "Action": [
         "ec2:DeleteInternetGateway",
@@ -88,10 +88,8 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "eu-west-1",
-          "aws:ResourceTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
@@ -134,7 +132,7 @@
       }
     },
     {
-      "Sid": "RegionalRunOwnedEksClusterAndNodegroupDelete",
+      "Sid": "RegionalSessionRunOwnedEksClusterAndNodegroupDelete",
       "Effect": "Allow",
       "Action": [
         "eks:DeleteCluster",
@@ -146,10 +144,8 @@
       ],
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },

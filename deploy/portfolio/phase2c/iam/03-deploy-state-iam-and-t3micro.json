@@ -59,17 +59,15 @@
       }
     },
     {
-      "Sid": "RegionalRunOwnedKmsScheduleDeletion",
+      "Sid": "RegionalSessionRunOwnedKmsScheduleDeletion",
       "Effect": "Allow",
       "Action": "kms:ScheduleKeyDeletion",
       "Resource": "*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "eu-west-1",
-          "aws:ResourceTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
@@ -80,7 +78,8 @@
       "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-*",
       "Condition": {
         "StringEquals": {
-          "iam:PermissionsBoundary": "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary"
+          "iam:PermissionsBoundary": "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary",
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
@@ -107,7 +106,7 @@
       ]
     },
     {
-      "Sid": "RunOwnedIamRoleAndProfileDeletion",
+      "Sid": "SessionRunOwnedIamRoleAndProfileDeletion",
       "Effect": "Allow",
       "Action": [
         "iam:DeleteInstanceProfile",
@@ -119,10 +118,8 @@
       ],
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
@@ -186,16 +183,14 @@
       "Resource": "arn:aws:iam::933018172228:oidc-provider/*"
     },
     {
-      "Sid": "RunOwnedOidcProviderDeletion",
+      "Sid": "SessionRunOwnedOidcProviderDeletion",
       "Effect": "Allow",
       "Action": "iam:DeleteOpenIDConnectProvider",
       "Resource": "arn:aws:iam::933018172228:oidc-provider/*",
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
@@ -217,17 +212,15 @@
       }
     },
     {
-      "Sid": "ScopedT3MicroWithRunTagOwnership",
+      "Sid": "ScopedT3MicroWithSessionRunBinding",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
       "Resource": "arn:aws:ec2:eu-west-1:933018172228:instance/*",
       "Condition": {
         "StringEquals": {
           "ec2:InstanceType": "t3.micro",
-          "aws:RequestTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:RequestTag/DeploymentRun": "cf-p2c-*"
+          "aws:RequestTag/Project": "cf-portfolio",
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },
@@ -249,7 +242,7 @@
       }
     },
     {
-      "Sid": "RunOwnedT3MicroTerminateAndStartStop",
+      "Sid": "SessionRunOwnedT3MicroTerminateAndStartStop",
       "Effect": "Allow",
       "Action": [
         "ec2:StartInstances",
@@ -259,10 +252,8 @@
       "Resource": "arn:aws:ec2:eu-west-1:933018172228:instance/*",
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },

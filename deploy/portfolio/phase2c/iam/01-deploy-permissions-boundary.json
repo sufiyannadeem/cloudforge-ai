@@ -2,7 +2,7 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AllowRegionalCoreDeployServices",
+      "Sid": "AllowRegionalSvcs",
       "Effect": "Allow",
       "Action": [
         "acm:*",
@@ -26,19 +26,13 @@
       }
     },
     {
-      "Sid": "AllowRegionalApiGatewayV2",
+      "Sid": "AllowApigw",
       "Effect": "Allow",
       "Action": "apigateway:*",
       "Resource": "arn:aws:apigateway:eu-west-1::/*"
     },
     {
-      "Sid": "AllowS3BucketListAndScopedStateObjects",
-      "Effect": "Allow",
-      "Action": "s3:ListAllMyBuckets",
-      "Resource": "*"
-    },
-    {
-      "Sid": "AllowScopedPortfolioStateAndLogs",
+      "Sid": "AllowStateLogS3",
       "Effect": "Allow",
       "Action": [
         "s3:GetBucketLocation",
@@ -55,33 +49,28 @@
       ]
     },
     {
-      "Sid": "AllowGlobalReadDiscoveryAndCostChecks",
+      "Sid": "AllowGlobalRead",
       "Effect": "Allow",
       "Action": [
         "budgets:ViewBudget",
-        "ce:GetCostAndUsage",
-        "ce:GetCostAndUsageWithResources",
-        "ce:GetCostForecast",
+        "ce:Get*",
         "ecr:GetAuthorizationToken",
-        "freetier:GetAccountPlanState",
-        "freetier:GetFreeTierUsage",
+        "freetier:Get*",
         "iam:Get*",
         "iam:List*",
         "pricing:DescribeServices",
-        "pricing:GetAttributeValues",
-        "pricing:GetProducts",
+        "pricing:Get*",
+        "s3:ListAllMyBuckets",
         "servicequotas:Get*",
         "servicequotas:List*",
-        "ssm:GetParameter",
-        "ssm:GetParameters",
-        "ssm:GetParametersByPath",
+        "ssm:GetParameter*",
         "sts:GetCallerIdentity",
         "tag:GetResources"
       ],
       "Resource": "*"
     },
     {
-      "Sid": "BoundaryPortfolioRoleLifecycle",
+      "Sid": "BoundaryRoleLifecycle",
       "Effect": "Allow",
       "Action": [
         "iam:AddRoleToInstanceProfile",
@@ -100,7 +89,7 @@
       ]
     },
     {
-      "Sid": "BoundaryPortfolioDbInlinePolicyOnly",
+      "Sid": "BoundaryDbInline",
       "Effect": "Allow",
       "Action": [
         "iam:PutRolePolicy",
@@ -109,7 +98,7 @@
       "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-dev-db-*"
     },
     {
-      "Sid": "BoundaryAttachApprovedManagedPoliciesOnly",
+      "Sid": "BoundaryManagedPols",
       "Effect": "Allow",
       "Action": [
         "iam:AttachRolePolicy",
@@ -132,7 +121,7 @@
       }
     },
     {
-      "Sid": "BoundaryOidcAndSlrAndScopedPassRole",
+      "Sid": "BoundaryOidcSlrPass",
       "Effect": "Allow",
       "Action": [
         "iam:CreateOpenIDConnectProvider",
@@ -149,11 +138,10 @@
       ]
     },
     {
-      "Sid": "DenyFreePlanUpgradeAndPaidServices",
+      "Sid": "DenyPaidAndUpgrade",
       "Effect": "Deny",
       "Action": [
-        "aws-marketplace:AcceptAgreementRequest",
-        "aws-marketplace:Subscribe",
+        "aws-marketplace:*",
         "bedrock:*",
         "controltower:*",
         "ec2:PurchaseReservedInstancesOffering",
@@ -169,29 +157,22 @@
       "Resource": "*"
     },
     {
-      "Sid": "DenyBoundaryRemovalAndPrivilegeEscalation",
+      "Sid": "DenyEscAndBoundary",
       "Effect": "Deny",
       "Action": [
-        "iam:AddUserToGroup",
-        "iam:AttachUserPolicy",
+        "iam:*User*",
+        "iam:*Group*",
+        "iam:*PolicyVersion*",
         "iam:CreateAccessKey",
         "iam:CreatePolicy",
-        "iam:CreatePolicyVersion",
-        "iam:CreateUser",
         "iam:DeletePolicy",
-        "iam:DeletePolicyVersion",
         "iam:DeleteRolePermissionsBoundary",
-        "iam:DeleteUser",
-        "iam:DeleteUserPermissionsBoundary",
-        "iam:PutRolePermissionsBoundary",
-        "iam:PutUserPermissionsBoundary",
-        "iam:PutUserPolicy",
-        "iam:SetDefaultPolicyVersion"
+        "iam:PutRolePermissionsBoundary"
       ],
       "Resource": "*"
     },
     {
-      "Sid": "DenyModifyingHumanOrDeployRolesAndPolicies",
+      "Sid": "DenyHumanDeployIam",
       "Effect": "Deny",
       "Action": [
         "iam:AttachRolePolicy",
@@ -212,13 +193,104 @@
       ]
     },
     {
-      "Sid": "DenyStateFileDeletion",
+      "Sid": "DenyStateDel",
       "Effect": "Deny",
       "Action": "s3:DeleteObject",
       "Resource": "arn:aws:s3:::cloudforge-ai-933018172228-tfstate/*.tfstate"
     },
     {
-      "Sid": "RequireBoundaryOnNewRoles",
+      "Sid": "DenyMissingDeploymentRunSessionTag",
+      "Effect": "Deny",
+      "Action": [
+        "apigateway:*",
+        "autoscaling:*",
+        "ec2:Create*",
+        "ec2:Delete*",
+        "ec2:RunInstances",
+        "ec2:TerminateInstances",
+        "ecr:Create*",
+        "ecr:Delete*",
+        "eks:Create*",
+        "eks:Delete*",
+        "eks:Update*",
+        "elasticfilesystem:Create*",
+        "elasticfilesystem:Delete*",
+        "elasticloadbalancing:Create*",
+        "elasticloadbalancing:Delete*",
+        "iam:Attach*",
+        "iam:Create*",
+        "iam:Delete*",
+        "iam:Detach*",
+        "iam:Put*",
+        "iam:Tag*",
+        "iam:Untag*",
+        "kms:Create*",
+        "kms:ScheduleKeyDeletion",
+        "logs:Create*",
+        "logs:Delete*",
+        "rds:Create*",
+        "rds:Delete*",
+        "rds:Modify*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "Null": {
+          "aws:PrincipalTag/DeploymentRun": "true"
+        }
+      }
+    },
+    {
+      "Sid": "DenyProtectedOwnershipTagRemoval",
+      "Effect": "Deny",
+      "Action": [
+        "autoscaling:DeleteTags",
+        "ec2:DeleteTags",
+        "ecr:UntagResource",
+        "eks:UntagResource",
+        "elasticfilesystem:UntagResource",
+        "elasticloadbalancing:RemoveTags",
+        "iam:UntagOpenIDConnectProvider",
+        "iam:UntagRole",
+        "kms:UntagResource",
+        "logs:UntagResource",
+        "rds:RemoveTagsFromResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ForAnyValue:StringEquals": {
+          "aws:TagKeys": [
+            "DeploymentRun",
+            "ManagedBy",
+            "Project"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DenyMismatchedDeploymentRunTagWrite",
+      "Effect": "Deny",
+      "Action": [
+        "autoscaling:CreateOrUpdateTags",
+        "ec2:CreateTags",
+        "ecr:TagResource",
+        "eks:TagResource",
+        "elasticfilesystem:TagResource",
+        "elasticloadbalancing:AddTags",
+        "iam:TagOpenIDConnectProvider",
+        "iam:TagRole",
+        "kms:TagResource",
+        "logs:TagResource",
+        "rds:AddTagsToResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEqualsIfExists": {
+          "aws:RequestTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
+        }
+      }
+    },
+    {
+      "Sid": "ReqBoundary",
       "Effect": "Deny",
       "Action": "iam:CreateRole",
       "Resource": "*",
@@ -229,13 +301,13 @@
       }
     },
     {
-      "Sid": "DenyPassRoleOutsidePortfolioRoles",
+      "Sid": "DenyPassRoleScope",
       "Effect": "Deny",
       "Action": "iam:PassRole",
       "NotResource": "arn:aws:iam::933018172228:role/cf-portfolio-*"
     },
     {
-      "Sid": "DenyPassRoleToUnapprovedServices",
+      "Sid": "DenyPassRoleSvc",
       "Effect": "Deny",
       "Action": "iam:PassRole",
       "Resource": "*",

@@ -31,7 +31,7 @@
       }
     },
     {
-      "Sid": "RegionalRunOwnedDataAndEdgeDeletesOnly",
+      "Sid": "RegionalSessionRunOwnedDataAndEdgeDeletesOnly",
       "Effect": "Allow",
       "Action": [
         "ecr:DeleteRepository",
@@ -57,10 +57,8 @@
       ],
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/Project": "cf-portfolio"
-        },
-        "StringLike": {
-          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+          "aws:ResourceTag/Project": "cf-portfolio",
+          "aws:ResourceTag/DeploymentRun": "${aws:PrincipalTag/DeploymentRun}"
         }
       }
     },

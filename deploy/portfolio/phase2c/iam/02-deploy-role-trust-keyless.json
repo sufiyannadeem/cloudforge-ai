@@ -6,6 +6,7 @@
     "source_role_name": "cloudforge-human-change",
     "cli_profile_alias": "cloudforge-change-keyless",
     "require_mfa_or_verified_federated_owner": true,
+    "require_session_deployment_run_tag": true,
     "forbid_wildcard_principal": true,
     "forbid_iam_users_or_access_keys": true
   },
@@ -13,7 +14,7 @@
     "Version": "2012-10-17",
     "Statement": [
       {
-        "Sid": "AllowMfaAuthenticatedOwnerAssumeRoleOnly",
+        "Sid": "AllowMfaOwnerAssumeRoleWithDeploymentRunSessionTag",
         "Effect": "Allow",
         "Principal": {
           "AWS": "arn:aws:iam::933018172228:role/cloudforge-human-change"
@@ -28,10 +29,18 @@
           },
           "Bool": {
             "aws:MultiFactorAuthPresent": "true"
+          },
+          "StringLike": {
+            "aws:RequestTag/DeploymentRun": "cf-p2c-*"
+          },
+          "ForAllValues:StringEquals": {
+            "aws:TagKeys": [
+              "DeploymentRun"
+            ]
           }
         }
       }
     ]
   },
-  "federated_alternative_note": "If cloudforge-human-change uses AWS IAM Identity Center / SAML / WebIdentity browser login directly (where aws:MultiFactorAuthPresent may not be forwarded on role chaining), owner-phase2c-deploy.sh copies the exact verified Principal/IdP condition from cloudforge-human-change and additionally enforces aws:PrincipalAccount=933018172228 + owner confirmation."
+  "federated_alternative_note": "When assuming cloudforge-deploy-keyless, pass --tags Key=DeploymentRun,Value=<DEPLOYMENT_RUN_ID> --transitive-tag-keys DeploymentRun so aws:PrincipalTag/DeploymentRun binds the exact run for the entire 1h session."
 }
