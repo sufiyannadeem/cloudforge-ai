@@ -298,8 +298,12 @@ def test_phase2c_iam_policies_and_role_distinction():
     assert t_stmt['Principal']['AWS'].endswith(':role/cloudforge-human-change')
     assert t_stmt['Condition']['Bool']['aws:MultiFactorAuthPresent'] == 'true'
     p03 = json.dumps(json.loads((iam_dir / '03-deploy-state-iam-and-t3micro.json').read_text()))
+    p04 = json.dumps(json.loads((iam_dir / '04-deploy-network-eks-compute.json').read_text()))
+    p05 = json.dumps(json.loads((iam_dir / '05-deploy-data-edge-fixed.json').read_text()))
     assert 'aws:RequestTag/DeploymentRun' in p03 and 'aws:ResourceTag/DeploymentRun' in p03
     assert 't3.micro' in p03 and 'cf-portfolio-dev-db-*' in p03
+    assert 'aws:ResourceTag/DeploymentRun' in p04 and 'cluster/cf-portfolio-dev-eks' in p04
+    assert 'aws:ResourceTag/DeploymentRun' in p05 and 'db:cf-portfolio-dev-*' in p05
 
 
 def test_phase2c_mocked_deploy_recovery_abort_and_teardown(tmp_path):

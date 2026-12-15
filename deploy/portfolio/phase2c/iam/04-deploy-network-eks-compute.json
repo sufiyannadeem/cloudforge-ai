@@ -72,7 +72,7 @@
       }
     },
     {
-      "Sid": "RegionalOwnedVpcAndNetworkTeardownOnly",
+      "Sid": "RegionalRunOwnedVpcAndNetworkTeardownOnly",
       "Effect": "Allow",
       "Action": [
         "ec2:DeleteInternetGateway",
@@ -89,11 +89,14 @@
         "StringEquals": {
           "aws:RequestedRegion": "eu-west-1",
           "aws:ResourceTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
         }
       }
     },
     {
-      "Sid": "RegionalEksClusterNodegroupAddonAccess",
+      "Sid": "RegionalEksClusterNodegroupAddonCreateRead",
       "Effect": "Allow",
       "Action": [
         "eks:AssociateAccessPolicy",
@@ -101,10 +104,6 @@
         "eks:CreateAddon",
         "eks:CreateCluster",
         "eks:CreateNodegroup",
-        "eks:DeleteAccessEntry",
-        "eks:DeleteAddon",
-        "eks:DeleteCluster",
-        "eks:DeleteNodegroup",
         "eks:DescribeAccessEntry",
         "eks:DescribeAddon",
         "eks:DescribeAddonConfiguration",
@@ -133,6 +132,38 @@
           "aws:RequestedRegion": "eu-west-1"
         }
       }
+    },
+    {
+      "Sid": "RegionalRunOwnedEksClusterAndNodegroupDelete",
+      "Effect": "Allow",
+      "Action": [
+        "eks:DeleteCluster",
+        "eks:DeleteNodegroup"
+      ],
+      "Resource": [
+        "arn:aws:eks:eu-west-1:933018172228:cluster/cf-portfolio-dev-eks",
+        "arn:aws:eks:eu-west-1:933018172228:nodegroup/cf-portfolio-dev-eks/*/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+        }
+      }
+    },
+    {
+      "Sid": "RegionalExactClusterAddonAndAccessEntryDelete",
+      "Effect": "Allow",
+      "Action": [
+        "eks:DeleteAccessEntry",
+        "eks:DeleteAddon"
+      ],
+      "Resource": [
+        "arn:aws:eks:eu-west-1:933018172228:addon/cf-portfolio-dev-eks/*/*",
+        "arn:aws:eks:eu-west-1:933018172228:access-entry/cf-portfolio-dev-eks/*"
+      ]
     },
     {
       "Sid": "RegionalAutoScalingNodeGroupAttachments",

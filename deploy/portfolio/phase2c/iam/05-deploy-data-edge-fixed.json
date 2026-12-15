@@ -10,9 +10,6 @@
         "rds:CreateDBParameterGroup",
         "rds:CreateDBSnapshot",
         "rds:CreateDBSubnetGroup",
-        "rds:DeleteDBParameterGroup",
-        "rds:DeleteDBSnapshot",
-        "rds:DeleteDBSubnetGroup",
         "rds:DescribeDBEngineVersions",
         "rds:DescribeDBInstances",
         "rds:DescribeDBParameterGroups",
@@ -34,7 +31,7 @@
       }
     },
     {
-      "Sid": "RegionalOwnedDataAndEdgeDeletesOnly",
+      "Sid": "RegionalRunOwnedDataAndEdgeDeletesOnly",
       "Effect": "Allow",
       "Action": [
         "ecr:DeleteRepository",
@@ -42,13 +39,28 @@
         "elasticloadbalancing:DeleteLoadBalancer",
         "elasticloadbalancing:DeleteTargetGroup",
         "logs:DeleteLogGroup",
-        "rds:DeleteDBInstance"
+        "rds:DeleteDBInstance",
+        "rds:DeleteDBParameterGroup",
+        "rds:DeleteDBSnapshot",
+        "rds:DeleteDBSubnetGroup"
       ],
-      "Resource": "*",
+      "Resource": [
+        "arn:aws:ecr:eu-west-1:933018172228:repository/cloudforge/*",
+        "arn:aws:elasticfilesystem:eu-west-1:933018172228:file-system/*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:loadbalancer/app/cf-portfolio-dev-*",
+        "arn:aws:elasticloadbalancing:eu-west-1:933018172228:targetgroup/cf-portfolio-dev-*",
+        "arn:aws:logs:eu-west-1:933018172228:log-group:/aws/*/cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:db:cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:pg:cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:snapshot:cf-portfolio-dev-*",
+        "arn:aws:rds:eu-west-1:933018172228:subgrp:cf-portfolio-dev-*"
+      ],
       "Condition": {
         "StringEquals": {
-          "aws:RequestedRegion": "eu-west-1",
           "aws:ResourceTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
         }
       }
     },
@@ -110,7 +122,6 @@
         "elasticloadbalancing:CreateListener",
         "elasticloadbalancing:CreateLoadBalancer",
         "elasticloadbalancing:CreateTargetGroup",
-        "elasticloadbalancing:DeleteListener",
         "elasticloadbalancing:DescribeListeners",
         "elasticloadbalancing:DescribeLoadBalancerAttributes",
         "elasticloadbalancing:DescribeLoadBalancers",
@@ -145,6 +156,12 @@
           "aws:RequestedRegion": "eu-west-1"
         }
       }
+    },
+    {
+      "Sid": "RegionalOwnedAlbListenerDeleteOnly",
+      "Effect": "Allow",
+      "Action": "elasticloadbalancing:DeleteListener",
+      "Resource": "arn:aws:elasticloadbalancing:eu-west-1:933018172228:listener/app/cf-portfolio-dev-*/*"
     },
     {
       "Sid": "RegionalApiGatewayV2AndAcmRead",

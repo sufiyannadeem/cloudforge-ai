@@ -59,7 +59,7 @@
       }
     },
     {
-      "Sid": "RegionalOwnedKmsScheduleDeletion",
+      "Sid": "RegionalRunOwnedKmsScheduleDeletion",
       "Effect": "Allow",
       "Action": "kms:ScheduleKeyDeletion",
       "Resource": "*",
@@ -67,6 +67,9 @@
         "StringEquals": {
           "aws:RequestedRegion": "eu-west-1",
           "aws:ResourceTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
         }
       }
     },
@@ -87,8 +90,6 @@
       "Action": [
         "iam:AddRoleToInstanceProfile",
         "iam:CreateInstanceProfile",
-        "iam:DeleteInstanceProfile",
-        "iam:DeleteRole",
         "iam:GetInstanceProfile",
         "iam:GetRole",
         "iam:GetRolePolicy",
@@ -104,6 +105,26 @@
         "arn:aws:iam::933018172228:role/cf-portfolio-*",
         "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*"
       ]
+    },
+    {
+      "Sid": "RunOwnedIamRoleAndProfileDeletion",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteInstanceProfile",
+        "iam:DeleteRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::933018172228:role/cf-portfolio-*",
+        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+        }
+      }
     },
     {
       "Sid": "PortfolioDbRolesInlinePolicyOnly",
@@ -158,12 +179,25 @@
       "Effect": "Allow",
       "Action": [
         "iam:CreateOpenIDConnectProvider",
-        "iam:DeleteOpenIDConnectProvider",
         "iam:GetOpenIDConnectProvider",
         "iam:TagOpenIDConnectProvider",
         "iam:UpdateOpenIDConnectProviderThumbprint"
       ],
       "Resource": "arn:aws:iam::933018172228:oidc-provider/*"
+    },
+    {
+      "Sid": "RunOwnedOidcProviderDeletion",
+      "Effect": "Allow",
+      "Action": "iam:DeleteOpenIDConnectProvider",
+      "Resource": "arn:aws:iam::933018172228:oidc-provider/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
+        }
+      }
     },
     {
       "Sid": "ServiceLinkedRolesForPortfolioServices",
