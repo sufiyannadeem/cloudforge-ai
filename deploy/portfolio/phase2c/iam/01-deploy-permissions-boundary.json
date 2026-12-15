@@ -32,23 +32,27 @@
       "Resource": "arn:aws:apigateway:eu-west-1::/*"
     },
     {
-      "Sid": "AllowScopedS3StateAndLogs",
+      "Sid": "AllowS3BucketListAndScopedStateObjects",
+      "Effect": "Allow",
+      "Action": "s3:ListAllMyBuckets",
+      "Resource": "*"
+    },
+    {
+      "Sid": "AllowScopedPortfolioStateAndLogs",
       "Effect": "Allow",
       "Action": [
-        "s3:CreateBucket",
-        "s3:DeleteObject",
-        "s3:GetBucket*",
-        "s3:GetEncryptionConfiguration",
-        "s3:GetLifecycleConfiguration",
-        "s3:GetObject",
-        "s3:ListAllMyBuckets",
+        "s3:GetBucketLocation",
         "s3:ListBucket",
-        "s3:PutBucket*",
-        "s3:PutEncryptionConfiguration",
-        "s3:PutLifecycleConfiguration",
-        "s3:PutObject"
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
       ],
-      "Resource": "*"
+      "Resource": [
+        "arn:aws:s3:::cloudforge-ai-933018172228-tfstate",
+        "arn:aws:s3:::cloudforge-ai-933018172228-tfstate/portfolios/*",
+        "arn:aws:s3:::cloudforge-ai-933018172228-state-logs",
+        "arn:aws:s3:::cloudforge-ai-933018172228-alb-logs"
+      ]
     },
     {
       "Sid": "AllowGlobalReadDiscoveryAndCostChecks",
@@ -77,38 +81,75 @@
       "Resource": "*"
     },
     {
-      "Sid": "AllowPortfolioScopedWorkloadIamAndOidc",
+      "Sid": "BoundaryPortfolioRoleLifecycle",
       "Effect": "Allow",
       "Action": [
         "iam:AddRoleToInstanceProfile",
-        "iam:AttachRolePolicy",
         "iam:CreateInstanceProfile",
-        "iam:CreateOpenIDConnectProvider",
         "iam:CreateRole",
-        "iam:CreateServiceLinkedRole",
         "iam:DeleteInstanceProfile",
-        "iam:DeleteOpenIDConnectProvider",
         "iam:DeleteRole",
-        "iam:DeleteRolePolicy",
-        "iam:DetachRolePolicy",
-        "iam:PassRole",
-        "iam:PutRolePolicy",
         "iam:RemoveRoleFromInstanceProfile",
-        "iam:TagOpenIDConnectProvider",
         "iam:TagRole",
         "iam:UntagRole",
-        "iam:UpdateAssumeRolePolicy",
-        "iam:UpdateOpenIDConnectProviderThumbprint"
+        "iam:UpdateAssumeRolePolicy"
       ],
       "Resource": [
         "arn:aws:iam::933018172228:role/cf-portfolio-*",
-        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*",
-        "arn:aws:iam::933018172228:oidc-provider/*",
-        "arn:aws:iam::933018172228:role/aws-service-role/*"
+        "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*"
       ]
     },
     {
-      "Sid": "DenyFreePlanUpgradeAndUnapprovedPaidServices",
+      "Sid": "BoundaryPortfolioDbInlinePolicyOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-dev-db-*"
+    },
+    {
+      "Sid": "BoundaryAttachApprovedManagedPoliciesOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-*",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
+            "arn:aws:iam::aws:policy/AmazonEKSVPCResourceController",
+            "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+            "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+            "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
+            "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
+            "arn:aws:iam::aws:policy/service-role/AmazonEFSCSIDriverPolicy",
+            "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "BoundaryOidcAndSlrAndScopedPassRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateOpenIDConnectProvider",
+        "iam:DeleteOpenIDConnectProvider",
+        "iam:TagOpenIDConnectProvider",
+        "iam:UpdateOpenIDConnectProviderThumbprint",
+        "iam:CreateServiceLinkedRole",
+        "iam:PassRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::933018172228:oidc-provider/*",
+        "arn:aws:iam::933018172228:role/aws-service-role/*",
+        "arn:aws:iam::933018172228:role/cf-portfolio-*"
+      ]
+    },
+    {
+      "Sid": "DenyFreePlanUpgradeAndPaidServices",
       "Effect": "Deny",
       "Action": [
         "aws-marketplace:AcceptAgreementRequest",
@@ -128,7 +169,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "DenyBoundaryRemovalAndIamPrivilegeEscalation",
+      "Sid": "DenyBoundaryRemovalAndPrivilegeEscalation",
       "Effect": "Deny",
       "Action": [
         "iam:AddUserToGroup",
@@ -150,7 +191,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "DenyModifyingDeployOrHumanRoles",
+      "Sid": "DenyModifyingHumanOrDeployRolesAndPolicies",
       "Effect": "Deny",
       "Action": [
         "iam:AttachRolePolicy",
@@ -164,11 +205,17 @@
         "iam:UpdateAssumeRolePolicy"
       ],
       "Resource": [
-        "arn:aws:iam::933018172228:role/cloudforge-audit-keyless",
-        "arn:aws:iam::933018172228:role/cloudforge-change-keyless",
+        "arn:aws:iam::933018172228:role/cloudforge-human-audit",
+        "arn:aws:iam::933018172228:role/cloudforge-human-change",
         "arn:aws:iam::933018172228:role/cloudforge-deploy-keyless",
         "arn:aws:iam::933018172228:policy/CloudForge*"
       ]
+    },
+    {
+      "Sid": "DenyStateFileDeletion",
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::cloudforge-ai-933018172228-tfstate/*.tfstate"
     },
     {
       "Sid": "RequireBoundaryOnNewRoles",

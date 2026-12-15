@@ -2,15 +2,21 @@
   "role_name": "cloudforge-deploy-keyless",
   "permissions_boundary": "arn:aws:iam::933018172228:policy/CloudForgeDeployPermissionsBoundary",
   "max_session_duration_seconds": 3600,
-  "trust_template_note": "Replace OWNER_KEYLESS_ASSUME_PRINCIPAL_SPEC with the verified federated/SSO Trust from cloudforge-change-keyless via owner-phase2c-deploy.sh; never attach IAM Users or long-lived access keys.",
+  "trust_verification_requirements": {
+    "source_role_name": "cloudforge-human-change",
+    "cli_profile_alias": "cloudforge-change-keyless",
+    "require_mfa_or_verified_federated_owner": true,
+    "forbid_wildcard_principal": true,
+    "forbid_iam_users_or_access_keys": true
+  },
   "assume_role_policy_template": {
     "Version": "2012-10-17",
     "Statement": [
       {
-        "Sid": "AllowVerifiedOwnerKeylessFederationOnly",
+        "Sid": "AllowMfaAuthenticatedOwnerAssumeRoleOnly",
         "Effect": "Allow",
         "Principal": {
-          "AWS": "arn:aws:iam::933018172228:role/REPLACE_WITH_VERIFIED_OWNER_KEYLESS_SOURCE_OR_FEDERATED_PRINCIPAL"
+          "AWS": "arn:aws:iam::933018172228:role/cloudforge-human-change"
         },
         "Action": [
           "sts:AssumeRole",
@@ -19,9 +25,13 @@
         "Condition": {
           "StringEquals": {
             "aws:PrincipalAccount": "933018172228"
+          },
+          "Bool": {
+            "aws:MultiFactorAuthPresent": "true"
           }
         }
       }
     ]
-  }
+  },
+  "federated_alternative_note": "If cloudforge-human-change uses AWS IAM Identity Center / SAML / WebIdentity browser login directly (where aws:MultiFactorAuthPresent may not be forwarded on role chaining), owner-phase2c-deploy.sh copies the exact verified Principal/IdP condition from cloudforge-human-change and additionally enforces aws:PrincipalAccount=933018172228 + owner confirmation."
 }

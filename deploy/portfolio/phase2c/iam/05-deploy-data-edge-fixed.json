@@ -10,7 +10,6 @@
         "rds:CreateDBParameterGroup",
         "rds:CreateDBSnapshot",
         "rds:CreateDBSubnetGroup",
-        "rds:DeleteDBInstance",
         "rds:DeleteDBParameterGroup",
         "rds:DeleteDBSnapshot",
         "rds:DeleteDBSubnetGroup",
@@ -35,6 +34,25 @@
       }
     },
     {
+      "Sid": "RegionalOwnedDataAndEdgeDeletesOnly",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:DeleteRepository",
+        "elasticfilesystem:DeleteFileSystem",
+        "elasticloadbalancing:DeleteLoadBalancer",
+        "elasticloadbalancing:DeleteTargetGroup",
+        "logs:DeleteLogGroup",
+        "rds:DeleteDBInstance"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-1",
+          "aws:ResourceTag/Project": "cf-portfolio"
+        }
+      }
+    },
+    {
       "Sid": "RegionalEfsAndEcrDeployment",
       "Effect": "Allow",
       "Action": [
@@ -43,7 +61,6 @@
         "ecr:CompleteLayerUpload",
         "ecr:CreateRepository",
         "ecr:DeleteLifecyclePolicy",
-        "ecr:DeleteRepository",
         "ecr:DescribeRepositories",
         "ecr:GetDownloadUrlForLayer",
         "ecr:GetLifecyclePolicy",
@@ -61,7 +78,6 @@
         "elasticfilesystem:CreateFileSystem",
         "elasticfilesystem:CreateMountTarget",
         "elasticfilesystem:DeleteAccessPoint",
-        "elasticfilesystem:DeleteFileSystem",
         "elasticfilesystem:DeleteMountTarget",
         "elasticfilesystem:DescribeAccessPoints",
         "elasticfilesystem:DescribeFileSystems",
@@ -95,8 +111,6 @@
         "elasticloadbalancing:CreateLoadBalancer",
         "elasticloadbalancing:CreateTargetGroup",
         "elasticloadbalancing:DeleteListener",
-        "elasticloadbalancing:DeleteLoadBalancer",
-        "elasticloadbalancing:DeleteTargetGroup",
         "elasticloadbalancing:DescribeListeners",
         "elasticloadbalancing:DescribeLoadBalancerAttributes",
         "elasticloadbalancing:DescribeLoadBalancers",
@@ -113,7 +127,6 @@
         "logs:CreateLogDelivery",
         "logs:CreateLogGroup",
         "logs:DeleteLogDelivery",
-        "logs:DeleteLogGroup",
         "logs:DeleteRetentionPolicy",
         "logs:DescribeLogGroups",
         "logs:DescribeResourcePolicies",

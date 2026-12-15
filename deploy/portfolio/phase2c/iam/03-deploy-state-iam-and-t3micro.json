@@ -47,7 +47,6 @@
         "kms:ListAliases",
         "kms:ListResourceTags",
         "kms:PutKeyPolicy",
-        "kms:ScheduleKeyDeletion",
         "kms:TagResource",
         "kms:UntagResource",
         "kms:UpdateAlias"
@@ -60,11 +59,21 @@
       }
     },
     {
+      "Sid": "RegionalOwnedKmsScheduleDeletion",
+      "Effect": "Allow",
+      "Action": "kms:ScheduleKeyDeletion",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-1",
+          "aws:ResourceTag/Project": "cf-portfolio"
+        }
+      }
+    },
+    {
       "Sid": "PortfolioScopedIamRolesWithBoundary",
       "Effect": "Allow",
-      "Action": [
-        "iam:CreateRole"
-      ],
+      "Action": "iam:CreateRole",
       "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-*",
       "Condition": {
         "StringEquals": {
@@ -73,21 +82,19 @@
       }
     },
     {
-      "Sid": "PortfolioScopedIamLifecycleAndIrsaInlineDbPolicy",
+      "Sid": "PortfolioScopedIamLifecycleAndProfiles",
       "Effect": "Allow",
       "Action": [
         "iam:AddRoleToInstanceProfile",
         "iam:CreateInstanceProfile",
         "iam:DeleteInstanceProfile",
         "iam:DeleteRole",
-        "iam:DeleteRolePolicy",
         "iam:GetInstanceProfile",
         "iam:GetRole",
         "iam:GetRolePolicy",
         "iam:ListAttachedRolePolicies",
         "iam:ListInstanceProfilesForRole",
         "iam:ListRolePolicies",
-        "iam:PutRolePolicy",
         "iam:RemoveRoleFromInstanceProfile",
         "iam:TagRole",
         "iam:UntagRole",
@@ -97,6 +104,15 @@
         "arn:aws:iam::933018172228:role/cf-portfolio-*",
         "arn:aws:iam::933018172228:instance-profile/cf-portfolio-*"
       ]
+    },
+    {
+      "Sid": "PortfolioDbRolesInlinePolicyOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::933018172228:role/cf-portfolio-dev-db-*"
     },
     {
       "Sid": "AttachApprovedEksAndCsiManagedPolicies",
@@ -167,25 +183,26 @@
       }
     },
     {
-      "Sid": "ScopedT3MicroOperatorAndTenantInstances",
+      "Sid": "ScopedT3MicroWithRunTagOwnership",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
       "Resource": "arn:aws:ec2:eu-west-1:933018172228:instance/*",
       "Condition": {
         "StringEquals": {
-          "ec2:InstanceType": "t3.micro"
+          "ec2:InstanceType": "t3.micro",
+          "aws:RequestTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:RequestTag/DeploymentRun": "cf-p2c-*"
         }
       }
     },
     {
-      "Sid": "T3MicroSupportingEc2ResourcesAndLifecycle",
+      "Sid": "T3MicroSupportingEc2Resources",
       "Effect": "Allow",
-      "Action": [
-        "ec2:RunInstances"
-      ],
+      "Action": "ec2:RunInstances",
       "Resource": [
         "arn:aws:ec2:eu-west-1::image/ami-*",
-        "arn:aws:ec2:eu-west-1:933018172228:key-pair/*",
         "arn:aws:ec2:eu-west-1:933018172228:network-interface/*",
         "arn:aws:ec2:eu-west-1:933018172228:security-group/*",
         "arn:aws:ec2:eu-west-1:933018172228:subnet/*",
@@ -198,7 +215,7 @@
       }
     },
     {
-      "Sid": "OwnedT3MicroTerminateAndStartStop",
+      "Sid": "RunOwnedT3MicroTerminateAndStartStop",
       "Effect": "Allow",
       "Action": [
         "ec2:StartInstances",
@@ -209,6 +226,9 @@
       "Condition": {
         "StringEquals": {
           "aws:ResourceTag/Project": "cf-portfolio"
+        },
+        "StringLike": {
+          "aws:ResourceTag/DeploymentRun": "cf-p2c-*"
         }
       }
     },

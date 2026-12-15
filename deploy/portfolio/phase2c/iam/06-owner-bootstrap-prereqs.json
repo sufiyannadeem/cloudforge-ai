@@ -94,7 +94,7 @@
       }
     },
     {
-      "Sid": "OwnerPreserveAuditAndChangeRoles",
+      "Sid": "OwnerPreserveHumanAuditAndChangeRoles",
       "Effect": "Deny",
       "Action": [
         "iam:DeleteRole",
@@ -104,8 +104,8 @@
         "iam:UpdateAssumeRolePolicy"
       ],
       "Resource": [
-        "arn:aws:iam::933018172228:role/cloudforge-audit-keyless",
-        "arn:aws:iam::933018172228:role/cloudforge-change-keyless"
+        "arn:aws:iam::933018172228:role/cloudforge-human-audit",
+        "arn:aws:iam::933018172228:role/cloudforge-human-change"
       ]
     }
   ]
