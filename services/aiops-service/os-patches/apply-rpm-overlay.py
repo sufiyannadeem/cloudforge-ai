@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify pinned AZL3 expat RPMs (SHA256, isolated Microsoft GPG trust, payload) and build overlay."""
+"""Verify pinned AZL3 RPMs (SHA256, full Microsoft GPG fingerprint, headers/deps, payload) and build overlay."""
 from __future__ import annotations
 
 import hashlib
@@ -18,6 +18,7 @@ MICROSOFT_RPM_CERT_PATH = Path("/etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY")
 
 MICROSOFT_RPM_CERT_DIGEST = "1092f37ec429e58bf9c7f898df17c3c32eb2ce3c4c037afb8ffe2d2b42e16e89"
 MICROSOFT_RPM_SIGNING_KEY_ID = "3135ce90"
+MICROSOFT_RPM_CERT_FINGERPRINT = "2BC94FFF7015A5F28F1537AD0CD9FED33135CE90"
 MICROSOFT_RPM_PUBKEY_NVRA = "gpg-pubkey-3135ce90-5e6fda74"
 
 EXPECTED_RPMS: dict[str, dict[str, str]] = {
@@ -41,15 +42,137 @@ EXPECTED_RPMS: dict[str, dict[str, str]] = {
         "vendor": "Microsoft Corporation",
         "sourcerpm": "expat-2.10.0-2.azl3.src.rpm",
     },
+    "libgcc-13.2.0-8.azl3.x86_64.rpm": {
+        "sha256": "bdc9db5969e25c81a40c83751da638724f3be124c2cb1171b5b89c833b8289fb",
+        "name": "libgcc",
+        "epoch": "0",
+        "version": "13.2.0",
+        "release": "8.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "gcc-13.2.0-8.azl3.src.rpm",
+    },
+    "libstdc++-13.2.0-8.azl3.x86_64.rpm": {
+        "sha256": "0da89ba505fccf527bb7c9e5b25ec11e9c73a9812d5c1b29e08c89e532121040",
+        "name": "libstdc++",
+        "epoch": "0",
+        "version": "13.2.0",
+        "release": "8.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "gcc-13.2.0-8.azl3.src.rpm",
+    },
+}
+
+EXPECTED_RPM_REQUIRES: dict[str, set[str]] = {
+    "expat-2.10.0-2.azl3.x86_64.rpm": {
+        "expat-libs = 2.10.0-2.azl3",
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.33)(64bit)",
+        "libc.so.6(GLIBC_2.34)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "libexpat.so.1()(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "expat-libs-2.10.0-2.azl3.x86_64.rpm": {
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.25)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.36)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "libgcc-13.2.0-8.azl3.x86_64.rpm": {
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.3.2)(64bit)",
+        "libc.so.6(GLIBC_2.34)(64bit)",
+        "libc.so.6(GLIBC_2.35)(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "libstdc++-13.2.0-8.azl3.x86_64.rpm": {
+        "ld-linux-x86-64.so.2()(64bit)",
+        "ld-linux-x86-64.so.2(GLIBC_2.3)(64bit)",
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.17)(64bit)",
+        "libc.so.6(GLIBC_2.18)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.25)(64bit)",
+        "libc.so.6(GLIBC_2.26)(64bit)",
+        "libc.so.6(GLIBC_2.3)(64bit)",
+        "libc.so.6(GLIBC_2.3.2)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.32)(64bit)",
+        "libc.so.6(GLIBC_2.33)(64bit)",
+        "libc.so.6(GLIBC_2.34)(64bit)",
+        "libc.so.6(GLIBC_2.36)(64bit)",
+        "libc.so.6(GLIBC_2.38)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "libc.so.6(GLIBC_2.6)(64bit)",
+        "libc.so.6(GLIBC_2.7)(64bit)",
+        "libgcc = 13.2.0-8.azl3",
+        "libgcc_s.so.1()(64bit)",
+        "libgcc_s.so.1(GCC_3.0)(64bit)",
+        "libgcc_s.so.1(GCC_3.3)(64bit)",
+        "libgcc_s.so.1(GCC_3.4)(64bit)",
+        "libgcc_s.so.1(GCC_4.2.0)(64bit)",
+        "libgcc_s.so.1(GCC_4.3.0)(64bit)",
+        "libm.so.6()(64bit)",
+        "libm.so.6(GLIBC_2.2.5)(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
 }
 
 EXPECTED_PAYLOAD_SHA256 = {
     "usr/bin/xmlwf": "307edaaf064817189fb25369763816ac9a392d788b4f6505d37fb7a87ae5524c",
     "usr/lib/libexpat.so.1.13.1": "f740501d7dcb5729986444b410f027ac756de7a95741b3305a829368e6d323b0",
+    "usr/lib/libgcc_s.so.1": "d957f41a32c4bfd56d9bc50e7a82698fd44c07406ee07dc5613a989fd879e3a0",
+    "usr/lib/libstdc++.so.6.0.32": "b741060d2799c85059ff3a442432c9f04b62bdf473c560de3c8be86726c80390",
+    "usr/share/gcc-13.2.0/python/libstdcxx/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "usr/share/gcc-13.2.0/python/libstdcxx/v6/__init__.py": "05d705377a91373bf7699eaa24483ca841be698576fe43d65d149a36a557513f",
+    "usr/share/gcc-13.2.0/python/libstdcxx/v6/printers.py": "2138bea3af00b8d722930ff9f325a7bcadd932c46f4dd736686d8cee8f984b57",
+    "usr/share/gcc-13.2.0/python/libstdcxx/v6/xmethods.py": "ae4601abd9cc6477f5879aa65af9335c5593d54487bd6caea3111d09bded4a16",
 }
 
 EXPECTED_SYMLINKS = {
     "usr/lib/libexpat.so.1": "libexpat.so.1.13.1",
+    "usr/lib/libstdc++.so.6": "libstdc++.so.6.0.32",
+}
+
+ARCHIVE_ALLOWED_FILES = {
+    "usr/bin/xmlwf",
+    "usr/lib/libexpat.so.1.13.1",
+    "usr/lib64/libgcc_s.so.1",
+    "usr/lib64/libstdc++.so.6.0.32",
+    "usr/share/licenses/expat-libs/COPYING",
+    "usr/share/gcc-13.2.0/python/libstdcxx/__init__.py",
+    "usr/share/gcc-13.2.0/python/libstdcxx/v6/__init__.py",
+    "usr/share/gcc-13.2.0/python/libstdcxx/v6/printers.py",
+    "usr/share/gcc-13.2.0/python/libstdcxx/v6/xmethods.py",
+}
+
+ARCHIVE_ALLOWED_SYMLINKS = {
+    "usr/lib/libexpat.so.1": "libexpat.so.1.13.1",
+    "usr/lib64/libstdc++.so.6": "libstdc++.so.6.0.32",
 }
 
 REQUIRED_DIRS = {
@@ -57,15 +180,19 @@ REQUIRED_DIRS = {
     "./usr",
     "./usr/bin",
     "./usr/lib",
+    "./usr/lib64",
     "./usr/share",
     "./usr/share/licenses",
     "./usr/share/licenses/expat-libs",
+    "./usr/share/gcc-13.2.0",
+    "./usr/share/gcc-13.2.0/python",
+    "./usr/share/gcc-13.2.0/python/libstdcxx",
+    "./usr/share/gcc-13.2.0/python/libstdcxx/v6",
 }
 
-REQUIRED_FILES = {
-    "usr/bin/xmlwf",
-    "usr/lib/libexpat.so.1.13.1",
-    "usr/share/licenses/expat-libs/COPYING",
+REQUIRED_FILES = set(ARCHIVE_ALLOWED_FILES - {"usr/lib64/libgcc_s.so.1", "usr/lib64/libstdc++.so.6.0.32"}) | {
+    "usr/lib/libgcc_s.so.1",
+    "usr/lib/libstdc++.so.6.0.32",
 }
 
 ALLOWED_DOC_PREFIXES = ("./usr/share/doc", "./usr/share/doc/expat")
@@ -134,6 +261,21 @@ def init_isolated_rpm_trust(cert_path: Path, db_dir: Path) -> None:
     if cert_digest != MICROSOFT_RPM_CERT_DIGEST:
         raise RuntimeError(f"Microsoft RPM certificate SHA256 mismatch: {cert_digest} != {MICROSOFT_RPM_CERT_DIGEST}")
 
+    with tempfile.TemporaryDirectory(prefix="gpg-check-") as gpg_home:
+        gpg_out = subprocess.check_output(
+            ["gpg", "--homedir", gpg_home, "--batch", "--show-keys", "--with-colons", str(cert_path)],
+            text=True,
+        )
+    fingerprints = [
+        line.split(":")[9]
+        for line in gpg_out.splitlines()
+        if line.startswith("fpr:") and len(line.split(":")) > 9
+    ]
+    if fingerprints != [MICROSOFT_RPM_CERT_FINGERPRINT]:
+        raise RuntimeError(
+            f"Microsoft RPM certificate fingerprint mismatch: {fingerprints} != {[MICROSOFT_RPM_CERT_FINGERPRINT]}"
+        )
+
     subprocess.run(["rpm", "--dbpath", str(db_dir), "--initdb"], check=True)
     subprocess.run(["rpm", "--dbpath", str(db_dir), "--import", str(cert_path)], check=True)
     installed = subprocess.check_output(
@@ -145,7 +287,7 @@ def init_isolated_rpm_trust(cert_path: Path, db_dir: Path) -> None:
 
 
 def verify_rpm_signature_and_headers(rpm_path: Path, expected: dict[str, str], db_dir: Path) -> None:
-    """Enforce isolated Microsoft GPG verification and exact RPM package header identity."""
+    """Enforce isolated Microsoft GPG verification, exact RPM headers, and exact dependency closure."""
     sig_short = subprocess.check_output(["rpm", "--dbpath", str(db_dir), "-K", str(rpm_path)], text=True).strip()
     if not sig_short.endswith(": digests signatures OK"):
         raise RuntimeError(f"RPM digest/signature check failed for {rpm_path.name}: {sig_short}")
@@ -182,11 +324,22 @@ def verify_rpm_signature_and_headers(rpm_path: Path, expected: dict[str, str], d
         if actual[k] != expected[k]:
             raise RuntimeError(f"RPM metadata mismatch for {rpm_path.name} ({k}): {actual[k]} != {expected[k]}")
 
+    requires_out = subprocess.check_output(
+        ["rpm", "--dbpath", str(db_dir), "-qp", "--requires", str(rpm_path)],
+        text=True,
+    )
+    actual_requires = {line.strip() for line in requires_out.splitlines() if line.strip()}
+    expected_requires = EXPECTED_RPM_REQUIRES[rpm_path.name]
+    if actual_requires != expected_requires:
+        raise RuntimeError(
+            f"RPM dependency mismatch for {rpm_path.name}: missing={sorted(expected_requires - actual_requires)}, extra={sorted(actual_requires - expected_requires)}"
+        )
+
 
 def validate_archive_listing(tv_output: str, rpm_name: str) -> None:
     """Reject hardlinks, device nodes, FIFOs, traversal, and disallowed symlinks in RPM CPIO listing."""
-    allowed_files = {f"./{p}" for p in REQUIRED_FILES}
-    allowed_symlinks = {f"./{p}" for p in EXPECTED_SYMLINKS}
+    allowed_files = {f"./{p}" for p in ARCHIVE_ALLOWED_FILES}
+    allowed_symlinks = {f"./{p}" for p in ARCHIVE_ALLOWED_SYMLINKS}
     for raw_line in tv_output.splitlines():
         line = raw_line.strip()
         if not line:
@@ -221,7 +374,7 @@ def validate_archive_listing(tv_output: str, rpm_name: str) -> None:
             if clean not in allowed_symlinks:
                 raise RuntimeError(f"Unexpected symlink in {rpm_name}: {clean}")
             rel_key = clean[2:]
-            if target != EXPECTED_SYMLINKS[rel_key]:
+            if target != ARCHIVE_ALLOWED_SYMLINKS[rel_key]:
                 raise RuntimeError(f"Unexpected symlink target in {rpm_name}: {clean} -> {target}")
         else:
             clean = entry_part.rstrip("/")
@@ -231,8 +384,27 @@ def validate_archive_listing(tv_output: str, rpm_name: str) -> None:
                 raise RuntimeError(f"Unexpected directory in {rpm_name}: {clean}")
 
 
+def normalize_lib64_layout(stage_dir: Path) -> None:
+    """Move extracted usr/lib64 files/symlinks into usr/lib so runtime /usr/lib64 -> lib symlink stays intact."""
+    lib64_dir = stage_dir / "usr/lib64"
+    if not lib64_dir.exists() and not lib64_dir.is_symlink():
+        return
+    if lib64_dir.is_symlink() or not lib64_dir.is_dir():
+        raise RuntimeError(f"Invalid staged lib64 path: {lib64_dir}")
+    lib_dir = stage_dir / "usr/lib"
+    if lib_dir.is_symlink():
+        raise RuntimeError(f"Staged usr/lib must not be a symlink: {lib_dir}")
+    lib_dir.mkdir(mode=0o755, parents=True, exist_ok=True)
+    for item in sorted(lib64_dir.iterdir()):
+        dest = lib_dir / item.name
+        if dest.exists() or dest.is_symlink():
+            raise RuntimeError(f"Collision normalizing usr/lib64/{item.name} into usr/lib")
+        shutil.move(str(item), str(dest))
+    lib64_dir.rmdir()
+
+
 def validate_extracted_stage(stage_dir: Path) -> None:
-    """Validate containment, file types, link counts, symlinks, and exact payload binary hashes."""
+    """Validate containment, file types, permissions, link counts, symlinks, and exact payload hashes."""
     stage_resolved = stage_dir.resolve()
     found_files: set[str] = set()
     found_symlinks: set[str] = set()
@@ -242,6 +414,8 @@ def validate_extracted_stage(stage_dir: Path) -> None:
         # Verify directory itself is real and strictly contained.
         if root_path.is_symlink() or not root_path.resolve().is_relative_to(stage_resolved):
             raise RuntimeError(f"Uncontained or symlinked directory in stage: {root_path}")
+        if (stage_dir / "usr/lib64").exists() or (stage_dir / "usr/lib64").is_symlink():
+            raise RuntimeError("Unnormalized usr/lib64 path remaining in overlay stage")
         for d in dirs:
             d_path = root_path / d
             if d_path.is_symlink():
@@ -265,6 +439,12 @@ def validate_extracted_stage(stage_dir: Path) -> None:
                     raise RuntimeError(f"Hardlinked regular file forbidden in stage ({st.st_nlink} links): {rel}")
                 if st.st_mode & 0o6000:
                     raise RuntimeError(f"Setuid/setgid bit forbidden on {rel}")
+                if st.st_mode & 0o022:
+                    raise RuntimeError(f"Group/world writable bit forbidden on {rel}")
+                if (st.st_mode & 0o444) != 0o444:
+                    raise RuntimeError(f"Stage file must remain readable by non-root user 10001: {rel}")
+                if (rel.startswith("usr/bin/") or ".so" in f_path.name) and (st.st_mode & 0o111) != 0o111:
+                    raise RuntimeError(f"Executable/shared library missing execute permissions: {rel}")
                 if rel in EXPECTED_PAYLOAD_SHA256:
                     actual_sha = hashlib.sha256(f_path.read_bytes()).hexdigest()
                     if actual_sha != EXPECTED_PAYLOAD_SHA256[rel]:
@@ -296,6 +476,7 @@ def extract_and_verify_payloads(rpms: list[Path], db_dir: Path, stage_dir: Path)
     doc_dir = stage_dir / "usr/share/doc"
     if doc_dir.exists():
         shutil.rmtree(doc_dir)
+    normalize_lib64_layout(stage_dir)
     validate_extracted_stage(stage_dir)
 
 
@@ -373,29 +554,43 @@ def verify_final_runtime(root: Path = Path("/")) -> None:
         if actual_sha != expected_sha:
             raise RuntimeError(f"Runtime binary hash mismatch for {rel}: {actual_sha} != {expected_sha}")
 
-    so_link = root / "usr/lib/libexpat.so.1"
-    so_target = root / "usr/lib/libexpat.so.1.13.1"
-    if not os.path.islink(so_link) or os.readlink(so_link) != "libexpat.so.1.13.1":
-        raise RuntimeError(f"Unexpected runtime symlink target for {so_link}")
-    if so_link.resolve() != so_target.resolve():
-        raise RuntimeError(f"Symlink {so_link} does not resolve to {so_target}")
+    for link_rel, target_name in EXPECTED_SYMLINKS.items():
+        so_link = root / link_rel
+        so_target = so_link.parent / target_name
+        if not os.path.islink(so_link) or os.readlink(so_link) != target_name:
+            raise RuntimeError(f"Unexpected runtime symlink target for {so_link}")
+        if so_link.resolve() != so_target.resolve():
+            raise RuntimeError(f"Symlink {so_link} does not resolve to {so_target}")
 
     lib64 = root / "usr/lib64"
-    lib64_so = lib64 / "libexpat.so.1"
     if not os.path.islink(lib64) or os.readlink(lib64) != "lib":
         raise RuntimeError(f"Expected {lib64} -> lib symlink")
-    if lib64_so.resolve() != so_target.resolve():
-        raise RuntimeError(f"{lib64_so} does not resolve to {so_target}")
+    for lib64_rel, expected_target_rel in (
+        ("usr/lib64/libexpat.so.1", "usr/lib/libexpat.so.1.13.1"),
+        ("usr/lib64/libgcc_s.so.1", "usr/lib/libgcc_s.so.1"),
+        ("usr/lib64/libstdc++.so.6", "usr/lib/libstdc++.so.6.0.32"),
+    ):
+        lib64_entry = root / lib64_rel
+        expected_target = root / expected_target_rel
+        if lib64_entry.resolve() != expected_target.resolve():
+            raise RuntimeError(f"{lib64_entry} does not resolve to {expected_target}")
 
     m1 = (root / "var/lib/rpmmanifest/container-manifest-1").read_text().splitlines()
-    m1_expat = [l for l in m1 if re.split(r"[.\t]", l, maxsplit=1)[0] in {"expat", "expat-libs"}]
-    if sorted(m1_expat) != ["expat-libs.2.10.0-2.azl3.x86_64", "expat.2.10.0-2.azl3.x86_64"]:
-        raise RuntimeError(f"Invalid or duplicate container-manifest-1 expat entries: {m1_expat}")
+    expected_m1 = sorted(
+        f"{meta['name']}.{meta['version']}-{meta['release']}.{meta['arch']}"
+        for meta in EXPECTED_RPMS.values()
+    )
+    m1_patched = [l for l in m1 if re.split(r"[.\t]", l, maxsplit=1)[0] in {"expat", "expat-libs", "libgcc", "libstdc++"}]
+    if sorted(m1_patched) != expected_m1:
+        raise RuntimeError(f"Invalid or duplicate container-manifest-1 patched entries: {m1_patched}")
 
     m2 = (root / "var/lib/rpmmanifest/container-manifest-2").read_text().splitlines()
     m2_expat = [l for l in m2 if l.split("\t", 1)[0] in {"expat", "expat-libs"}]
+    m2_gcc = [l for l in m2 if l.split("\t", 1)[0] in {"libgcc", "libstdc++"}]
     if len(m2_expat) != 2 or not all("\t2.10.0-2.azl3\t" in l for l in m2_expat):
         raise RuntimeError(f"Invalid or duplicate container-manifest-2 expat entries: {m2_expat}")
+    if len(m2_gcc) != 2 or not all("\t13.2.0-8.azl3\t" in l for l in m2_gcc):
+        raise RuntimeError(f"Invalid or duplicate container-manifest-2 gcc entries: {m2_gcc}")
 
 
 def main() -> None:
