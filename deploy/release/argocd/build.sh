@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 
-tar --no-same-owner -xzf /locked/go1.27.4.linux-amd64.tar.gz -C /usr/local
-test "$(go env GOVERSION)" = go1.27.4
+tar --no-same-owner -xzf /locked/go1.27.5.linux-amd64.tar.gz -C /usr/local
+test "$(go env GOVERSION)" = go1.27.5
 mkdir /out /src
-crypto=v0.59.0
+crypto=v0.60.0
 for binary in argocd helm kustomize git-lfs; do
     mkdir "/src/$binary"
     tar --no-same-owner -xf "/locked/$binary.tar" -C "/src/$binary"
@@ -78,7 +78,10 @@ for binary in argocd helm kustomize git-lfs; do
         ' /tmp/buildinfo
     }
     case "$binary" in
-        argocd|helm|git-lfs) require_linked_module golang.org/x/crypto "$crypto" ;;
+        argocd|helm|git-lfs)
+            require_linked_module golang.org/x/crypto "$crypto"
+            require_linked_module golang.org/x/net v0.64.0
+            ;;
     esac
     if [ "$binary" = argocd ]; then
         require_linked_module go.opentelemetry.io/otel/sdk v1.47.0
@@ -86,7 +89,7 @@ for binary in argocd helm kustomize git-lfs; do
     fi
     if [ "$binary" = git-lfs ]; then
         require_linked_module github.com/klauspost/compress v1.20.2
-        require_linked_module golang.org/x/net v0.62.0
+        require_linked_module golang.org/x/net v0.64.0
         require_linked_module golang.org/x/text v0.44.0
     fi
 done

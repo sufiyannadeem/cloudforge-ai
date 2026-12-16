@@ -755,41 +755,41 @@
     }
   },
   "exact_total_requests": 454,
-  "exact_total_transfer_bytes": 4706161152,
+  "exact_total_transfer_bytes": 4706258370,
   "go_corresponding_source_option": {
-    "bytes": 35153471,
+    "bytes": 35216288,
     "included_in_transfer_floor": false,
     "publisher_metadata": "https://go.dev/dl/?mode=json",
-    "sha256": "73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099",
-    "url": "https://go.dev/dl/go1.27.4.src.tar.gz"
+    "sha256": "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779",
+    "url": "https://go.dev/dl/go1.27.5.src.tar.gz"
   },
   "go_graph": {
     "known_patch_pins": [
       {
-        "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/crypto@v0.59.0",
+        "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/crypto@v0.60.0",
         "module": "golang.org/x/crypto",
-        "module_archive_bytes": 2166031,
-        "module_archive_sha256": "b5cff645013a39d6b3348dce3c53eb452de71309f9a6831c5b12b3f8d6caf1d2",
+        "module_archive_bytes": 2196107,
+        "module_archive_sha256": "9e6c799df7d9d95a47ca1773ba0d141ca6068059c9169bc79c18fe0e5b5e27a1",
         "urls": [
-          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.info",
-          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.mod",
-          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip"
+          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.60.0.info",
+          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.60.0.mod",
+          "https://proxy.golang.org/golang.org/x/crypto/@v/v0.60.0.zip"
         ],
-        "verified_h1": "h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
-        "version": "v0.59.0"
+        "verified_h1": "h1:ZZMKc4TJTB73XU6H3cfAlI5bOWTnn47DUwAop52Vv/I=",
+        "version": "v0.60.0"
       },
       {
-        "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/net@v0.62.0",
+        "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/net@v0.64.0",
         "module": "golang.org/x/net",
-        "module_archive_bytes": 1876204,
-        "module_archive_sha256": "50e869800f4921e910eb6550369f937c7187d130a7f7f78a26ef9b589a7071a6",
+        "module_archive_bytes": 1876993,
+        "module_archive_sha256": "d6118fb0b4e314f520d73c7e3eed71f5442cdeeb49e6ef141b8826f95d5080d7",
         "urls": [
-          "https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.info",
-          "https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.mod",
-          "https://proxy.golang.org/golang.org/x/net/@v/v0.62.0.zip"
+          "https://proxy.golang.org/golang.org/x/net/@v/v0.64.0.info",
+          "https://proxy.golang.org/golang.org/x/net/@v/v0.64.0.mod",
+          "https://proxy.golang.org/golang.org/x/net/@v/v0.64.0.zip"
         ],
-        "verified_h1": "h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
-        "version": "v0.62.0"
+        "verified_h1": "h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM=",
+        "version": "v0.64.0"
       },
       {
         "checksum_database_url": "https://sum.golang.org/lookup/golang.org/x/text@v0.44.0",
@@ -845,22 +845,22 @@
     }
   },
   "go_linux_amd64": {
-    "bytes": 70680823,
+    "bytes": 70771336,
     "cache_bytes_verified": true,
-    "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
-    "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
-    "version": "1.27.4"
+    "sha256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
+    "url": "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz",
+    "version": "1.27.5"
   },
   "known_transfer_floor": {
     "apk_bytes": 4194899,
     "apk_objects": 20,
     "approved_hosted_compute_minutes": null,
     "authorized_additional_bytes": null,
-    "go_bytes": 70680823,
+    "go_bytes": 70771336,
     "go_objects": 1,
     "kind_and_kubernetes_pinned_bytes": 381207729,
     "kind_and_kubernetes_pinned_objects": 7,
-    "known_payload_bytes": 456083451,
+    "known_payload_bytes": 456173964,
     "known_payload_objects": 28,
     "strategy": "Use individually pinned Kubernetes amd64 binaries. Excludes kubeadm, node runtime closure, source and vendor inputs, scanner DBs and retransfers."
   },
@@ -1079,7 +1079,7 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "ENROLLED: signed kind-node (378379570 B), controller packet asset_id=865422498 (435359079 B), 9-app images (723289575 B)"
+    "ENROLLED: signed kind-node (378379570 B), controller packet asset_id=891788470 (435456297 B), 9-app images (723289575 B)"
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
@@ -1113,7 +1113,7 @@
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": 865422498,
+    "artifact_id": 891788470,
     "file_count": 106,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
@@ -1138,19 +1138,19 @@
         "count": 14
       }
     },
-    "trivy_hardened_scan_sha256": "467f614a5887c74e4c2b98810bea1ba45fce003a3081ac868f3e1c951a986eb0",
-    "unpacked_bytes": 946226358,
-    "zip_bytes": 435359079,
-    "zip_sha256": "1bc8dcddcc2639be5ef898b363ee89daa459cb6769048652205944e9a7503f36"
+    "trivy_hardened_scan_sha256": "5e5bd879b9db609a8836963e20f16df847a53299b558fbadf2e8ae246b7fe340",
+    "unpacked_bytes": 946337351,
+    "zip_bytes": 435456297,
+    "zip_sha256": "cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63"
   },
   "status": "COMPLETE_REVIEWED",
   "transfer_and_disk_accounting": {
     "status": "COMPLETE_REVIEWED",
     "exact_known_pinned_transfers": {
       "staged_controller_packet": {
-        "artifact_id": 865422498,
-        "artifact_name": "argocd-controller-inputs-ba338669.zip",
-        "bytes": 435359079,
+        "artifact_id": 891788470,
+        "artifact_name": "argocd-controller-inputs-m12-cafa8d01.zip",
+        "bytes": 435456297,
         "requests_min": 1,
         "requests_max": 2,
         "sqlite_libs_remediation": {
@@ -1167,7 +1167,7 @@
             "CVE-2026-119379"
           ]
         },
-        "basis": "Deterministic 106-file refreshed zip with sqlite-libs 3.54.1-r0 (verified uploaded asset_id=865422498)"
+        "basis": "Deterministic 106-file M12 refreshed zip with Go 1.27.5 + golang.org/x/net v0.64.0 / x/crypto v0.60.0 (pending owner asset upload)"
       },
       "controllers_quarantine": {
         "bytes": 864265978,
@@ -1225,7 +1225,7 @@
         "requests_max": 5,
         "basis": "Measured GHCR manifest for ghcr.io/aquasecurity/trivy-db:2; unpacked size measured from ~/.cache/trivy/db/"
       },
-      "exact_known_subtotal_bytes": 3982871577,
+      "exact_known_subtotal_bytes": 3982968795,
       "exact_known_requests_min": 103,
       "exact_known_requests_max_capped": 262
     },
@@ -1239,17 +1239,17 @@
       "upstream_install_yaml_cap_bytes": 8000000,
       "retained_artifacts_cap_bytes": 67108864,
       "controller_images_unpacked_upper_bound_bytes": 484098996,
-      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; uploaded hosted_packet.id=865422498."
+      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; uploaded hosted_packet.id=891788470."
     },
     "minimum_working_disk_bytes_analysis": {
       "repo_checkout_and_git_history_bytes": 79383363,
-      "packet_zip_plus_unpacked_bytes": 1381585437,
+      "packet_zip_plus_unpacked_bytes": 1381793648,
       "trivy_db_unpacked_bytes": 1970471063,
       "controllers_built_unpacked_bytes": 484098996,
       "native_tools_and_schemas_cap_bytes": 445644800,
       "valkey_inputs_and_sources_min_bytes": 17954179,
       "controllers_quarantine_bytes": 864265978,
-      "exact_known_concurrent_baseline_bytes": 5243403816,
+      "exact_known_concurrent_baseline_bytes": 5243612027,
       "estimated_buildkit_and_repro_peak_overhead_bytes": 2147483648,
       "estimated_acceptance_9app_and_kind_peak_overhead_bytes": 3758096384,
       "recommended_working_disk_margin_bytes": 10737418240,

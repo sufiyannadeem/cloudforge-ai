@@ -27,11 +27,27 @@ def test_go_builder_and_ci_module_toolchains_match():
 
 def test_terraform_validation_matches_shipped_pinned_cli():
     dockerfile=(ROOT/'services/infrastructure-service/Dockerfile').read_text()
-    release=re.search(r'^FROM hashicorp/terraform:(\d+\.\d+\.\d+)@sha256:[0-9a-f]{64} AS terraform$',dockerfile,re.M)
-    assert release
+    tf_builder=re.search(r'^FROM golang:(\d+\.\d+\.\d+)-alpine@sha256:[0-9a-f]{64} AS terraform$',dockerfile,re.M)
+    release=re.search(r'^ARG TERRAFORM_VERSION=(\d+\.\d+\.\d+)$',dockerfile,re.M)
+    commit=re.search(r'^ARG TERRAFORM_COMMIT=([0-9a-f]{40})$',dockerfile,re.M)
+    src_sha=re.search(r'^ARG TERRAFORM_SRC_SHA256=([0-9a-f]{64})$',dockerfile,re.M)
+    assert tf_builder and tf_builder.group(1)=='1.26.12'
+    assert release and commit and src_sha
+    assert '-mod=readonly' in dockerfile and 'COPY --from=terraform /tf-src/LICENSE /usr/share/doc/terraform/LICENSE' in dockerfile
+    assert (ROOT/'services/infrastructure-service/terraform-patch/go.mod').is_file()
+    assert (ROOT/'services/infrastructure-service/terraform-patch/go.sum').is_file()
     ci=yaml.safe_load((ROOT/'.github/workflows/ci.yml').read_text())
-    setup=next(s for s in ci['jobs']['terraform-ci']['steps'] if s.get('uses','').startswith('hashicorp/setup-terraform@'))
-    assert setup['with']['terraform_version']==release.group(1)
+    for job_name in ('security-gate-ci', 'terraform-ci'):
+        steps=ci['jobs'][job_name]['steps']
+        assert not any(s.get('uses','').startswith('hashicorp/setup-terraform@') for s in steps)
+        assert any('scripts/ci/build-patched-terraform.py' in s.get('run','') for s in steps)
+    import json
+    acq=json.loads((ROOT/'ci/integration-acquisition.json').read_text())
+    tf_pin=acq['artifacts']['terraform']
+    assert tf_pin['version']==release.group(1)
+    assert tf_pin['url']==f'https://codeload.github.com/hashicorp/terraform/tar.gz/{commit.group(1)}'
+    assert tf_pin['sha256']==src_sha.group(1)
+    assert tf_pin['format']=='tar.gz'
 
 
 # CVE-2026-140044: busybox, busybox-binsh and ssl_client must be upgraded in every

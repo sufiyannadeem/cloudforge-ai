@@ -216,8 +216,8 @@
       "sha256": "69243fd7b0633f20fee47ccf566ecfe2802a7a9d18700f10abc54aa8060774ab"
     },
     "argocd.tar": {
-      "bytes": 486113280,
-      "sha256": "9fedb988537f5a271c3f9bf55f93a139cb0e603e1764fac667d02f35858ce49b"
+      "bytes": 486133760,
+      "sha256": "652b47427fc056acfd7d3f0e4ffa436419f4f0451c55c698b5b6d9e6ea91a251"
     },
     "build-apks/binutils-2.45.1-r1.apk": {
       "bytes": 3229647,
@@ -345,15 +345,15 @@
     },
     "git-lfs.tar": {
       "bytes": 20162560,
-      "sha256": "d6a5e211a0ac405748bbed3a3b8ff1301389b42e4149b50af56836aeb1a45768"
+      "sha256": "f330d9166b1d1d02294a83b2879272e3e4e71742cf1d32c1ecce2f3316ff1390"
     },
-    "go1.27.4.linux-amd64.tar.gz": {
-      "bytes": 70680823,
-      "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
+    "go1.27.5.linux-amd64.tar.gz": {
+      "bytes": 70771336,
+      "sha256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
     },
     "helm.tar": {
       "bytes": 93849600,
-      "sha256": "804a77e2e7e2955f39452901d13ffd6a6048a5c6573d1c7069b3176f4edb0fed"
+      "sha256": "8d507863107d4acda7b0eb99d2f757b70bf4d0f1f4c0a810004121a338a5df63"
     },
     "kustomize.tar": {
       "bytes": 24719360,
@@ -429,11 +429,9 @@
     }
   },
   "hosted_packet": {
-    "artifact_name": "argocd-controller-inputs-ba338669.zip",
-    "bytes": 435359079,
-    "id": 865422498,
-    "sha256": "1bc8dcddcc2639be5ef898b363ee89daa459cb6769048652205944e9a7503f36",
-    "status": "UPLOADED_VERIFIED"
+    "bytes": 435456297,
+    "id": 891788470,
+    "sha256": "cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63"
   },
   "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
   "schema_version": 1,

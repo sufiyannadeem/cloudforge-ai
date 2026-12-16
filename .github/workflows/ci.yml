@@ -105,11 +105,18 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
 
-      - name: Set up Terraform for policy tests
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      - name: Set up Go for patched Terraform build
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          terraform_version: "1.17.2"
-          terraform_wrapper: false
+          go-version-file: services/infrastructure-service/go.mod
+          cache-dependency-path: services/infrastructure-service/terraform-patch/go.sum
+
+      - name: Build verified patched Terraform for policy tests
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/build-patched-terraform.py --out-dir "$RUNNER_TEMP/patched-terraform"
+          echo "$RUNNER_TEMP/patched-terraform" >> "$GITHUB_PATH"
+          echo "CHECKPOINT_DISABLE=1" >> "$GITHUB_ENV"
 
       - name: Run repository security, release, and GitOps policy tests
         run: |
@@ -182,10 +189,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      - name: Set up Go for patched Terraform build
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          terraform_version: "1.17.2"
+          go-version-file: services/infrastructure-service/go.mod
+          cache-dependency-path: services/infrastructure-service/terraform-patch/go.sum
+
+      - name: Build verified patched Terraform
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/build-patched-terraform.py --out-dir "$RUNNER_TEMP/patched-terraform"
+          echo "$RUNNER_TEMP/patched-terraform" >> "$GITHUB_PATH"
+          echo "CHECKPOINT_DISABLE=1" >> "$GITHUB_ENV"
 
       - name: Verify Terraform formatting
         run: terraform fmt -check -recursive infrastructure/terraform

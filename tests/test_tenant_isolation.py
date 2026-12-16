@@ -115,7 +115,7 @@ def test_actual_generated_all_strategy_manifests(tmp_path):
     import shutil
     go = shutil.which('go')
     assert go, 'Go toolchain is required for tenant isolation verification'
-    env=dict(os.environ,GOTOOLCHAIN='go1.26.11',CLOUDFORGE_TENANT_RENDER_DIR=str(tmp_path))
+    env=dict(os.environ,GOTOOLCHAIN='go1.26.12',CLOUDFORGE_TENANT_RENDER_DIR=str(tmp_path))
     subprocess.run([str(go),'-C',str(ROOT/'services/deployment-service'),'test','./internal/executor','-run','^TestTenantSecurityAllStrategies$','-count=1'],env=env,check=True,capture_output=True,timeout=60)
     for name in ['rolling','canary','blue-green']:
         docs=list(yaml.safe_load_all((tmp_path/(name+'.yaml')).read_text()))

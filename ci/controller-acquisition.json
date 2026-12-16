@@ -1402,13 +1402,13 @@
     "cached_reusable": {
       "alpine": "3.24.4 linux/amd64 base + 61 RSA/Q1/SHA256-verified APKs (busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r0) + 24 copyleft origins corresponding-source.tar (66611200 B, sha256 4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1)",
       "argo_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
-      "argo_evidence": "Refreshed local sqlite-libs 3.54.1-r0 build image_id sha256:e547ea5ff157154d7ca0c966751b94a6f83dd0e393a3a55b0638adb046774e64; packet argocd-controller-inputs-ba338669.zip 435349461 B (sha256 be794e71d3118cad211a581c7c634c35612481399914b0d01d792849659374bf); license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0; Trivy 0.77.0 raw scan 467f614a5887c74e4c2b98810bea1ba45fce003a3081ac868f3e1c951a986eb0 (redacted e5f7ae9842beac04089b38fbc98a859dc59c8ad80b706d543bf3de2372cacd2a; 0 CRITICAL, 0 HIGH OS/APK CVEs)"
+      "argo_evidence": "Refreshed local Go 1.27.5 + x/net v0.64.0 / x/crypto v0.60.0 build image_id sha256:794e1cb8f547712bd277c8400024f7cc29164cfe3cb48491eeccd756f80b193d; packet argocd-controller-inputs-m12.zip 435456297 B (sha256 cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63); license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0; Trivy 0.77.0 raw scan 5e5bd879b9db609a8836963e20f16df847a53299b558fbadf2e8ae246b7fe340 (0 CRITICAL/HIGH/ALL CVEs)"
     },
     "go_linux_amd64": {
-      "version": "1.27.4",
-      "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
-      "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
-      "bytes": 70680823
+      "version": "1.27.5",
+      "url": "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz",
+      "sha256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
+      "bytes": 70771336
     },
     "source_packet": {
       "releases": {
@@ -1419,16 +1419,16 @@
         "connect-proxy": "Ubuntu 26.04 source 1.105-2build1"
       },
       "go_patch_pins": {
-        "golang.org/x/crypto": "v0.59.0",
-        "golang.org/x/net": "v0.62.0",
+        "golang.org/x/crypto": "v0.60.0",
+        "golang.org/x/net": "v0.64.0",
         "golang.org/x/text": "v0.44.0",
         "go.opentelemetry.io/otel/sdk": "v1.47.0",
         "go.opentelemetry.io/otel/trace": "v1.47.0"
       },
       "requires": [
-        "REMEDIATED locally: sqlite-libs 3.53.4-r0 -> RSA-verified 3.54.1-r0 (0 HIGH/CRITICAL OS/APK CVEs)",
-        "Owner upload of argocd-controller-inputs-ba338669.zip (435349461 B) + pin integer hosted_packet.id in image-inputs.lock.json",
-        "Owner RSA-SHA256 enrollment ARGOCD_CHART_TRUST_* + complete hosted-execution.lock.json before release-controllers dispatch"
+        "REMEDIATED locally: Go 1.27.5 + golang.org/x/net v0.64.0 / x/crypto v0.60.0 (0 HIGH/CRITICAL/UNKNOWN CVEs)",
+        "Owner upload of argocd-controller-inputs-m12.zip (435456297 B) + pin integer hosted_packet.id in image-inputs.lock.json & hosted-acquisition-inventory.json",
+        "Synchronize CI_CONTROLLER_ACQUISITION_LOCK_SHA256 and HOSTED_EXECUTION_LOCK_SHA256 before release-controllers dispatch"
       ]
     },
     "kind_node": {
