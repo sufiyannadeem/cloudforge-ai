@@ -4,7 +4,7 @@ FROM ${BASE_IMAGE} AS build
 ENV PATH=/usr/local/go/bin:$PATH GOTOOLCHAIN=local GOPROXY=off GOSUMDB=sum.golang.org GOENV=off GOWORK=off \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOFLAGS="-mod=vendor -trimpath -buildvcs=true" \
     GODEBUG=tarinsecurepath=0,zipinsecurepath=0
-COPY inputs/go1.27.4.linux-amd64.tar.gz /locked/
+COPY inputs/go1.27.5.linux-amd64.tar.gz /locked/
 COPY inputs/argocd.tar inputs/helm.tar inputs/kustomize.tar inputs/git-lfs.tar /locked/
 COPY source-commits.txt /locked/source-commits.txt
 COPY build.sh /lock-build.sh

@@ -9,8 +9,8 @@
     "kubeconform": {"version": "0.6.7", "url": "https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz", "sha256": null, "format": "tar.gz", "limit_mib": 30},
     "helm": {"version": "3.20.0", "url": "https://get.helm.sh/helm-v3.20.0-linux-amd64.tar.gz", "sha256": null, "format": "tar.gz", "limit_mib": 40},
     "kubectl": {"version": "1.35.0", "url": "https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl", "sha256": null, "format": "binary", "limit_mib": 80},
-    "terraform": {"version": "1.17.2", "url": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip", "sha256": null, "format": "zip", "limit_mib": 60},
-    "go": {"version": "1.26.11", "url": "https://go.dev/dl/go1.26.11.linux-amd64.tar.gz", "sha256": null, "format": "tar.gz", "limit_mib": 120},
+    "terraform": {"version": "1.17.2", "url": "https://codeload.github.com/hashicorp/terraform/tar.gz/ae094fc0ee6d4f3d2a990b40ac48a6d2dbaeb53e", "sha256": null, "format": "tar.gz", "limit_mib": 16},
+    "go": {"version": "1.26.12", "url": "https://go.dev/dl/go1.26.12.linux-amd64.tar.gz", "sha256": null, "format": "tar.gz", "limit_mib": 120},
     "schemas": {"version": "kubernetes-1.35.0_rollouts-REVIEW_CSI-REVIEW", "url": null, "sha256": null, "format": "tar.gz", "limit_mib": 50}
   },
   "schemas": {

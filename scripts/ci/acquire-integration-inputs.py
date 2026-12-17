@@ -17,9 +17,9 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 TOOLS={'prometheus':'promtool','kubeconform':'kubeconform','helm':'helm','kubectl':'kubectl','terraform':'terraform','go':'go','actionlint':'actionlint'}
-EXPECTED={'prometheus':'3.5.0','kubeconform':'0.6.7','helm':'3.20.0','kubectl':'1.35.0','terraform':'1.17.2','go':'1.26.11','actionlint':'1.7.12'}
-GROUPS={'native':('prometheus','kubeconform','helm','kubectl','terraform','actionlint'),'postgres':('go',)}
-HOSTS={'github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','get.helm.sh',
+EXPECTED={'prometheus':'3.5.0','kubeconform':'0.6.7','helm':'3.20.0','kubectl':'1.35.0','terraform':'1.17.2','go':'1.26.12','actionlint':'1.7.12'}
+GROUPS={'native':('prometheus','kubeconform','helm','kubectl','go','terraform','actionlint'),'postgres':('go',)}
+HOSTS={'github.com','codeload.github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','get.helm.sh',
        'dl.k8s.io','cdn.dl.k8s.io','releases.hashicorp.com','go.dev','dl.google.com',
        'raw.githubusercontent.com','huggingface.co','www.apache.org','cas-bridge.xethub.hf.co',
        'cdn-lfs.huggingface.co','cdn-lfs-us-1.huggingface.co','us.aws.cdn.hf.co'}
@@ -265,7 +265,16 @@ def acquire(lock,group,dest):
     records=lock['artifacts']
     for key in GROUPS[group]:
         item=records[key]; archive=dest/(key+'.download');fetch(item,archive)
-        folder=dest/key;unpack(archive,folder,item['format']);archive.unlink()
+        folder=dest/key
+        if key=='terraform' and item['format']=='tar.gz':
+            import runpy
+            builder=runpy.run_path(str(ROOT/'scripts/ci/build-patched-terraform.py'))['build_patched_terraform']
+            built=builder(folder,src_archive=archive,go_bin=bin_dir/'go',goroot=dest/'go/go')
+            archive.unlink()
+            print('Verified',key,item['version'],'sha256='+item['sha256'])
+            (bin_dir/TOOLS[key]).symlink_to(built)
+            continue
+        unpack(archive,folder,item['format']);archive.unlink()
         print('Verified',key,item['version'],'sha256='+item['sha256'])
         if key in TOOLS:
             if key=='go':

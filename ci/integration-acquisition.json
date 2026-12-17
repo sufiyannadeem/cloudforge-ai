@@ -35,15 +35,15 @@
     },
     "terraform": {
       "version": "1.17.2",
-      "url": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip",
-      "sha256": "e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b",
-      "format": "zip",
-      "limit_mib": 60
+      "url": "https://codeload.github.com/hashicorp/terraform/tar.gz/ae094fc0ee6d4f3d2a990b40ac48a6d2dbaeb53e",
+      "sha256": "2d18c7197f1bae9e92c1b0ade01700d0c505de8e43ba9be11e4be050d629832e",
+      "format": "tar.gz",
+      "limit_mib": 16
     },
     "go": {
-      "version": "1.26.11",
-      "url": "https://go.dev/dl/go1.26.11.linux-amd64.tar.gz",
-      "sha256": "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec",
+      "version": "1.26.12",
+      "url": "https://go.dev/dl/go1.26.12.linux-amd64.tar.gz",
+      "sha256": "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f",
       "format": "tar.gz",
       "limit_mib": 120
     },

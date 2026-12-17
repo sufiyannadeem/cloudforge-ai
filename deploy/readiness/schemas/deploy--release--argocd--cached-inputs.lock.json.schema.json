@@ -153,7 +153,7 @@
               ],
               "type": "object"
             },
-            "go1.27.4.linux-amd64.tar.gz": {
+            "go1.27.5.linux-amd64.tar.gz": {
               "additionalProperties": false,
               "properties": {
                 "bytes": {
@@ -517,7 +517,7 @@
             "gnupg-gpgconf-2.4.9-r1",
             "gnupg-keyboxd-2.4.9-r1",
             "gnutls-3.8.14-r0",
-            "go1.27.4.linux-amd64.tar.gz",
+            "go1.27.5.linux-amd64.tar.gz",
             "gpg-2.4.9-r1",
             "gpg-agent-2.4.9-r1",
             "libassuan-3.0.2-r0",

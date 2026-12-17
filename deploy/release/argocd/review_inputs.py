@@ -27,9 +27,9 @@ INVENTORY = HERE / 'hosted-acquisition-inventory.json'
 RUNNER_MINUTES = {'controllers': 125, 'full': 530, 'publish': 575}
 BASE = 'docker.io/library/alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf'
 BASE_ID = 'sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e'
-GO = 'go1.27.4.linux-amd64.tar.gz'
-GO_BYTES = 70_680_823
-GO_SHA = '7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840'
+GO = 'go1.27.5.linux-amd64.tar.gz'
+GO_BYTES = 70771336
+GO_SHA = '174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91'
 INDEX = 'sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d'
 TOOLS = {
     'tools/kind': (10_530_942, 'aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d'),

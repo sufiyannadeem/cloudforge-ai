@@ -37,10 +37,10 @@
         "id": "gnutls-3.8.14-r0",
         "sha256": "1dbdcd27b41ec454a533b188fda278763d1dfb579ec0c474d16ebbd6547dc463"
       },
-      "go1.27.4.linux-amd64.tar.gz": {
-        "bytes": 70680823,
-        "id": "go1.27.4.linux-amd64.tar.gz",
-        "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
+      "go1.27.5.linux-amd64.tar.gz": {
+        "bytes": 70771336,
+        "id": "go1.27.5.linux-amd64.tar.gz",
+        "sha256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
       },
       "gpg-2.4.9-r1": {
         "Q1": "Q1MvrWCpv/ql+dD/s+miySu4wTIUk=",
@@ -216,12 +216,12 @@
         "request": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/x86_64/tini-0.19.0-r3.apk"
       },
       {
-        "limit": 70680823,
-        "request": "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz"
+        "limit": 70771336,
+        "request": "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz"
       }
     ],
     "requests": 21,
-    "verified_bytes": 74875722
+    "verified_bytes": 74966235
   },
   "alpine": {
     "apk_static_sha256": "9de54b4e3ea869a999842e716c9342e1b359566b161879d5002b715ed1c3a2f3",
@@ -1353,18 +1353,18 @@
     "source_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
     "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
   },
-  "scope": "All 61 Alpine APKs (48 runtime + 29 builder stage copies; busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r0) RSA/Q1/SHA-256 verified offline; 24 copyleft Alpine origins + connect-proxy SHA-512 verified in corresponding-source.tar; Go 1.27.4 + 4 tagged/GPG-verified/vendored Go repos + built UI + 14 wheels staged locally. Remaining blockers: Helm chart PGP owner enrollment, owner upload of refreshed packet for new hosted_packet.id, and external app release remediation.",
-  "status": "LOCAL_STAGED_VERIFIED_SQLITE_3_54_1_R0_PENDING_HOSTED_ARTIFACT_ID",
+  "scope": "All 61 Alpine APKs (48 runtime + 29 builder stage copies; busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r0) RSA/Q1/SHA-256 verified offline; 24 copyleft Alpine origins + connect-proxy SHA-512 verified in corresponding-source.tar; Go 1.27.5 + 4 tagged/GPG-verified/vendored Go repos + built UI + 14 wheels staged locally. Remaining blockers: Helm chart PGP owner enrollment, owner upload of refreshed packet for new hosted_packet.id, and external app release remediation.",
+  "status": "LOCAL_STAGED_VERIFIED_M12_GO1_27_5_XNET_0_64_0_PENDING_HOSTED_ARTIFACT_ID",
   "transfer_floor": {
     "apk_bytes": 4194899,
     "apk_objects": 20,
     "approved_hosted_compute_minutes": null,
     "authorized_additional_bytes": null,
-    "go_bytes": 70680823,
+    "go_bytes": 70771336,
     "go_objects": 1,
     "kind_and_kubernetes_pinned_bytes": 381207729,
     "kind_and_kubernetes_pinned_objects": 7,
-    "known_payload_bytes": 456083451,
+    "known_payload_bytes": 456173964,
     "known_payload_objects": 28,
     "strategy": "Use individually pinned Kubernetes amd64 binaries. Excludes kubeadm, node runtime closure, source and vendor inputs, scanner DBs and retransfers."
   }
