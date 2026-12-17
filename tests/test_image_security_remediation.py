@@ -243,3 +243,218 @@ def test_patched_terraform_builder_rejects_command_and_argument_injection(tmp_pa
     monkeypatch.setenv('GOCACHE', '/tmp/bad\nline')
     with pytest.raises(ValueError, match='Unsafe environment value'):
         mod['build_clean_env']()
+
+
+def test_patched_terraform_builder_rejects_env_spoofing_and_writable_parents(tmp_path, monkeypatch):
+    import os, pytest, runpy, urllib.request
+
+    os.chmod(tmp_path, 0o700)
+    mod = runpy.run_path(str(ROOT / 'scripts/ci/build-patched-terraform.py'))
+
+    # Reproduce hosted runner toolcache layout (0777 root & /go) plus spoofed env vars.
+    tool_cache = tmp_path / 'hostedtoolcache'
+    go_cache_root = tool_cache / 'go'
+    go_bin_dir = go_cache_root / '1.26.12' / 'x64' / 'bin'
+    go_bin_dir.mkdir(parents=True)
+    go_exe = go_bin_dir / 'go'
+    go_exe.write_text('#!/bin/sh\nexit 0\n')
+    go_exe.chmod(0o755)
+    os.chmod(tool_cache, 0o777)
+    os.chmod(go_cache_root, 0o777)
+
+    runner_temp = tmp_path / 'work_temp'
+    runner_temp.mkdir(mode=0o755)
+
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    monkeypatch.setenv('RUNNER_TOOL_CACHE', str(tool_cache))
+    monkeypatch.setenv('RUNNER_TEMP', str(runner_temp))
+    monkeypatch.setenv('PATH', f'{go_bin_dir}:/usr/bin:/bin')
+
+    with pytest.raises(ValueError, match='outside trusted toolchain directories|World-writable ancestor'):
+        mod['resolve_trusted_go']()
+    with pytest.raises(ValueError, match='outside trusted toolchain directories|World-writable ancestor'):
+        mod['resolve_trusted_go'](go_bin=go_exe)
+
+    # Even with non-writable 0755 permissions, GITHUB_ACTIONS + RUNNER_TOOL_CACHE / RUNNER_TEMP spoofing must not grant trust.
+    import tempfile
+    from pathlib import Path
+    os.chmod(go_cache_root, 0o755)
+    os.chmod(tool_cache, 0o755)
+    with pytest.raises(ValueError, match='outside trusted toolchain directories'):
+        mod['resolve_trusted_go']()
+
+    with tempfile.TemporaryDirectory() as spoof_base:
+        os.chmod(spoof_base, 0o755)
+        spoof_tc = Path(spoof_base) / 'hostedtoolcache/go/1.26.12/x64/bin'
+        spoof_tc.mkdir(parents=True)
+        spoof_go = spoof_tc / 'go'
+        spoof_go.write_text('#!/bin/sh\nexit 0\n')
+        spoof_go.chmod(0o755)
+        monkeypatch.setenv('RUNNER_TOOL_CACHE', str(Path(spoof_base) / 'hostedtoolcache'))
+        monkeypatch.setenv('RUNNER_TEMP', spoof_base)
+        monkeypatch.setenv('PATH', f'{spoof_tc}:/usr/bin:/bin')
+        with pytest.raises(ValueError, match='outside trusted toolchain directories'):
+            mod['resolve_trusted_go']()
+        with pytest.raises(ValueError, match='outside trusted toolchain directories'):
+            mod['resolve_trusted_go'](go_bin=spoof_go)
+
+    monkeypatch.setenv('RUNNER_TOOL_CACHE', str(tool_cache))
+    monkeypatch.setenv('RUNNER_TEMP', str(runner_temp))
+
+    # Writable-parent symlink substitution / TOCTOU: symlink inside 0777 dir pointing to private 0700 target must fail.
+    priv_dir = tmp_path / 'priv_go'
+    priv_bin = priv_dir / 'bin'
+    priv_bin.mkdir(parents=True)
+    priv_go = priv_bin / 'go'
+    priv_go.write_text('#!/bin/sh\nexit 0\n')
+    priv_go.chmod(0o755)
+    os.chmod(priv_dir, 0o700)
+
+    ww_dir = tmp_path / 'ww_parent'
+    ww_dir.mkdir(mode=0o777)
+    os.chmod(ww_dir, 0o777)
+    (ww_dir / 'go').symlink_to(priv_go)
+    (ww_dir / 'symdir').symlink_to(priv_dir)
+    with pytest.raises(ValueError, match='World-writable ancestor directory denied'):
+        mod['resolve_trusted_go'](go_bin=ww_dir / 'go')
+    with pytest.raises(ValueError, match='World-writable ancestor directory denied'):
+        mod['resolve_trusted_go'](go_bin=ww_dir / 'symdir/bin/go')
+    monkeypatch.setenv('PATH', f'{ww_dir}:/usr/bin:/bin')
+    with pytest.raises(ValueError, match='World-writable ancestor directory denied'):
+        mod['resolve_trusted_go']()
+
+    # Non-root sticky 1777 parent must not bypass writable-parent rejection.
+    nonroot_sticky = tmp_path / 'nonroot_sticky'
+    (nonroot_sticky / 'bin').mkdir(parents=True)
+    sticky_go = nonroot_sticky / 'bin/go'
+    sticky_go.write_text('#!/bin/sh\nexit 0\n')
+    sticky_go.chmod(0o755)
+    os.chmod(nonroot_sticky, 0o1777)
+    with pytest.raises(ValueError, match='World-writable ancestor directory denied'):
+        mod['resolve_trusted_go'](go_bin=sticky_go)
+
+    # Acquire-integration-inputs.py explicit layout (0755/0700 uid-owned ancestors, symlink bin/go -> go/go/bin/go) still succeeds.
+    acq_go_bin_dir = runner_temp / 'native-inputs/go/go/bin'
+    acq_go_bin_dir.mkdir(parents=True)
+    acq_go_exe = acq_go_bin_dir / 'go'
+    acq_go_exe.write_text('#!/bin/sh\nexit 0\n')
+    acq_go_exe.chmod(0o755)
+    acq_link_dir = runner_temp / 'native-inputs/bin'
+    acq_link_dir.mkdir(parents=True)
+    (acq_link_dir / 'go').symlink_to(acq_go_exe)
+    acq_resolved, acq_goroot = mod['resolve_trusted_go'](
+        go_bin=acq_link_dir / 'go',
+        goroot=runner_temp / 'native-inputs/go/go',
+    )
+    assert acq_resolved == str(acq_go_exe.resolve())
+    assert acq_goroot == str((runner_temp / 'native-inputs/go/go').resolve())
+
+    os.chmod(runner_temp, 0o777)
+    with pytest.raises(ValueError, match='World-writable ancestor directory denied'):
+        mod['resolve_trusted_go'](go_bin=acq_link_dir / 'go', goroot=runner_temp / 'native-inputs/go/go')
+    os.chmod(runner_temp, 0o755)
+
+    # Acquisition lock pin & redirect allowlist enforce go.dev / dl.google.com HTTPS only.
+    pin = mod['read_go_acquisition_pin']('1.26.12')
+    assert pin['url'] == 'https://go.dev/dl/go1.26.12.linux-amd64.tar.gz'
+    assert len(pin['sha256']) == 64
+    handler = mod['_VerifiedRedirectHandler'](mod['ALLOWED_GO_HOSTS'])
+    req = urllib.request.Request(pin['url'])
+    redirected = handler.redirect_request(req, None, 302, 'Found', {}, 'https://dl.google.com/go/go1.26.12.linux-amd64.tar.gz')
+    assert redirected.full_url == 'https://dl.google.com/go/go1.26.12.linux-amd64.tar.gz'
+    for bad_redirect in ('https://evil.example/go.tar.gz', 'http://dl.google.com/go/go1.26.12.linux-amd64.tar.gz'):
+        with pytest.raises(ValueError, match='not allowlisted'):
+            handler.redirect_request(req, None, 302, 'Found', {}, bad_redirect)
+
+
+def test_patched_terraform_builder_default_discovery_stages_pinned_go(tmp_path, monkeypatch):
+    import hashlib, io, json, os, pytest, runpy, tarfile, urllib.request
+
+    os.chmod(tmp_path, 0o700)
+    mod_globals = runpy.run_path(str(ROOT / 'scripts/ci/build-patched-terraform.py'))
+    pins = mod_globals['read_dockerfile_pins']()
+
+    # Reproduce hosted 0777 toolcache layout with a failing decoy Go on PATH.
+    tool_cache = tmp_path / 'hostedtoolcache'
+    go_bin_dir = tool_cache / 'go' / pins['go_version'] / 'x64' / 'bin'
+    go_bin_dir.mkdir(parents=True)
+    decoy_marker = tmp_path / 'decoy_executed'
+    decoy_go = go_bin_dir / 'go'
+    decoy_go.write_text(f'#!/bin/sh\ntouch "{decoy_marker}"\nexit 99\n')
+    decoy_go.chmod(0o755)
+    os.chmod(tool_cache, 0o777)
+    os.chmod(tool_cache / 'go', 0o777)
+
+    # Build minimal synthetic Terraform source tarball and pinned Go toolchain tarball.
+    tf_tar = tmp_path / 'tf-src.tar.gz'
+    tf_prefix = f"terraform-{pins['commit']}"
+    with tarfile.open(tf_tar, 'w:gz') as tf:
+        for rel, data in ((f'{tf_prefix}/main.go', b'package main\n'), (f'{tf_prefix}/LICENSE', b'BUSL-1.1\n')):
+            info = tarfile.TarInfo(rel)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    tf_sha = hashlib.sha256(tf_tar.read_bytes()).hexdigest()
+
+    fake_go_script = (
+        '#!/usr/bin/env python3\n'
+        'import json, os, pathlib, sys\n'
+        'cmd = sys.argv[1] if len(sys.argv) > 1 else ""\n'
+        'if cmd == "version" and len(sys.argv) == 2:\n'
+        f'    print("go version go{pins["go_version"]} linux/amd64")\n'
+        'elif cmd == "version" and sys.argv[2:4] == ["-m", "--"]:\n'
+        f'    print("terraform.built: go{pins["go_version"]}\\n\\tdep\\tgolang.org/x/net\\tv0.64.0\\th1:test")\n'
+        'elif cmd == "build":\n'
+        '    out = sys.argv[sys.argv.index("-o") + 1]\n'
+        '    p = pathlib.Path(out)\n'
+        '    p.write_text("#!/usr/bin/env python3\\nimport json, sys\\n"'
+        f'                 "print(json.dumps({{\'terraform_version\': \'{pins["terraform_version"]}-dev\'}}))\\n")\n'
+        '    p.chmod(0o755)\n'
+    ).encode()
+    go_tar = tmp_path / 'pinned-go.tar.gz'
+    with tarfile.open(go_tar, 'w:gz') as tf:
+        info = tarfile.TarInfo('go/bin/go')
+        info.mode = 0o755
+        info.size = len(fake_go_script)
+        tf.addfile(info, io.BytesIO(fake_go_script))
+    go_bytes = go_tar.read_bytes()
+    go_sha = hashlib.sha256(go_bytes).hexdigest()
+
+    # Negative check: mismatched go_archive hash fails closed.
+    out_dir = tmp_path / 'out'
+    with pytest.raises(ValueError, match='SHA-256 mismatch'):
+        mod_globals['stage_pinned_go'](tmp_path, pins['go_version'], go_archive=go_tar)
+
+    # Serve the synthetic Go tarball through fetch_verified_archive and run default discovery (no go_bin/goroot/go_archive).
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    monkeypatch.setenv('RUNNER_TOOL_CACHE', str(tool_cache))
+    monkeypatch.setenv('PATH', f'{go_bin_dir}:/usr/bin:/bin')
+
+    class _FakeResp(io.BytesIO):
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+
+    class _FakeOpener:
+        def open(self, url, timeout=60):
+            assert url == f"https://go.dev/dl/go{pins['go_version']}.linux-amd64.tar.gz"
+            return _FakeResp(go_bytes)
+
+    fn_globals = mod_globals['build_patched_terraform'].__globals__
+    monkeypatch.setitem(fn_globals, 'read_dockerfile_pins', lambda: {**pins, 'src_sha256': tf_sha})
+    monkeypatch.setitem(
+        fn_globals,
+        'read_go_acquisition_pin',
+        lambda ver: {
+            'version': ver,
+            'url': f'https://go.dev/dl/go{ver}.linux-amd64.tar.gz',
+            'sha256': go_sha,
+            'max_bytes': 16 * 1024 * 1024,
+        },
+    )
+    monkeypatch.setattr(urllib.request, 'build_opener', lambda *handlers: _FakeOpener())
+
+    built = mod_globals['build_patched_terraform'](out_dir, src_archive=tf_tar)
+    assert built == out_dir / 'terraform'
+    assert built.is_file() and (out_dir / 'LICENSE').read_text() == 'BUSL-1.1\n'
+    assert not decoy_marker.exists()
