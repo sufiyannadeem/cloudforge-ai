@@ -22,8 +22,8 @@ import authenticate_upstream as publisher
 import verify_argocd_manifests as verifier
 from bounded_acquisition import Budget,AcquisitionError
 
-PACKET=Path('/home/nadeem-sufiyan/.cloudforge-rotation/controller-inputs-ba338669/stage')
-FIXTURE=Path('/tmp/cloudforge-r16-evidence/valkey-fixture')
+PACKET=Path(os.environ.get('CONTROLLER_PACKET_FIXTURE', '/home/nadeem-sufiyan/.cloudforge-rotation/controller-inputs-ba338669/stage'))
+FIXTURE=Path(os.environ.get('VALKEY_PACKET_FIXTURE', '/tmp/cloudforge-r16-evidence/valkey-fixture'))
 LOCK=json.loads((D/'apk-lock.json').read_text())
 COMMIT='b4accc482028fd529b3e4508ef9f28977b552b50'
 
@@ -48,20 +48,26 @@ def test_existing_packet_exact_sources_and_license_origins(tmp_path):
     assert (tmp_path/'bundle/NOTICE.txt').read_bytes()==(D/'NOTICE.txt').read_bytes()
 
 
-def test_existing_packet_valkey_reuse_and_remaining_exact_apks(tmp_path):
-    layer,cached=offline.valkey_inputs(PACKET,LOCK)
-    assert hashlib.sha256(layer).hexdigest()==LOCK['base']['layer_sha256']
-    assert set(cached)=={'busybox-1.37.0-r32','busybox-binsh-1.37.0-r32','ssl_client-1.37.0-r32','zlib-1.4-r0','libcrypto3-3.5.10-r0','libssl3-3.5.10-r0'}
-    calls=[]
-    def fetch(url):
-        calls.append(url);id=url.rsplit('/',1)[1][:-4]
-        row=next(a for a in LOCK['apks'] if a['id']==id)
-        return (FIXTURE/row['path']).read_bytes()
-    def no_docker(*args):raise AssertionError('Base layer must come from packet, no Docker pull')
-    assert inputs.acquire(LOCK,tmp_path/'inputs',fetch=fetch,layer=no_docker,packet=PACKET)==3
-    assert len(calls)==3
-    for a in LOCK['apks']:
-        assert hashlib.sha256((tmp_path/'inputs'/a['path']).read_bytes()).hexdigest()==a['sha256']
+def test_packet_acquires_all_locked_apks_without_network(tmp_path):
+    def deny(*args):
+        pytest.fail('Offline acquisition attempted external access')
+
+    assert inputs.acquire(LOCK, tmp_path/'inputs', fetch=deny, layer=deny, packet=PACKET) == 0
+    for apk in LOCK['apks']:
+        raw = (tmp_path/'inputs'/apk['path']).read_bytes()
+        assert (len(raw), hashlib.sha256(raw).hexdigest()) == (apk['bytes'], apk['sha256'])
+
+
+def test_incomplete_valkey_packet_fails_before_writes_or_network(tmp_path, monkeypatch):
+    monkeypatch.setattr(offline, 'valkey_inputs', lambda *_: (b'', {}))
+
+    def deny(*args):
+        pytest.fail('Incomplete packet attempted external access')
+
+    root = tmp_path/'inputs'
+    with pytest.raises(SystemExit, match='offline packet missing locked APKs'):
+        inputs.acquire(LOCK, root, fetch=deny, layer=deny, packet=PACKET)
+    assert not root.exists()
 
 
 @pytest.mark.parametrize('same_size',[False,True])

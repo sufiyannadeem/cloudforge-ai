@@ -755,7 +755,7 @@
     }
   },
   "exact_total_requests": 454,
-  "exact_total_transfer_bytes": 4706258370,
+  "exact_total_transfer_bytes": 4707882443,
   "go_corresponding_source_option": {
     "bytes": 35216288,
     "included_in_transfer_floor": false,
@@ -1079,7 +1079,7 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "ENROLLED: signed kind-node (378379570 B), controller packet asset_id=891788470 (435456297 B), 9-app images (723289575 B)"
+    "Signed kind-node (378379570 B) and 9-app images (723289575 B) enrolled; replacement controller packet (437080370 B) tracked below."
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
@@ -1113,8 +1113,8 @@
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": 891788470,
-    "file_count": 106,
+    "artifact_id": 897522334,
+    "file_count": 109,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
       "copyleft_runtime_sources_18_origins": {
@@ -1139,18 +1139,18 @@
       }
     },
     "trivy_hardened_scan_sha256": "5e5bd879b9db609a8836963e20f16df847a53299b558fbadf2e8ae246b7fe340",
-    "unpacked_bytes": 946337351,
-    "zip_bytes": 435456297,
-    "zip_sha256": "cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63"
+    "unpacked_bytes": 947960994,
+    "zip_bytes": 437080370,
+    "zip_sha256": "ad20ffc6fc29f07ae114d8fbf0eff15f8b25590418b5e0e3fc9fd57eaf39661a"
   },
   "status": "COMPLETE_REVIEWED",
   "transfer_and_disk_accounting": {
     "status": "COMPLETE_REVIEWED",
     "exact_known_pinned_transfers": {
       "staged_controller_packet": {
-        "artifact_id": 891788470,
-        "artifact_name": "argocd-controller-inputs-m12-cafa8d01.zip",
-        "bytes": 435456297,
+        "artifact_id": 897522334,
+        "artifact_name": "argocd-controller-inputs-m12-valkey-offline.zip",
+        "bytes": 437080370,
         "requests_min": 1,
         "requests_max": 2,
         "sqlite_libs_remediation": {
@@ -1167,7 +1167,7 @@
             "CVE-2026-119379"
           ]
         },
-        "basis": "Deterministic 106-file M12 refreshed zip with Go 1.27.5 + golang.org/x/net v0.64.0 / x/crypto v0.60.0 (pending owner asset upload)"
+        "basis": "Original reviewed M12 packet plus three exact Valkey APKs for offline acquisition."
       },
       "controllers_quarantine": {
         "bytes": 864265978,
@@ -1225,7 +1225,7 @@
         "requests_max": 5,
         "basis": "Measured GHCR manifest for ghcr.io/aquasecurity/trivy-db:2; unpacked size measured from ~/.cache/trivy/db/"
       },
-      "exact_known_subtotal_bytes": 3982968795,
+      "exact_known_subtotal_bytes": 3984592868,
       "exact_known_requests_min": 103,
       "exact_known_requests_max_capped": 262
     },
@@ -1239,17 +1239,17 @@
       "upstream_install_yaml_cap_bytes": 8000000,
       "retained_artifacts_cap_bytes": 67108864,
       "controller_images_unpacked_upper_bound_bytes": 484098996,
-      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; uploaded hosted_packet.id=891788470."
+      "note": "GHCR kind-node (378379570 B), trivy-db:2 (153240537 B), install.yaml (2117024 B), and M1 9-app images (723289575 B) are measured directly; replacement controller packet identity is tracked in staged_controller_packet."
     },
     "minimum_working_disk_bytes_analysis": {
       "repo_checkout_and_git_history_bytes": 79383363,
-      "packet_zip_plus_unpacked_bytes": 1381793648,
+      "packet_zip_plus_unpacked_bytes": 1385041364,
       "trivy_db_unpacked_bytes": 1970471063,
       "controllers_built_unpacked_bytes": 484098996,
       "native_tools_and_schemas_cap_bytes": 445644800,
       "valkey_inputs_and_sources_min_bytes": 17954179,
       "controllers_quarantine_bytes": 864265978,
-      "exact_known_concurrent_baseline_bytes": 5243612027,
+      "exact_known_concurrent_baseline_bytes": 5246859743,
       "estimated_buildkit_and_repro_peak_overhead_bytes": 2147483648,
       "estimated_acceptance_9app_and_kind_peak_overhead_bytes": 3758096384,
       "recommended_working_disk_margin_bytes": 10737418240,

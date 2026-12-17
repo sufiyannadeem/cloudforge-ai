@@ -37,6 +37,7 @@ TOOLS = {
 }
 REQUIRED = TOOLS.keys() | {GO, 'wheels/requirements.txt', 'alpine-base.tar', 'argocd.tar', 'helm.tar', 'kustomize.tar', 'git-lfs.tar', 'connect-proxy.tar', 'corresponding-source.tar', 'NOTICE.txt'}
 APK = re.compile(r'(?:build-)?apks/[a-z0-9][a-z0-9.+_-]*\.apk')
+VALKEY_APK = re.compile(r'valkey-apks/[a-z0-9][a-z0-9.+_-]*\.apk')
 WHEEL = re.compile(r'wheels/[A-Za-z0-9_.+-]+\.whl')
 SHA = re.compile('[0-9a-f]{64}')
 SOURCE_COMMITS = {
@@ -69,8 +70,16 @@ def load_lock(path=LOCK):
     optional = files.keys() - REQUIRED
     apks = {name for name in optional if APK.fullmatch(name)}
     wheels = {name for name in optional if WHEEL.fullmatch(name)}
+    valkey_apks = {name for name in optional if VALKEY_APK.fullmatch(name)}
+    valkey_lock = json.loads((HERE.parent/'valkey-core/apk-lock.json').read_text())
+    valkey_pins = {
+        f"valkey-apks/{row['id']}.apk": {k: row[k] for k in ('bytes', 'sha256')}
+        for row in valkey_lock['apks']
+    }
+    if any(files[name] != valkey_pins.get(name) for name in valkey_apks):
+        raise ValueError('Packet Valkey APK differs from the pinned Valkey input')
     if (not REQUIRED <= files.keys() or not all(any(name.startswith(prefix) for name in apks) for prefix in ('apks/', 'build-apks/'))
-            or not wheels or apks | wheels != optional):
+            or not wheels or apks | wheels | valkey_apks != optional):
         raise ValueError('Exact builder, source, license and runtime APK closure required')
     if files[GO]['sha256'] != GO_SHA or files[GO]['bytes'] != GO_BYTES:
         raise ValueError('Go archive differs from the publisher checksum')

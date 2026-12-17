@@ -28,11 +28,11 @@ def test_cached_and_image_inputs_align_and_artifact_enrolled():
     rev = runpy.run_path(str(ROOT / "deploy/release/argocd/review_inputs.py"))
     lock = rev["load_lock"](ROOT / "deploy/release/argocd/image-inputs.lock.json")
     rev["verify_apk_selection"](lock)
-    assert len(lock["files"]) == 106
+    assert len(lock["files"]) == 109
     packet = lock["hosted_packet"]
-    assert packet["bytes"] == 435456297
-    assert packet["sha256"] == "cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63"
-    assert type(packet["id"]) is int and packet["id"] == 891788470
+    assert packet["bytes"] == 437080370
+    assert packet["sha256"] == "ad20ffc6fc29f07ae114d8fbf0eff15f8b25590418b5e0e3fc9fd57eaf39661a"
+    assert type(packet["id"]) is int and packet["id"] > 0
     assert rev["artifact"](lock) == packet
 
 
@@ -56,14 +56,18 @@ def test_hosted_acquisition_inventory_and_execution_budget_enrolled():
     inv_schema = json.loads((ROOT / "deploy/readiness/schemas/deploy--release--argocd--hosted-acquisition-inventory.json.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(inv, inv_schema)
     assert inv["status"] == "COMPLETE_REVIEWED"
-    assert inv["staged_controller_packet"]["artifact_id"] == 891788470
-    assert inv["exact_total_transfer_bytes"] == 4706258370
+    packet = json.loads((inv_path.parent / "image-inputs.lock.json").read_text())["hosted_packet"]
+    assert inv["staged_controller_packet"]["artifact_id"] == packet["id"]
+    assert inv["staged_controller_packet"]["zip_sha256"] == packet["sha256"]
+    assert inv["staged_controller_packet"]["zip_bytes"] == packet["bytes"]
+    assert inv["transfer_and_disk_accounting"]["exact_known_pinned_transfers"]["staged_controller_packet"]["artifact_id"] == packet["id"]
+    assert inv["exact_total_transfer_bytes"] == 4707882443
     assert inv["exact_total_requests"] == 454
     acct = inv["transfer_and_disk_accounting"]
-    assert acct["exact_known_pinned_transfers"]["exact_known_subtotal_bytes"] == 3982968795
+    assert acct["exact_known_pinned_transfers"]["exact_known_subtotal_bytes"] == 3984592868
     assert acct["exact_known_pinned_transfers"]["exact_known_requests_min"] == 103
     assert acct["exact_known_pinned_transfers"]["exact_known_requests_max_capped"] == 262
-    assert acct["minimum_working_disk_bytes_analysis"]["exact_known_concurrent_baseline_bytes"] == 5243612027
+    assert acct["minimum_working_disk_bytes_analysis"]["exact_known_concurrent_baseline_bytes"] == 5246859743
     exec_p = ROOT / "deploy/release/argocd/hosted-execution.lock.json"
     assert exec_p.is_file()
     exec_sha = hashlib.sha256(exec_p.read_bytes()).hexdigest()
