@@ -78,6 +78,9 @@ def acquire(lock,root,fetch=http_get,layer=base_layer,packet=None):
     if packet:
         from offline_sources import valkey_inputs
         lay,cached=valkey_inputs(packet,lock)
+        missing = sorted({apk['id'] for apk in lock['apks']} - cached.keys())
+        if missing:
+            raise SystemExit('FAIL: offline packet missing locked APKs: ' + ', '.join(missing))
     else:lay=layer(lock)
     if hashlib.sha256(lay).hexdigest()!=lock['base']['layer_sha256']:raise SystemExit('FAIL: base layer hash')
     put(root,lock['base']['layer_path'],lay)

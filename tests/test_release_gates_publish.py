@@ -54,6 +54,9 @@ def cosign(monkeypatch,tmp_path):
     (directory/'kind-node.lock.json').write_text(json.dumps(NODE))
     (directory/'image-inputs.lock.json').write_text(json.dumps(INPUTS))
     (directory/'review_inputs.py').write_bytes((ROOT/'deploy/release/argocd/review_inputs.py').read_bytes())
+    valkey = directory.parent / 'valkey-core'
+    valkey.mkdir()
+    (valkey / 'apk-lock.json').write_bytes((ROOT / 'deploy/release/valkey-core/apk-lock.json').read_bytes())
     calls=[]
     monkeypatch.setitem(M['verify_release_gates'].__globals__,'run',lambda *a:calls.append(a) or '')
     monkeypatch.setitem(M['verify_release_gates'].__globals__,'ARGO_DIR',directory)

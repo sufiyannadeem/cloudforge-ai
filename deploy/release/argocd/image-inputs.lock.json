@@ -367,6 +367,18 @@
       "bytes": 59130018,
       "sha256": "eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6"
     },
+    "valkey-apks/valkey-9.0.8-r0.apk": {
+      "bytes": 1379097,
+      "sha256": "f93950ea5a388dfb0aa9f82483a1e87277fc84a3a243fdbc0937c886219b180a"
+    },
+    "valkey-apks/valkey-cli-9.0.8-r0.apk": {
+      "bytes": 217740,
+      "sha256": "0d9234e6ced81c6a0a6fc4694cf7245133a7874904a146d24491b45435ef6af6"
+    },
+    "valkey-apks/valkey-tls-9.0.8-r0.apk": {
+      "bytes": 26806,
+      "sha256": "2f02078270817cff5c2e525cca9aa456bdbd60fa06f58b04aa54e72a37068fe4"
+    },
     "wheels/attrs-24.3.0-py3-none-any.whl": {
       "bytes": 63397,
       "sha256": "ac96cd038792094f438ad1f6ff80837353805ac950cd2aa0e0625ef19850c308"
@@ -429,9 +441,9 @@
     }
   },
   "hosted_packet": {
-    "bytes": 435456297,
-    "id": 891788470,
-    "sha256": "cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63"
+    "bytes": 437080370,
+    "id": 897522334,
+    "sha256": "ad20ffc6fc29f07ae114d8fbf0eff15f8b25590418b5e0e3fc9fd57eaf39661a"
   },
   "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
   "schema_version": 1,
