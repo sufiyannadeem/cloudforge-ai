@@ -44,14 +44,14 @@ class Manifest(unittest.TestCase):
 class Image(unittest.TestCase):
     def test_lock_exact_and_no_stunnel(s):
         L=json.load(open(D/'apk-lock.json'));ids=sorted(a['id'] for a in L['apks'])
-        s.assertEqual(ids,['busybox-1.37.0-r32','busybox-binsh-1.37.0-r32','libcrypto3-3.5.10-r0','libssl3-3.5.10-r0','ssl_client-1.37.0-r32','valkey-9.0.8-r0','valkey-cli-9.0.8-r0','valkey-tls-9.0.8-r0','zlib-1.4-r0'])
+        s.assertEqual(ids,['busybox-1.37.0-r35','busybox-binsh-1.37.0-r35','libcrypto3-3.5.10-r0','libssl3-3.5.10-r0','ssl_client-1.37.0-r35','valkey-9.0.9-r0','valkey-cli-9.0.9-r0','valkey-tls-9.0.9-r0','zlib-1.4-r0'])
         s.assertFalse(any('stunnel' in a['id'] or 'redis' in a['id'] for a in L['apks']))
     def test_reproducible_build_and_tamper(s):
         out=[]
         for _ in range(2):
             with tempfile.TemporaryDirectory(dir=os.environ.get('VALKEY_EVIDENCE_ROOT')) as t:
                 r=subprocess.run([sys.executable,'-I',str(D/'build_image.py'),str(D/'apk-lock.json'),t+'/o'],capture_output=True,text=True,check=True);out.append(json.loads(r.stdout)['manifest_digest'])
-        s.assertEqual(out[0],out[1]);s.assertEqual(out[0],'sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6')
+        s.assertEqual(out[0],out[1]);s.assertEqual(out[0],'sha256:e56ead09e1e6c79b004ccd181349e22940d0c9a64af19e0303fca7799e27bbb1')
         L=json.load(open(D/'apk-lock.json'));L['apks'][0]['sha256']='0'*64
         with tempfile.TemporaryDirectory() as t:
             Path(t,'l.json').write_text(json.dumps(L));r=subprocess.run([sys.executable,'-I',str(D/'build_image.py'),t+'/l.json',t+'/o'],capture_output=True,text=True)
@@ -59,11 +59,11 @@ class Image(unittest.TestCase):
 @pytest.mark.workstation
 class BlockedClientApplicability(unittest.TestCase):
     """GHSA-3885-pq5f-788j (client-eviction UAF while a blocked client's command is re-executed): vulnerable <=9.0.7, fixed 9.0.8.
-    Audits the hash-pinned 9.0.8 source: the fix flag must exist and evictClients must skip clients still processing a command."""
-    SRC=EV/'core-redis-acquisition-05/valkey-9.0.8.tar.gz'
+    Audits the hash-pinned 9.0.9 source: the fix flag must exist and evictClients must skip clients still processing a command."""
+    SRC=EV/'core-redis-acquisition-05/valkey-9.0.9.tar.gz'
     def files(s):
         import tarfile
-        t=tarfile.open(s.SRC);return {n:t.extractfile('valkey-9.0.8/src/'+n).read().decode() for n in('networking.c','server.c','server.h','blocked.c')}
+        t=tarfile.open(s.SRC);return {n:t.extractfile('valkey-9.0.9/src/'+n).read().decode() for n in('networking.c','server.c','server.h','blocked.c')}
     def test_source_hash_pinned(s):s.assertEqual(hashlib.sha256(s.SRC.read_bytes()).hexdigest(),'bd14f6fb0ee8d5c0e7e78073ef9cb24168bddebbe1b0fbf057e1b8d4f342b585')
     def test_fix_present(s):
         f=s.files()
@@ -71,6 +71,6 @@ class BlockedClientApplicability(unittest.TestCase):
         s.assertIn('processCommandAndResetClient',f['blocked.c'])  # blocked re-execution goes through the guarded entry point
         s.assertIn('c->flag.processing_command = 1',f['networking.c'])
     def test_pinned_runtime_version_is_fixed(s):
-        L=json.load(open(D/'apk-lock.json'));s.assertIn('valkey-9.0.8-r0',[a['id'] for a in L['apks']])
+        L=json.load(open(D/'apk-lock.json'));s.assertIn('valkey-9.0.9-r0',[a['id'] for a in L['apks']])
     def test_client_eviction_disabled_by_manifest(s):a=render();s.assertRegex(a,r'--maxmemory-clients\s*\n?\s*-?\s*["\']?0')
 if __name__=='__main__':unittest.main()

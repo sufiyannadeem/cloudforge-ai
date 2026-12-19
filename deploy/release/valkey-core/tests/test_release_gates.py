@@ -25,7 +25,7 @@ class Fetch(unittest.TestCase):
             n=fetch_inputs.acquire(LOCK,t,s.fake(),s.layer);s.assertLessEqual(n,2*len(LOCK['apks']))
             for a in LOCK['apks']:s.assertEqual(hashlib.sha256((Path(t)/fetch_inputs.rel(a['path'])).read_bytes()).hexdigest(),a['sha256'])
     def test_hash_mismatch_aborts(s):
-        with tempfile.TemporaryDirectory() as t,s.assertRaises(SystemExit):fetch_inputs.acquire(LOCK,t,s.fake('valkey-9.0.8-r0'),s.layer)
+        with tempfile.TemporaryDirectory() as t,s.assertRaises(SystemExit):fetch_inputs.acquire(LOCK,t,s.fake('valkey-9.0.9-r0'),s.layer)
     def test_wrong_base_layer_aborts(s):
         with tempfile.TemporaryDirectory() as t,s.assertRaises(SystemExit):fetch_inputs.acquire(LOCK,t,s.fake(),lambda l:b'x')
     def test_host_allowlist_and_traversal(s):

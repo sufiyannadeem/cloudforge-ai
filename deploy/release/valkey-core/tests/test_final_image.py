@@ -6,8 +6,8 @@ import json,os,secrets,shutil,subprocess,sys,tempfile,unittest,yaml
 from pathlib import Path
 D=Path(__file__).resolve().parents[1];sys.path.insert(0,str(D))
 from test_valkey_core import render
-EXPECT_MANIFEST='sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6';EXPECT_ID='sha256:f35c4c881ef3356a513d50bfc41eab13560d55edfa18de4288f73093ecb50882'
-TAG='cloudforge-valkey-core:final'
+EXPECT_MANIFEST='sha256:e56ead09e1e6c79b004ccd181349e22940d0c9a64af19e0303fca7799e27bbb1';EXPECT_ID='sha256:62ebea397de9007c88267101614ebc617e401651e044f1b37761d645de82c4f5'
+TAG=os.environ.get('VALKEY_TEST_IMAGE', 'cloudforge-valkey-core:final')
 def sh(*a,env=None,check=True):
     r=subprocess.run(list(a),capture_output=True,text=True,env=env)
     if check and r.returncode:raise RuntimeError(' '.join(a[:4])+': '+r.stderr[-300:])
@@ -76,7 +76,7 @@ class FinalImage(unittest.TestCase):
         s.assertEqual(sh('docker','inspect','-f','{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}}',s.sname).stdout.split(),['999:999','true','[ALL]'])
     def test_server_runs_exact_rendered_args(s):
         r=sh('docker','exec','-e','REDISCLI_AUTH='+s.pw,s.sname,'/usr/bin/valkey-cli','--tls','--cacert','/app/config/redis-tls/ca.crt','--cert','/app/config/redis-probe/tls.crt','--key','/app/config/redis-probe/tls.key','-p','6380','INFO','server').stdout
-        s.assertIn('valkey_version:9.0.8',r)
+        s.assertIn('valkey_version:9.0.9',r)
     def test_go_client_all_three_identities_with_correct_hostname(s):
         for role in('server','repo-server','application-controller'):
             r=s.go('argocd-redis.argocd.svc',role);s.assertEqual(r.returncode,0,r.stdout);s.assertIn('PONG',r.stdout)

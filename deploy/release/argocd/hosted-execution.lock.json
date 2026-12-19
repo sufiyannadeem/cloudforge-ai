@@ -3,11 +3,11 @@
   "profile": "full",
   "runner": "ubuntu-24.04",
   "maximum_runner_minutes": 530,
-  "packet_transfer_bytes": 437080370,
-  "total_transfer_bytes": 4707882443,
+  "packet_transfer_bytes": 447483085,
+  "total_transfer_bytes": 4718285158,
   "retained_artifact_bytes": 67108864,
   "minimum_free_disk_bytes": 10737418240,
-  "image_lock_sha256": "a7f0054aa310c78b114a3f13e0e21a8b637b29b23a4c6de701fe98358ceb97e9",
+  "image_lock_sha256": "1033235198087da1d84175cf520149f57fb60e18ad13c6a3b34b71b3e0b74146",
   "node_lock_sha256": "bc80ef3b245909a1296782964182c56c33a6703501251591d7e4fa1b9d81b39a",
-  "inventory_sha256": "f0d6847d250e54c5c7994ffb77ab4616d67620d665573fef7b72c97f8df6a161"
+  "inventory_sha256": "935b1a315836aa72ea982dd39163588d4e2cefabd667f8be69ef6cc3c9ab733f"
 }

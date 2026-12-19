@@ -1349,28 +1349,28 @@
     "sha256": "eaf3aec3d0310b38188c0b2202e162531ece9eb615d1bb739026f0889cdae350"
   },
   "valkey_core_candidate": {
-    "status": "GATED_IN_CI_NOT_PUBLISHED_NOT_ACTIVATED",
+    "status": "LOCALLY_REBUILT_PENDING_HOSTED_GATES",
     "supersedes_for_argocd_cache": "Redis8.6.8 patched build candidate (historical entries above retained unchanged)",
     "image": {
-      "oci_manifest_digest_local_unpublished": "sha256:d0aafee80d9260dd3c0b1c02083dbf14465599eb50cbdd3023c4cd4cf34cafa6",
-      "config_digest_image_id": "sha256:f35c4c881ef3356a513d50bfc41eab13560d55edfa18de4288f73093ecb50882",
+      "oci_manifest_digest_local_unpublished": "sha256:e56ead09e1e6c79b004ccd181349e22940d0c9a64af19e0303fca7799e27bbb1",
+      "config_digest_image_id": "sha256:62ebea397de9007c88267101614ebc617e401651e044f1b37761d645de82c4f5",
       "entrypoint": [
         "/usr/bin/valkey-server"
       ],
       "user": "999:999",
       "registry_digest": null
     },
-    "valkey": "9.0.8-r0 (Alpine 3.24.4 base; busybox/busybox-binsh/ssl_client 1.37.0-r32; libcrypto3/libssl3 3.5.10-r0; zlib 1.4-r0; 0 HIGH/CRITICAL)",
+    "valkey": "9.0.9-r0 (Alpine 3.24.4 base; busybox/busybox-binsh/ssl_client 1.37.0-r35; libcrypto3/libssl3 3.5.10-r0; zlib 1.4-r0)",
     "files": {
-      "deploy/release/valkey-core/apk-lock.json": "912e7cd5952d100c8a1ba7175468101dd7309d2638dc77597153c78b807e08ed",
+      "deploy/release/valkey-core/apk-lock.json": "ee100a406dbf376421031247ffe981a3b05bb89361c2e8b555466e4551aa6134",
       "deploy/release/valkey-core/build_image.py": "3685ec155b8650f4516f539369d5d6871982f12c84171ba58db8f54658620edb",
       "deploy/release/valkey-core/argocd-postrender.py": "cf83a88fb14291797e9ff2859671380be93ed536a4594233f7de12f92c346f57",
       "deploy/release/valkey-core/argocd-valkey-mtls-values.yaml": "adc74292f76bbf653d6f1e7ba29a76afda0ac1000805a400b56185e135313730",
       "deploy/release/valkey-core/manifest_audit.py": "336106514bacae4c1c8c64a23996de9f0ed2a73c85c4d585996524582ad394b7",
       "deploy/release/valkey-core/pki.py": "a18f316e569b9c0f6bdb75b85793c360c142d1af99df07516e4f47c6e89d6a5b",
       "deploy/release/valkey-core/fetch_base_sources.py": "0183604970afd7b3b445ebe873e61ef00a3850a184aff7fdc28c81cfa1916afe",
-      "deploy/release/valkey-core/NOTICE.txt": "e2ccc014079b59a32280f5e0198816c4ea7a1456821bc54d2f8483f1e6839600",
-      "deploy/release/valkey-core/base-source-manifest.json": "3fa546431b1735e60aa124fc46b3fbe84b43d0a904733d9d0c998c2cb0009a68",
+      "deploy/release/valkey-core/NOTICE.txt": "22bc8216c2a5b5d7ab1804c63bd42e862bf5960715df3b6caaeeeeac947be903",
+      "deploy/release/valkey-core/base-source-manifest.json": "9139579875de75dc06b09c352daaa418c265b7acca45165eb9728ec9c39c09ac",
       "deploy/release/valkey-core/fetch_inputs.py": "4849158e9eadfd0335644f297ac725f88ecd3f5981a61c165bef46eae9d12d3e",
       "deploy/release/valkey-core/license_gate.py": "fe2c369b3c6c4b21ac059193878895dc59b7e0c621d1bf270f7f0066b5eaf860",
       "deploy/release/valkey-core/gates.py": "0b50e7e883559c6b85b9eda7ed9147d1fe15660732b5d778b79ceedb55318a5b",
@@ -1382,10 +1382,10 @@
       "deploy/release/valkey-core/verify_argocd_manifests.py": "98bfa156004b5f5fd05ece4324599b4be869a8c6db82a1688d1464019f87aff9"
     },
     "corresponding_source_bundle": {
-      "sha256": "52abcf832e10e4af103090a47e6e5566e3cc3b2b3167bd66a217555c6fd59473",
-      "bytes": 4864000,
-      "location": "external evidence dir base-source-01/corresponding-source.tar (not committed)",
-      "verification": "every file sha512-matched to APKBUILD fetched at the commit recorded in the signed base-layer apk db"
+      "sha256": "9ac7c541abd7944e6c9191cc21222b0deae1ce6ea3510ad4f9a7273b90e77351",
+      "bytes": 70942720,
+      "location": "corresponding-source.tar inside the replacement offline controller packet",
+      "verification": "BusyBox and Valkey source files SHA-512 matched to APKBUILD at the commit recorded in the RSA-signed Alpine v3.24 index and APK metadata."
     },
     "chart_provenance": {
       "status": "RENDER_UNTRUSTED_UNTIL_UPSTREAM_AUTHENTICATED_CONTENT_VERIFIED",
@@ -1400,9 +1400,9 @@
     "cached_materials_review": "deploy/release/argocd/cached-inputs.lock.json",
     "hosted_inventory": "deploy/release/argocd/hosted-acquisition-inventory.json",
     "cached_reusable": {
-      "alpine": "3.24.4 linux/amd64 base + 61 RSA/Q1/SHA256-verified APKs (busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r0) + 24 copyleft origins corresponding-source.tar (66611200 B, sha256 4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1)",
+      "alpine": "3.24.4 linux/amd64 base and signed Alpine APK closure (BusyBox 1.37.0-r35 and sqlite-libs 3.54.1-r1); corresponding-source.tar 70942720 B, SHA-256 9ac7c541abd7944e6c9191cc21222b0deae1ce6ea3510ad4f9a7273b90e77351.",
       "argo_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
-      "argo_evidence": "Refreshed local Go 1.27.5 + x/net v0.64.0 / x/crypto v0.60.0 build image_id sha256:794e1cb8f547712bd277c8400024f7cc29164cfe3cb48491eeccd756f80b193d; packet argocd-controller-inputs-m12.zip 435456297 B (sha256 cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63); license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0; Trivy 0.77.0 raw scan 5e5bd879b9db609a8836963e20f16df847a53299b558fbadf2e8ae246b7fe340 (0 CRITICAL/HIGH/ALL CVEs)"
+      "argo_evidence": "Local Argo CD image sha256:a3c9cbd294a098678a8c02dc83bedd670405a131453c425237d17f9df20ee522; Trivy image scan SHA-256 8665bb197452c840ca6c97cd78cb1e48985c1885daf6cb10cedd7f5470b327d4. Hosted signed release gates and registry identity pending. Previous packet evidence: Refreshed local Go 1.27.5 + x/net v0.64.0 / x/crypto v0.60.0 build image_id sha256:794e1cb8f547712bd277c8400024f7cc29164cfe3cb48491eeccd756f80b193d; packet argocd-controller-inputs-m12.zip 435456297 B (sha256 cafa8d014e93b94d58ea20e37a4feaff91ce0252d5000189213c749a8c3d9a63); license_inventory_sha256 e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0; Trivy 0.77.0 raw scan 5e5bd879b9db609a8836963e20f16df847a53299b558fbadf2e8ae246b7fe340 (0 CRITICAL/HIGH/ALL CVEs)"
     },
     "go_linux_amd64": {
       "version": "1.27.5",

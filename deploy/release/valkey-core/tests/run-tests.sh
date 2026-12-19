@@ -10,7 +10,7 @@ cli(){ cert=$1; key=$2; ca=$3; shift 3; REDISCLI_AUTH="${PW-$TESTPW}" timeout 8 
 good(){ cli $C/client-server.crt $C/client-server.key $C/ca.crt "$@"; }
 has(){ grep -q -- "$1" /work/o; }
 hasi(){ grep -qi -- "$1" /work/o; }
-$VKLOAD /inputs/rootfs/usr/bin/valkey-server --version | grep -q 'v=9.0.8' && ok version-9.0.8 || bad version-9.0.8
+$VKLOAD /inputs/rootfs/usr/bin/valkey-server --version | grep -q 'v=9.0.9' && ok version-9.0.9 || bad version-9.0.9
 sh /inputs/start-server.sh >/work/server.log 2>&1 &
 i=0; while [ $i -lt 40 ]; do sh /inputs/probe.sh >/dev/null 2>&1 && break; i=$((i+1)); sleep 0.5; done
 export REDISCLI_AUTH="$TESTPW"; sh /inputs/probe.sh && ok probe-secure-ping-PONG || bad probe-secure-ping-PONG
@@ -39,7 +39,7 @@ good HSET h f v >/work/o; good HGET h f >/work/o; has '^v$' && ok cache-hset-hge
 good SCAN 0 >/work/o; has k && ok cache-scan || bad cache-scan
 printf 'MULTI\nSET m 1\nINCR m\nEXEC\n' | REDISCLI_AUTH="$TESTPW" $CLI --tls --cacert $C/ca.crt --cert $C/client-server.crt --key $C/client-server.key -h 127.0.0.1 -p 6380 >/work/o 2>&1; has '^2$' && ok cache-multi-exec || bad cache-multi-exec
 good PUBLISH ch msg >/work/o; has '^0$' && ok cache-publish || bad cache-publish
-good INFO server >/work/o; has 'valkey_version:9.0.8' && ok cache-info-version || bad cache-info-version
+good INFO server >/work/o; has 'valkey_version:9.0.9' && ok cache-info-version || bad cache-info-version
 good DEL k h m >/work/o; has '^3$' && ok cache-del || bad cache-del
 # ACL regression (Redis 8.8.2 key-permission-bypass class): restricted user must not touch other keys
 good ACL SETUSER lim on ">limpw" '~allowed:*' '+@all' >/work/o
