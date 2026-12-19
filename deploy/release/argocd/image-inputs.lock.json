@@ -5,7 +5,7 @@
   "files": {
     "NOTICE.txt": {
       "bytes": 2582,
-      "sha256": "451c2bbb573d1003e21c4902a3027b737d4d940981ead792efe5b78b28dce986"
+      "sha256": "143efbdc3e7a2b1bfb43cc66e04df5ec6b393ffad8035ccc676213adbd084b8a"
     },
     "alpine-base.tar": {
       "bytes": 8713728,
@@ -19,13 +19,13 @@
       "bytes": 429435,
       "sha256": "62a7e37e43bbfc1f8525a00ad2125fd5897135dc93b849733884cb78ffd8e26c"
     },
-    "apks/busybox-1.37.0-r32.apk": {
-      "bytes": 504768,
-      "sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b"
+    "apks/busybox-1.37.0-r35.apk": {
+      "bytes": 505165,
+      "sha256": "a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2"
     },
-    "apks/busybox-binsh-1.37.0-r32.apk": {
-      "bytes": 1565,
-      "sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b"
+    "apks/busybox-binsh-1.37.0-r35.apk": {
+      "bytes": 1567,
+      "sha256": "be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e"
     },
     "apks/c-ares-1.34.9-r0.apk": {
       "bytes": 113179,
@@ -191,13 +191,13 @@
       "bytes": 127194,
       "sha256": "766911ecb986a6c5cf0841a6b556cd1e9dbbf22b3559726de32416486cd15c81"
     },
-    "apks/sqlite-libs-3.54.1-r0.apk": {
-      "bytes": 891644,
-      "sha256": "af2609a06b57442f410b6e49d8037243d6fd4a5d9810449ba29f7f00383217a9"
+    "apks/sqlite-libs-3.54.1-r1.apk": {
+      "bytes": 891645,
+      "sha256": "62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5"
     },
-    "apks/ssl_client-1.37.0-r32.apk": {
-      "bytes": 4683,
-      "sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739"
+    "apks/ssl_client-1.37.0-r35.apk": {
+      "bytes": 4685,
+      "sha256": "80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf"
     },
     "apks/tini-0.19.0-r3.apk": {
       "bytes": 9919,
@@ -340,8 +340,8 @@
       "sha256": "b2b54d469bd9da6f9ddf4a88bf4cfdd2c3bedfe1bbafba601d4db0e43675d076"
     },
     "corresponding-source.tar": {
-      "bytes": 66611200,
-      "sha256": "4e46470aa32ff82e8946e5ad25950b03de43c10ab35f9426412f8a9b343a16f1"
+      "bytes": 70942720,
+      "sha256": "9ac7c541abd7944e6c9191cc21222b0deae1ce6ea3510ad4f9a7273b90e77351"
     },
     "git-lfs.tar": {
       "bytes": 20162560,
@@ -367,17 +367,17 @@
       "bytes": 59130018,
       "sha256": "eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6"
     },
-    "valkey-apks/valkey-9.0.8-r0.apk": {
-      "bytes": 1379097,
-      "sha256": "f93950ea5a388dfb0aa9f82483a1e87277fc84a3a243fdbc0937c886219b180a"
+    "valkey-apks/valkey-9.0.9-r0.apk": {
+      "bytes": 1381623,
+      "sha256": "9c77e8bce7d5a01bf6456b27233d61b473b8b7d2064c2c4232075c9aa78d54c8"
     },
-    "valkey-apks/valkey-cli-9.0.8-r0.apk": {
-      "bytes": 217740,
-      "sha256": "0d9234e6ced81c6a0a6fc4694cf7245133a7874904a146d24491b45435ef6af6"
+    "valkey-apks/valkey-cli-9.0.9-r0.apk": {
+      "bytes": 217730,
+      "sha256": "99cb87ae0991bb65b09d813a2a01935191a4f5de8ffbc6ced492c120b5bbc843"
     },
-    "valkey-apks/valkey-tls-9.0.8-r0.apk": {
-      "bytes": 26806,
-      "sha256": "2f02078270817cff5c2e525cca9aa456bdbd60fa06f58b04aa54e72a37068fe4"
+    "valkey-apks/valkey-tls-9.0.9-r0.apk": {
+      "bytes": 26813,
+      "sha256": "1e6df116bfe452b05ad987f5fdb5a1977030fb86a29d9d15624bfd811244b22f"
     },
     "wheels/attrs-24.3.0-py3-none-any.whl": {
       "bytes": 63397,
@@ -441,9 +441,9 @@
     }
   },
   "hosted_packet": {
-    "bytes": 437080370,
-    "id": 897522334,
-    "sha256": "ad20ffc6fc29f07ae114d8fbf0eff15f8b25590418b5e0e3fc9fd57eaf39661a"
+    "id": 904793783,
+    "bytes": 447483085,
+    "sha256": "17adafecf32065c52e1be9fd45a22de75ab25e301e2e9a9dbaaed00893d180a7"
   },
   "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
   "schema_version": 1,

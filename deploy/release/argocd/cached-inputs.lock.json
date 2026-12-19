@@ -317,10 +317,10 @@
         "version": "1.2.1-r0"
       },
       "busybox": {
-        "Q1": "Q1Ka9nTpjodDZNtwcyx2biecwq7Lw=",
-        "bytes": 504768,
+        "Q1": "Q1Knb/XsusgSLK0sxt3DbtcmEK7ms=",
+        "bytes": 505165,
         "cache_bytes_verified": true,
-        "cache_sha256": "5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b",
+        "cache_sha256": "a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2",
         "license": "GPL-2.0-only",
         "native_arch": "x86_64",
         "origin": "busybox",
@@ -328,13 +328,13 @@
         "stages": [
           "runtime"
         ],
-        "version": "1.37.0-r32"
+        "version": "1.37.0-r35"
       },
       "busybox-binsh": {
-        "Q1": "Q1viLH9/ClfO3oEZyBE2+wChHtF6M=",
-        "bytes": 1565,
+        "Q1": "Q1WY3q3Sm+VbDGHYiwZA2qwiY6F1k=",
+        "bytes": 1567,
         "cache_bytes_verified": true,
-        "cache_sha256": "d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b",
+        "cache_sha256": "be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e",
         "license": "GPL-2.0-only",
         "native_arch": "x86_64",
         "origin": "busybox",
@@ -342,7 +342,7 @@
         "stages": [
           "runtime"
         ],
-        "version": "1.37.0-r32"
+        "version": "1.37.0-r35"
       },
       "c-ares": {
         "Q1": "Q17RXrqEwqOyT57+GUGh3XDItYJdI=",
@@ -1138,10 +1138,10 @@
         "version": "8.3.3-r1"
       },
       "sqlite-libs": {
-        "Q1": "Q15XZfbmoSF+U0jXpnda7i+jrEE9E=",
-        "bytes": 891644,
+        "Q1": "Q1NNJMVNKqqhzX/vZHE87Y0YoQgCo=",
+        "bytes": 891645,
         "cache_bytes_verified": true,
-        "cache_sha256": "af2609a06b57442f410b6e49d8037243d6fd4a5d9810449ba29f7f00383217a9",
+        "cache_sha256": "62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5",
         "license": "blessing",
         "native_arch": "x86_64",
         "origin": "sqlite",
@@ -1149,13 +1149,13 @@
         "stages": [
           "runtime"
         ],
-        "version": "3.54.1-r0"
+        "version": "3.54.1-r1"
       },
       "ssl_client": {
-        "Q1": "Q1Fudj49vylaWnBGweFhD0ZXdEsBY=",
-        "bytes": 4683,
+        "Q1": "Q1BDXIGgw1bF4rB09JWa7AATzYJMw=",
+        "bytes": 4685,
         "cache_bytes_verified": true,
-        "cache_sha256": "4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739",
+        "cache_sha256": "80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf",
         "license": "GPL-2.0-only",
         "native_arch": "x86_64",
         "origin": "busybox",
@@ -1163,7 +1163,7 @@
         "stages": [
           "runtime"
         ],
-        "version": "1.37.0-r32"
+        "version": "1.37.0-r35"
       },
       "tini": {
         "Q1": "Q1T0uNmaVCPuxXU/fN0KlNKRvIt4I=",
@@ -1353,7 +1353,7 @@
     "source_commit": "b4accc482028fd529b3e4508ef9f28977b552b50",
     "trusted_root_sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66"
   },
-  "scope": "All 61 Alpine APKs (48 runtime + 29 builder stage copies; busybox 1.37.0-r32, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r0) RSA/Q1/SHA-256 verified offline; 24 copyleft Alpine origins + connect-proxy SHA-512 verified in corresponding-source.tar; Go 1.27.5 + 4 tagged/GPG-verified/vendored Go repos + built UI + 14 wheels staged locally. Remaining blockers: Helm chart PGP owner enrollment, owner upload of refreshed packet for new hosted_packet.id, and external app release remediation.",
+  "scope": "All 61 Alpine APKs (48 runtime + 29 builder stage copies; busybox 1.37.0-r35, libcrypto3/libssl3 3.5.10-r0, sqlite-libs 3.54.1-r1) RSA/Q1/SHA-256 verified offline; 24 copyleft Alpine origins + connect-proxy SHA-512 verified in corresponding-source.tar; Go 1.27.5 + 4 tagged/GPG-verified/vendored Go repos + built UI + 14 wheels staged locally. Remaining blockers: Helm chart PGP owner enrollment, owner upload of refreshed packet for new hosted_packet.id, and external app release remediation.",
   "status": "LOCAL_STAGED_VERIFIED_M12_GO1_27_5_XNET_0_64_0_PENDING_HOSTED_ARTIFACT_ID",
   "transfer_floor": {
     "apk_bytes": 4194899,

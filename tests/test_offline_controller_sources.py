@@ -40,7 +40,7 @@ def test_existing_packet_exact_sources_and_license_origins(tmp_path):
     receipt=offline.restore_base_sources(D/'apk-lock.json',tmp_path/'bundle',PACKET)
     expected=json.loads((D/'base-source-manifest.json').read_text())['packages']
     assert receipt['requests']==0 and receipt['packages']==expected
-    assert sum(len(p['files']) for p in receipt['packages'])==106
+    assert sum(len(p['files']) for p in receipt['packages'])==111
     for p in receipt['packages']:
         for f in p['files']:
             data=(tmp_path/'bundle/sources'/p['origin']/f['file']).read_bytes()

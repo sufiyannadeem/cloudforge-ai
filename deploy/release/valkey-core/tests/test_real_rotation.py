@@ -1,7 +1,7 @@
 """REAL CA rotation / revocation against the exact final Valkey image (real mTLS server, real valkey-cli). Needs docker + cloudforge-valkey-core:final (loaded in the hosted release job); part of the mandatory run."""
 import json,os,secrets,stat,subprocess,sys,tempfile,time,unittest,yaml,pytest
 from pathlib import Path
-D=Path(__file__).resolve().parents[1];IMG='cloudforge-valkey-core:final'
+D=Path(__file__).resolve().parents[1];IMG=os.environ.get('VALKEY_TEST_IMAGE', 'cloudforge-valkey-core:final')
 def sh(*a,env=None):return subprocess.run(list(a),capture_output=True,text=True,env=env)
 class Real(unittest.TestCase):
     def setUp(s):

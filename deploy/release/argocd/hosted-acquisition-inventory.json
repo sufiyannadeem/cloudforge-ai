@@ -94,9 +94,9 @@
         "source_payloads": []
       },
       "busybox": {
-        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/b52cea3aa8201f39769a614bd1a3d422eafc8a1c/main/busybox/APKBUILD",
-        "aports_commit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
-        "version": "1.37.0-r32"
+        "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c/main/busybox/APKBUILD",
+        "aports_commit": "6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c",
+        "version": "1.37.0-r35"
       },
       "bzip2": {
         "apkbuild_url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/33283848034c9885d984c8e8697c645c57324938/main/bzip2/APKBUILD",
@@ -755,7 +755,7 @@
     }
   },
   "exact_total_requests": 454,
-  "exact_total_transfer_bytes": 4707882443,
+  "exact_total_transfer_bytes": 4718285158,
   "go_corresponding_source_option": {
     "bytes": 35216288,
     "included_in_transfer_floor": false,
@@ -1079,7 +1079,7 @@
     "version": "1.35.11"
   },
   "remaining_hosted_transfers": [
-    "Signed kind-node (378379570 B) and 9-app images (723289575 B) enrolled; replacement controller packet (437080370 B) tracked below."
+    "Signed kind-node (378379570 B) and 9-app images (723289575 B) enrolled; replacement controller packet (447483085 B) tracked below."
   ],
   "remaining_known_unacquired_payloads": {
     "bytes": 0,
@@ -1113,7 +1113,7 @@
   },
   "schema_version": 1,
   "staged_controller_packet": {
-    "artifact_id": 897522334,
+    "artifact_id": 904793783,
     "file_count": 109,
     "license_inventory_sha256": "e0412cbf4866f4b72b3fc30ebf3d9112c968668372fbc5f33a07a886c6a17bb0",
     "measured_stage_requests": {
@@ -1138,36 +1138,34 @@
         "count": 14
       }
     },
-    "trivy_hardened_scan_sha256": "5e5bd879b9db609a8836963e20f16df847a53299b558fbadf2e8ae246b7fe340",
-    "unpacked_bytes": 947960994,
-    "zip_bytes": 437080370,
-    "zip_sha256": "ad20ffc6fc29f07ae114d8fbf0eff15f8b25590418b5e0e3fc9fd57eaf39661a"
+    "trivy_hardened_scan_sha256": "8665bb197452c840ca6c97cd78cb1e48985c1885daf6cb10cedd7f5470b327d4",
+    "unpacked_bytes": 952295439,
+    "zip_bytes": 447483085,
+    "zip_sha256": "17adafecf32065c52e1be9fd45a22de75ab25e301e2e9a9dbaaed00893d180a7"
   },
   "status": "COMPLETE_REVIEWED",
   "transfer_and_disk_accounting": {
     "status": "COMPLETE_REVIEWED",
     "exact_known_pinned_transfers": {
       "staged_controller_packet": {
-        "artifact_id": 897522334,
-        "artifact_name": "argocd-controller-inputs-m12-valkey-offline.zip",
-        "bytes": 437080370,
+        "artifact_id": 904793783,
+        "artifact_name": "argocd-controller-inputs-m12-apk-refresh.zip",
+        "bytes": 447483085,
         "requests_min": 1,
         "requests_max": 2,
         "sqlite_libs_remediation": {
           "package": "sqlite-libs",
-          "old_version": "3.53.4-r0",
-          "new_version": "3.54.1-r0",
-          "bytes": 891644,
-          "sha256": "af2609a06b57442f410b6e49d8037243d6fd4a5d9810449ba29f7f00383217a9",
-          "Q1": "Q15XZfbmoSF+U0jXpnda7i+jrEE9E=",
-          "aports_commit": "ba70cf544af6e6135d2b830c157ac7fabefad956",
+          "old_version": "3.54.1-r0",
+          "new_version": "3.54.1-r1",
+          "bytes": 891645,
+          "sha256": "62a785ac27234323eff314f85dde8ab5f90b5a85874d7823e796707a77b209e5",
+          "Q1": "Q1NNJMVNKqqhzX/vZHE87Y0YoQgCo=",
+          "aports_commit": "89bcb58d7a77890bb005e6d62cb20731fa2c0c02",
           "cves_fixed": [
-            "CVE-2026-119373",
-            "CVE-2026-119374",
-            "CVE-2026-119379"
+            "CVE-2026-119586"
           ]
         },
-        "basis": "Original reviewed M12 packet plus three exact Valkey APKs for offline acquisition."
+        "basis": "Reviewed packet with the three BusyBox and three Valkey APKs replaced and corresponding sources refreshed. Includes the signed SQLite package fixing CVE-2026-119586."
       },
       "controllers_quarantine": {
         "bytes": 864265978,
@@ -1225,7 +1223,7 @@
         "requests_max": 5,
         "basis": "Measured GHCR manifest for ghcr.io/aquasecurity/trivy-db:2; unpacked size measured from ~/.cache/trivy/db/"
       },
-      "exact_known_subtotal_bytes": 3984592868,
+      "exact_known_subtotal_bytes": 3994995583,
       "exact_known_requests_min": 103,
       "exact_known_requests_max_capped": 262
     },
@@ -1243,13 +1241,13 @@
     },
     "minimum_working_disk_bytes_analysis": {
       "repo_checkout_and_git_history_bytes": 79383363,
-      "packet_zip_plus_unpacked_bytes": 1385041364,
+      "packet_zip_plus_unpacked_bytes": 1399778524,
       "trivy_db_unpacked_bytes": 1970471063,
       "controllers_built_unpacked_bytes": 484098996,
       "native_tools_and_schemas_cap_bytes": 445644800,
       "valkey_inputs_and_sources_min_bytes": 17954179,
       "controllers_quarantine_bytes": 864265978,
-      "exact_known_concurrent_baseline_bytes": 5246859743,
+      "exact_known_concurrent_baseline_bytes": 5261596903,
       "estimated_buildkit_and_repro_peak_overhead_bytes": 2147483648,
       "estimated_acceptance_9app_and_kind_peak_overhead_bytes": 3758096384,
       "recommended_working_disk_margin_bytes": 10737418240,
