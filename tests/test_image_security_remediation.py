@@ -50,10 +50,10 @@ def test_terraform_validation_matches_shipped_pinned_cli():
     assert tf_pin['format']=='tar.gz'
 
 
-# CVE-2026-140044: busybox, busybox-binsh and ssl_client must be upgraded in every
-# shipped Alpine runtime. Floors are the first fixed releases per Alpine branch.
+# CVE-2026-140044, CVE-2026-38754, CVE-2026-38753, CVE-2025-60876, CVE-2026-124747, CVE-2026-38755:
+# busybox, busybox-binsh and ssl_client must be upgraded in every shipped Alpine runtime.
 BUSYBOX_PACKAGES=('busybox','busybox-binsh','ssl_client')
-BUSYBOX_FLOOR={'3.24':'1.37.0-r32','3.22':'1.37.0-r21'}
+BUSYBOX_FLOOR={'3.24':'1.37.0-r35','3.22':'1.37.0-r21'}
 ALPINE_RUNTIMES={
     '3.24':['frontend/Dockerfile','services/aiops-service/Dockerfile','services/aiops-service/Dockerfile.inference',
             'services/finops-service/Dockerfile','services/security-runtime/Dockerfile','deploy/recovery/Postgres.Dockerfile'],

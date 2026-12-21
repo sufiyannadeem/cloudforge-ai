@@ -248,7 +248,7 @@ def test_recovered_schemas_are_valid_and_do_not_grant_approval():
 def test_frontend_copy_keeps_security_floors():
     text=(ROOT/'frontend/Dockerfile').read_text()
     assert text.count('COPY --chown=nextjs:nodejs runtime/tls-relay.mjs /app/tls-relay.mjs')==1
-    for package in ['libcrypto3>=3.5.10-r0','libssl3>=3.5.10-r0','busybox>=1.37.0-r32']:
+    for package in ['libcrypto3>=3.5.10-r0','libssl3>=3.5.10-r0','busybox>=1.37.0-r35']:
         assert package in text
 
 
