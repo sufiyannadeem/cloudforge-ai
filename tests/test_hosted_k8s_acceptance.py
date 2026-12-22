@@ -18,6 +18,11 @@ IT_MOD = runpy.run_path(str(ROOT / "deploy/release/valkey-core/argocd_k8s_integr
 
 PUB_CONTRACT = Path("/home/nadeem-sufiyan/.local/state/cloudforge/published-portfolio-717eb53d/artifacts/release-contract.json")
 PUB_BUNDLE = Path("/home/nadeem-sufiyan/.local/state/cloudforge/published-portfolio-717eb53d/artifacts/release-contract.sigstore.json")
+CURRENT_PUB_CONTRACT = Path("/home/nadeem-sufiyan/.local/state/cloudforge/app-publication-41f196a3.SlwXvm/contract-verification.cnunTC/artifacts/release-contract.json")
+CURRENT_PUB_BUNDLE = Path("/home/nadeem-sufiyan/.local/state/cloudforge/app-publication-41f196a3.SlwXvm/contract-verification.cnunTC/artifacts/release-contract.sigstore.json")
+CURRENT_RELEASE_REVISION = "41f196a35f54aec75126b111a106b912d59d7dc8"
+CURRENT_RELEASE_CONTRACT_SHA256 = "b957ef17d7b5ee17b9e55af953cdf9e8dc4f3945a5dc05e6a07c2b210beb14c1"
+CURRENT_SEMANTIC_CANDIDATE_SHA256 = "57be79d47a8c2700eeb6652d367c6fbcc86a472affdab3b73e70172297917a47"
 
 
 def _resolved_materials_lock() -> dict:
@@ -204,10 +209,8 @@ def test_infra_only_reuse_delta_allows_infra_and_rejects_app_changes():
 
 
 def test_reused_47772484905_release_verification_with_mocked_cosign_and_docker(monkeypatch):
-    if not PUB_CONTRACT.is_file():
-        pytest.skip("Published 47772484905/1 evidence directory unavailable")
-    contract = json.loads(PUB_CONTRACT.read_text())
-    monkeypatch.setenv("SEMANTIC_CANDIDATE_SHA256", "4ea4a11cd27f224235bb1ad0a864bd65a4e6786877d98eda174ce02672e7b835")
+    if not PUB_CONTRACT.is_file() or not CURRENT_PUB_CONTRACT.is_file():
+        pytest.skip("Published 47772484905/1 or 50080410786/3 evidence directory unavailable")
 
     rel_mod_path = ROOT / "scripts/release-images.py"
     orig_runpy = ACC_MOD["runpy"].run_path
@@ -222,39 +225,47 @@ def test_reused_47772484905_release_verification_with_mocked_cosign_and_docker(m
 
     monkeypatch.setattr(ACC_MOD["runpy"], "run_path", fake_run_path)
 
-    def fake_api(path):
-        if path == "repos/sufiyannadeem/cloudforge-ai/actions/runs/47772484905/attempts/1":
-            return {
-                "head_sha": ACC_MOD["DEFAULT_RELEASE_REVISION"],
-                "head_branch": "main",
-                "event": "workflow_dispatch",
-                "path": ".github/workflows/release-images.yml",
-                "status": "completed",
-                "conclusion": "success",
-            }
-        raise AssertionError(path)
+    def make_api(run_id, attempt, rev):
+        def fake_api(path):
+            if path == f"repos/sufiyannadeem/cloudforge-ai/actions/runs/{run_id}/attempts/{attempt}":
+                return {
+                    "head_sha": rev,
+                    "head_branch": "main",
+                    "event": "workflow_dispatch",
+                    "path": ".github/workflows/release-images.yml",
+                    "status": "completed",
+                    "conclusion": "success",
+                }
+            raise AssertionError(path)
+        return fake_api
 
-    pulled = []
+    def make_runner(contract):
+        pulled = []
 
-    def fake_runner(cmd, **kwargs):
-        if cmd[:2] == ["docker", "pull"]:
-            pulled.append(cmd[3])
-            return subprocess.CompletedProcess(cmd, 0, "", "")
-        if cmd[:3] == ["docker", "image", "inspect"]:
-            ref = cmd[3]
-            svc = ref.rsplit("/", 1)[1].split("@")[0]
-            if "{{.Id}}" in cmd:
-                return subprocess.CompletedProcess(cmd, 0, contract["provenance"][svc]["image_id"] + "\n", "")
-            return subprocess.CompletedProcess(cmd, 0, json.dumps({"Env": []}), "")
-        if "merge-base" in cmd:
-            return subprocess.CompletedProcess(cmd, 0, "", "")
-        if "diff" in cmd:
-            return subprocess.CompletedProcess(cmd, 0, ".github/workflows/hosted-k8s-acceptance.yml\n", "")
-        if "rev-parse" in cmd:
-            return subprocess.CompletedProcess(cmd, 0, "a" * 40 + "\n", "")
-        raise AssertionError(cmd)
+        def fake_runner(cmd, **kwargs):
+            if cmd[:2] == ["docker", "pull"]:
+                pulled.append(cmd[3])
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            if cmd[:3] == ["docker", "image", "inspect"]:
+                ref = cmd[3]
+                svc = ref.rsplit("/", 1)[1].split("@")[0]
+                if "{{.Id}}" in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, contract["provenance"][svc]["image_id"] + "\n", "")
+                return subprocess.CompletedProcess(cmd, 0, json.dumps({"Env": []}), "")
+            if "merge-base" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            if "diff" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, ".github/workflows/hosted-k8s-acceptance.yml\n", "")
+            if "rev-parse" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, "a" * 40 + "\n", "")
+            raise AssertionError(cmd)
 
-    with pytest.raises(ValueError, match="config SHA256 mismatch"):
+        return pulled, fake_runner
+
+    # Historical 47772484905/1 carries an older integration-acquisition SHA-256 and must fail closed.
+    monkeypatch.setenv("SEMANTIC_CANDIDATE_SHA256", "4ea4a11cd27f224235bb1ad0a864bd65a4e6786877d98eda174ce02672e7b835")
+    _, old_runner = make_runner(json.loads(PUB_CONTRACT.read_text()))
+    with pytest.raises(ValueError, match="Semantic acquisition contract mismatch"):
         ACC_MOD["verify_reused_application_release"](
             contract_path=PUB_CONTRACT,
             bundle_path=PUB_BUNDLE,
@@ -264,23 +275,41 @@ def test_reused_47772484905_release_verification_with_mocked_cosign_and_docker(m
             contract_sha256=ACC_MOD["DEFAULT_RELEASE_CONTRACT_SHA256"],
             profile="portfolio",
             head_sha="f" * 40,
-            api_fn=fake_api,
-            runner=fake_runner,
+            api_fn=make_api("47772484905", "1", ACC_MOD["DEFAULT_RELEASE_REVISION"]),
+            runner=old_runner,
+            verify_registry_pulls=True,
+        )
+
+    # Retained 50080410786/3 binds to the current integration-acquisition.json lock.
+    monkeypatch.setenv("SEMANTIC_CANDIDATE_SHA256", CURRENT_SEMANTIC_CANDIDATE_SHA256)
+    pulled, cur_runner = make_runner(json.loads(CURRENT_PUB_CONTRACT.read_text()))
+    with pytest.raises(ValueError, match="config SHA256 mismatch"):
+        ACC_MOD["verify_reused_application_release"](
+            contract_path=CURRENT_PUB_CONTRACT,
+            bundle_path=CURRENT_PUB_BUNDLE,
+            release_revision=CURRENT_RELEASE_REVISION,
+            release_run_id="50080410786",
+            release_run_attempt="3",
+            contract_sha256=CURRENT_RELEASE_CONTRACT_SHA256,
+            profile="portfolio",
+            head_sha="f" * 40,
+            api_fn=make_api("50080410786", "3", CURRENT_RELEASE_REVISION),
+            runner=cur_runner,
             verify_registry_pulls=True,
         )
     assert len(pulled) == 1
 
     res = ACC_MOD["verify_reused_application_release"](
-        contract_path=PUB_CONTRACT,
-        bundle_path=PUB_BUNDLE,
-        release_revision=ACC_MOD["DEFAULT_RELEASE_REVISION"],
-        release_run_id="47772484905",
-        release_run_attempt="1",
-        contract_sha256=ACC_MOD["DEFAULT_RELEASE_CONTRACT_SHA256"],
+        contract_path=CURRENT_PUB_CONTRACT,
+        bundle_path=CURRENT_PUB_BUNDLE,
+        release_revision=CURRENT_RELEASE_REVISION,
+        release_run_id="50080410786",
+        release_run_attempt="3",
+        contract_sha256=CURRENT_RELEASE_CONTRACT_SHA256,
         profile="portfolio",
         head_sha="f" * 40,
-        api_fn=fake_api,
-        runner=fake_runner,
+        api_fn=make_api("50080410786", "3", CURRENT_RELEASE_REVISION),
+        runner=cur_runner,
         verify_registry_pulls=False,
     )
     assert res["status"] == "REUSED_RELEASE_VERIFIED"
@@ -696,9 +725,9 @@ def test_acceptance_tenant_config_labels_all_four_services_and_headroom():
 
 
 def test_docker_v29_zero_value_omitempty_config_normalization_and_tamper_rejection(tmp_path, monkeypatch):
-    if not PUB_CONTRACT.is_file():
-        pytest.skip("Published 47772484905/1 evidence directory unavailable")
-    contract = json.loads(PUB_CONTRACT.read_text(encoding="utf-8"))
+    if not CURRENT_PUB_CONTRACT.is_file():
+        pytest.skip("Published 50080410786/3 evidence directory unavailable")
+    contract = json.loads(CURRENT_PUB_CONTRACT.read_text(encoding="utf-8"))
     rel_mod = runpy.run_path(str(ROOT / "scripts/release-images.py"))
     v28_cfg = {
         "Hostname": "", "Domainname": "", "User": "10001", "AttachStdin": False,
@@ -719,7 +748,7 @@ def test_docker_v29_zero_value_omitempty_config_normalization_and_tamper_rejecti
     bpath.write_text("{}", encoding="utf-8")
     csha = hashlib.sha256(cpath.read_bytes()).hexdigest()
 
-    monkeypatch.setenv("SEMANTIC_CANDIDATE_SHA256", "4ea4a11cd27f224235bb1ad0a864bd65a4e6786877d98eda174ce02672e7b835")
+    monkeypatch.setenv("SEMANTIC_CANDIDATE_SHA256", CURRENT_SEMANTIC_CANDIDATE_SHA256)
     rel_mod_path = ROOT / "scripts/release-images.py"
     orig_runpy = ACC_MOD["runpy"].run_path
 
@@ -735,7 +764,7 @@ def test_docker_v29_zero_value_omitempty_config_normalization_and_tamper_rejecti
 
     def fake_api(_path):
         return {
-            "head_sha": ACC_MOD["DEFAULT_RELEASE_REVISION"],
+            "head_sha": CURRENT_RELEASE_REVISION,
             "head_branch": "main",
             "event": "workflow_dispatch",
             "path": ".github/workflows/release-images.yml",
@@ -764,9 +793,9 @@ def test_docker_v29_zero_value_omitempty_config_normalization_and_tamper_rejecti
     res = ACC_MOD["verify_reused_application_release"](
         contract_path=cpath,
         bundle_path=bpath,
-        release_revision=ACC_MOD["DEFAULT_RELEASE_REVISION"],
-        release_run_id="47772484905",
-        release_run_attempt="1",
+        release_revision=CURRENT_RELEASE_REVISION,
+        release_run_id="50080410786",
+        release_run_attempt="3",
         contract_sha256=csha,
         profile="portfolio",
         head_sha="f" * 40,
@@ -782,9 +811,9 @@ def test_docker_v29_zero_value_omitempty_config_normalization_and_tamper_rejecti
         ACC_MOD["verify_reused_application_release"](
             contract_path=cpath,
             bundle_path=bpath,
-            release_revision=ACC_MOD["DEFAULT_RELEASE_REVISION"],
-            release_run_id="47772484905",
-            release_run_attempt="1",
+            release_revision=CURRENT_RELEASE_REVISION,
+            release_run_id="50080410786",
+            release_run_attempt="3",
             contract_sha256=csha,
             profile="portfolio",
             head_sha="f" * 40,
