@@ -160,10 +160,16 @@ def test_rag_expat_rpm_overlay_pins_and_negative_controls(tmp_path):
     patch_dir = ROOT / 'services/aiops-service/os-patches'
     overlay = runpy.run_path(str(patch_dir / 'apply-rpm-overlay.py'))
     expected = {
-        'expat-2.10.0-2.azl3.x86_64.rpm': '0aa0e2e0b8d7b4add341c31e22a08a88bf5b44d9f7896ee059f7bb7487ecf459',
-        'expat-libs-2.10.0-2.azl3.x86_64.rpm': '9792f8a37e78088f8a5141ee1ca1c38f88e7616a4944bb75349db6bc19b291ac',
+        'expat-2.10.0-3.azl3.x86_64.rpm': 'f8099df7f180c0c075ab5f29246e29809083b5b1f1f583ab14c14434ad8c268b',
+        'expat-libs-2.10.0-3.azl3.x86_64.rpm': 'e9d1e19ddcfc9866ab306fa59f54ca99f70919c8e2ceed4ae855b593a005ca94',
         'libgcc-13.2.0-8.azl3.x86_64.rpm': 'bdc9db5969e25c81a40c83751da638724f3be124c2cb1171b5b89c833b8289fb',
+        'libpcre2-16-0-10.49-1.azl3.x86_64.rpm': '8f013f53a20ca0846b6b15bcb08f6dc85de32d874b3b4bcd2e05d1302eaae796',
+        'libpcre2-32-0-10.49-1.azl3.x86_64.rpm': '89a2d54a373174f18b0adfb371e65e7c5241c2e25e83f00fbffec4537b576a87',
+        'libpcre2-8-0-10.49-1.azl3.x86_64.rpm': 'b5d915dfdbbda481836313f5a7e2b6eb27605b1f76c6f004209db4cdcf71f94f',
+        'libpcre2-posix2-10.49-1.azl3.x86_64.rpm': '8d1da4edc40f89851b31efdcc28758423cab87e95494bdb306a7dce7829b15c5',
         'libstdc++-13.2.0-8.azl3.x86_64.rpm': '0da89ba505fccf527bb7c9e5b25ec11e9c73a9812d5c1b29e08c89e532121040',
+        'pcre2-10.49-1.azl3.x86_64.rpm': '338933bfb114f8c61e0ae315a2588b678041e804a1edaaa33227cc75f85b73dc',
+        'pcre2-tools-10.49-1.azl3.x86_64.rpm': 'af352678f563229d5f5739e7c216ab9e30e717bec016196af1e8b11957633215',
     }
     rpms = overlay['verify_checksums'](patch_dir)
     assert {p.name: digest(p) for p in rpms} == expected
@@ -173,11 +179,23 @@ def test_rag_expat_rpm_overlay_pins_and_negative_controls(tmp_path):
     assert 'COPY os-patches /opt/os-patches' in rag
     assert 'python3 /opt/os-patches/apply-rpm-overlay.py' in rag
     assert '/tmp/os-patches' not in rag and '/tmp/rpmmanifest' not in rag
-    assert '307edaaf064817189fb25369763816ac9a392d788b4f6505d37fb7a87ae5524c' in rag
-    assert 'f740501d7dcb5729986444b410f027ac756de7a95741b3305a829368e6d323b0' in rag
-    assert 'd957f41a32c4bfd56d9bc50e7a82698fd44c07406ee07dc5613a989fd879e3a0' in rag
-    assert 'b741060d2799c85059ff3a442432c9f04b62bdf473c560de3c8be86726c80390' in rag
-    assert 'libgcc.13.2.0-8.azl3.x86_64' in rag and 'libstdc++.13.2.0-8.azl3.x86_64' in rag
+    for expected_hash in (
+        'c1df07f457653de68734f3ad45a7d23c647987908138743e19c5df71b914e9db',
+        '06ea11813a786b3d68b8f34d641f95a1b2c72fc0bc3f89917d8122d479869228',
+        'd957f41a32c4bfd56d9bc50e7a82698fd44c07406ee07dc5613a989fd879e3a0',
+        'b741060d2799c85059ff3a442432c9f04b62bdf473c560de3c8be86726c80390',
+        '73170a651951f42d71f54b7fa610bdb0193f6ddd3a117bdb04b869e3465e9aab',
+        '5c78fc93b65379710fbed705a016c812bbde10b15b82c004f7d4762e1d21c3e7',
+        'a9970a7ba2f0e0a1fb9c6d1692f7980472d4a7edef86599465ad2e883cfbe337',
+        '52f528f578df8c48a3372a2f41cbf841214f4a05073299308e813d4a54ec2b23',
+        'be9e175676778f57dc799a402d040a4305d22ef7870f5dfa8d1c69de1551b5c4',
+        '254428eaab600b373053bb50dfd9e7c6ce690495b27891860b93117e3af73e95',
+    ):
+        assert expected_hash in rag
+    assert "'expat':'2.10.0-3.azl3'" in rag and "'expat-libs':'2.10.0-3.azl3'" in rag
+    assert "'libgcc':'13.2.0-8.azl3'" in rag and "'libstdc++':'13.2.0-8.azl3'" in rag
+    for pkg in ('pcre2', 'pcre2-tools', 'libpcre2-8-0', 'libpcre2-16-0', 'libpcre2-32-0', 'libpcre2-posix2'):
+        assert f"'{pkg}':'10.49-1.azl3'" in rag
 
     # Ensure protected directory enforcement passes 0700 and rejects writable/symlink dirs.
     sec_dir = tmp_path / 'sec-dir'
@@ -316,12 +334,26 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
     (stage / 'usr/bin').mkdir(parents=True)
     (stage / 'usr/lib').mkdir(parents=True)
     (stage / 'usr/lib64').mkdir(parents=True)
-    (stage / 'usr/share/licenses/expat-libs').mkdir(parents=True)
+    for lic_dir in (
+        'expat-libs',
+        'libpcre2-8-0',
+        'libpcre2-16-0',
+        'libpcre2-32-0',
+        'libpcre2-posix2',
+        'pcre2-tools',
+    ):
+        (stage / 'usr/share/licenses' / lic_dir).mkdir(parents=True)
     (stage / 'usr/share/gcc-13.2.0/python/libstdcxx/v6').mkdir(parents=True)
 
     payloads = {
         'usr/bin/xmlwf': (b'ok-xmlwf', 0o755),
+        'usr/bin/pcre2grep': (b'ok-pcre2grep', 0o755),
+        'usr/bin/pcre2test': (b'ok-pcre2test', 0o755),
         'usr/lib/libexpat.so.1.13.1': (b'ok-expat-so', 0o755),
+        'usr/lib/libpcre2-8.so.0.16.1': (b'ok-pcre2-8', 0o755),
+        'usr/lib/libpcre2-16.so.0.16.1': (b'ok-pcre2-16', 0o755),
+        'usr/lib/libpcre2-32.so.0.16.1': (b'ok-pcre2-32', 0o755),
+        'usr/lib/libpcre2-posix.so.3.0.9': (b'ok-pcre2-posix', 0o755),
         'usr/lib64/libgcc_s.so.1': (b'ok-libgcc', 0o755),
         'usr/lib64/libstdc++.so.6.0.32': (b'ok-libstdcxx', 0o755),
         'usr/share/gcc-13.2.0/python/libstdcxx/__init__.py': (b'\n', 0o644),
@@ -333,10 +365,22 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
         p = stage / rel
         p.write_bytes(raw)
         p.chmod(mode)
-    os.symlink('libexpat.so.1.13.1', stage / 'usr/lib/libexpat.so.1')
-    os.symlink('libstdc++.so.6.0.32', stage / 'usr/lib64/libstdc++.so.6')
-    (stage / 'usr/share/licenses/expat-libs/COPYING').write_text('MIT')
-    (stage / 'usr/share/licenses/expat-libs/COPYING').chmod(0o644)
+    for link_rel, target_name in mod.EXPECTED_SYMLINKS.items():
+        if link_rel == 'usr/lib/libstdc++.so.6':
+            os.symlink(target_name, stage / 'usr/lib64/libstdc++.so.6')
+        else:
+            os.symlink(target_name, stage / link_rel)
+    for lic_rel in (
+        'usr/share/licenses/expat-libs/COPYING',
+        'usr/share/licenses/libpcre2-8-0/COPYING',
+        'usr/share/licenses/libpcre2-8-0/LICENCE.md',
+        'usr/share/licenses/libpcre2-16-0/LICENCE.md',
+        'usr/share/licenses/libpcre2-32-0/LICENCE.md',
+        'usr/share/licenses/libpcre2-posix2/LICENCE.md',
+        'usr/share/licenses/pcre2-tools/LICENCE.md',
+    ):
+        (stage / lic_rel).write_text('LICENSE')
+        (stage / lic_rel).chmod(0o644)
 
     mod.normalize_lib64_layout(stage)
     assert not (stage / 'usr/lib64').exists()
@@ -344,14 +388,8 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
         mod.validate_extracted_stage(stage)
 
     normalized_map = {
-        'usr/bin/xmlwf': payloads['usr/bin/xmlwf'][0],
-        'usr/lib/libexpat.so.1.13.1': payloads['usr/lib/libexpat.so.1.13.1'][0],
-        'usr/lib/libgcc_s.so.1': payloads['usr/lib64/libgcc_s.so.1'][0],
-        'usr/lib/libstdc++.so.6.0.32': payloads['usr/lib64/libstdc++.so.6.0.32'][0],
-        'usr/share/gcc-13.2.0/python/libstdcxx/__init__.py': payloads['usr/share/gcc-13.2.0/python/libstdcxx/__init__.py'][0],
-        'usr/share/gcc-13.2.0/python/libstdcxx/v6/__init__.py': payloads['usr/share/gcc-13.2.0/python/libstdcxx/v6/__init__.py'][0],
-        'usr/share/gcc-13.2.0/python/libstdcxx/v6/printers.py': payloads['usr/share/gcc-13.2.0/python/libstdcxx/v6/printers.py'][0],
-        'usr/share/gcc-13.2.0/python/libstdcxx/v6/xmethods.py': payloads['usr/share/gcc-13.2.0/python/libstdcxx/v6/xmethods.py'][0],
+        rel.replace('usr/lib64/', 'usr/lib/'): raw
+        for rel, (raw, _) in payloads.items()
     }
     for rel, raw in normalized_map.items():
         monkeypatch.setitem(mod.EXPECTED_PAYLOAD_SHA256, rel, hashlib.sha256(raw).hexdigest())
@@ -366,7 +404,7 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
     with pytest.raises(RuntimeError, match='Hardlinked regular file forbidden'):
         mod.validate_extracted_stage(stage)
 
-    # Reject duplicate, missing, and stale manifest entries cleanly across all 4 patched packages.
+    # Reject duplicate, missing, and stale manifest entries cleanly across all 10 patched packages.
     fake_rpms = [tmp_path / name for name in sorted(mod.EXPECTED_RPMS)]
     for p in fake_rpms:
         p.write_bytes(b'rpm')
@@ -381,16 +419,22 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
     )
     mdir = tmp_path / 'manifests'
     mdir.mkdir()
-    (mdir / 'container-manifest-1').write_text(
-        'expat.2.10.0-1.azl3.x86_64\nexpat.2.10.0-1.azl3.x86_64\n'
-        'expat-libs.2.10.0-1.azl3.x86_64\nlibgcc.13.2.0-7.azl3.x86_64\nlibstdc++.13.2.0-7.azl3.x86_64\n'
-    )
-    (mdir / 'container-manifest-2').write_text(
-        'expat\t2.10.0-1.azl3\t1\t2\tMicrosoft\t(none)\t1\tx86_64\t0\tsrc\n'
-        'expat-libs\t2.10.0-1.azl3\t1\t2\tMicrosoft\t(none)\t1\tx86_64\t0\tsrc\n'
-        'libgcc\t13.2.0-7.azl3\t1\t2\tMicrosoft\t(none)\t1\tx86_64\t0\tsrc\n'
-        'libstdc++\t13.2.0-7.azl3\t1\t2\tMicrosoft\t(none)\t1\tx86_64\t0\tsrc\n'
-    )
+    base_pkgs = [
+        ('expat', '2.10.0-1.azl3'),
+        ('expat-libs', '2.10.0-1.azl3'),
+        ('libgcc', '13.2.0-7.azl3'),
+        ('libstdc++', '13.2.0-7.azl3'),
+        ('pcre2', '10.48-1.azl3'),
+        ('pcre2-tools', '10.48-1.azl3'),
+        ('libpcre2-8-0', '10.48-1.azl3'),
+        ('libpcre2-16-0', '10.48-1.azl3'),
+        ('libpcre2-32-0', '10.48-1.azl3'),
+        ('libpcre2-posix2', '10.48-1.azl3'),
+    ]
+    base_m1 = '\n'.join(f'{n}.{vr}.x86_64' for n, vr in base_pkgs) + '\n'
+    base_m2 = '\n'.join(f'{n}\t{vr}\t1\t2\tMicrosoft\t(none)\t1\tx86_64\t0\tsrc' for n, vr in base_pkgs) + '\n'
+    (mdir / 'container-manifest-1').write_text('expat.2.10.0-1.azl3.x86_64\n' + base_m1)
+    (mdir / 'container-manifest-2').write_text(base_m2)
     with pytest.raises(RuntimeError, match='Duplicate entry'):
         mod.update_manifests(fake_rpms, tmp_path, mdir, tmp_path / 'out')
 
@@ -398,13 +442,22 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
     with pytest.raises(RuntimeError, match='Missing expected packages'):
         mod.update_manifests(fake_rpms, tmp_path, mdir, tmp_path / 'out2')
 
-    (mdir / 'container-manifest-1').write_text(
-        'expat.2.10.0-1.azl3.x86_64\nexpat-libs.2.10.0-1.azl3.x86_64\n'
-        'libgcc.13.2.0-7.azl3.x86_64\nlibstdc++.13.2.0-7.azl3.x86_64\n'
-    )
+    (mdir / 'container-manifest-1').write_text(base_m1)
     mod.update_manifests(fake_rpms, tmp_path, mdir, tmp_path / 'out_ok')
-    assert 'libgcc.13.2.0-8.azl3.x86_64' in (tmp_path / 'out_ok/container-manifest-1').read_text().splitlines()
-    assert 'libstdc++.13.2.0-8.azl3.x86_64' in (tmp_path / 'out_ok/container-manifest-1').read_text().splitlines()
+    m1_ok_lines = (tmp_path / 'out_ok/container-manifest-1').read_text().splitlines()
+    for expected_line in (
+        'expat.2.10.0-3.azl3.x86_64',
+        'expat-libs.2.10.0-3.azl3.x86_64',
+        'libgcc.13.2.0-8.azl3.x86_64',
+        'libstdc++.13.2.0-8.azl3.x86_64',
+        'pcre2.10.49-1.azl3.x86_64',
+        'pcre2-tools.10.49-1.azl3.x86_64',
+        'libpcre2-8-0.10.49-1.azl3.x86_64',
+        'libpcre2-16-0.10.49-1.azl3.x86_64',
+        'libpcre2-32-0.10.49-1.azl3.x86_64',
+        'libpcre2-posix2.10.49-1.azl3.x86_64',
+    ):
+        assert expected_line in m1_ok_lines
 
     # Final runtime verification rejects stale binary even if manifests were updated, and passes when aligned.
     rt = tmp_path / 'rt'
@@ -415,8 +468,8 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
     for rel, raw in normalized_map.items():
         (rt / rel).write_bytes(raw)
     (rt / 'usr/lib/libgcc_s.so.1').write_bytes(b'old-13.2.0-7-libgcc')
-    os.symlink('libexpat.so.1.13.1', rt / 'usr/lib/libexpat.so.1')
-    os.symlink('libstdc++.so.6.0.32', rt / 'usr/lib/libstdc++.so.6')
+    for link_rel, target_name in mod.EXPECTED_SYMLINKS.items():
+        os.symlink(target_name, rt / link_rel)
     os.symlink('lib', rt / 'usr/lib64')
     (rt / 'var/lib/rpmmanifest/container-manifest-1').write_text((tmp_path / 'out_ok/container-manifest-1').read_text())
     (rt / 'var/lib/rpmmanifest/container-manifest-2').write_text((tmp_path / 'out_ok/container-manifest-2').read_text())
@@ -427,8 +480,7 @@ def test_rag_expat_archive_containment_and_runtime_controls(tmp_path, monkeypatc
     mod.verify_final_runtime(rt)
 
     (rt / 'var/lib/rpmmanifest/container-manifest-1').write_text(
-        'expat.2.10.0-2.azl3.x86_64\nexpat-libs.2.10.0-2.azl3.x86_64\n'
-        'libgcc.13.2.0-7.azl3.x86_64\nlibstdc++.13.2.0-8.azl3.x86_64\n'
+        base_m1.replace('libstdc++.13.2.0-7.azl3', 'libstdc++.13.2.0-8.azl3')
     )
     with pytest.raises(RuntimeError, match='Invalid or duplicate container-manifest-1'):
         mod.verify_final_runtime(rt)
