@@ -22,25 +22,25 @@ MICROSOFT_RPM_CERT_FINGERPRINT = "2BC94FFF7015A5F28F1537AD0CD9FED33135CE90"
 MICROSOFT_RPM_PUBKEY_NVRA = "gpg-pubkey-3135ce90-5e6fda74"
 
 EXPECTED_RPMS: dict[str, dict[str, str]] = {
-    "expat-2.10.0-2.azl3.x86_64.rpm": {
-        "sha256": "0aa0e2e0b8d7b4add341c31e22a08a88bf5b44d9f7896ee059f7bb7487ecf459",
+    "expat-2.10.0-3.azl3.x86_64.rpm": {
+        "sha256": "f8099df7f180c0c075ab5f29246e29809083b5b1f1f583ab14c14434ad8c268b",
         "name": "expat",
         "epoch": "0",
         "version": "2.10.0",
-        "release": "2.azl3",
+        "release": "3.azl3",
         "arch": "x86_64",
         "vendor": "Microsoft Corporation",
-        "sourcerpm": "expat-2.10.0-2.azl3.src.rpm",
+        "sourcerpm": "expat-2.10.0-3.azl3.src.rpm",
     },
-    "expat-libs-2.10.0-2.azl3.x86_64.rpm": {
-        "sha256": "9792f8a37e78088f8a5141ee1ca1c38f88e7616a4944bb75349db6bc19b291ac",
+    "expat-libs-2.10.0-3.azl3.x86_64.rpm": {
+        "sha256": "e9d1e19ddcfc9866ab306fa59f54ca99f70919c8e2ceed4ae855b593a005ca94",
         "name": "expat-libs",
         "epoch": "0",
         "version": "2.10.0",
-        "release": "2.azl3",
+        "release": "3.azl3",
         "arch": "x86_64",
         "vendor": "Microsoft Corporation",
-        "sourcerpm": "expat-2.10.0-2.azl3.src.rpm",
+        "sourcerpm": "expat-2.10.0-3.azl3.src.rpm",
     },
     "libgcc-13.2.0-8.azl3.x86_64.rpm": {
         "sha256": "bdc9db5969e25c81a40c83751da638724f3be124c2cb1171b5b89c833b8289fb",
@@ -52,6 +52,46 @@ EXPECTED_RPMS: dict[str, dict[str, str]] = {
         "vendor": "Microsoft Corporation",
         "sourcerpm": "gcc-13.2.0-8.azl3.src.rpm",
     },
+    "libpcre2-16-0-10.49-1.azl3.x86_64.rpm": {
+        "sha256": "8f013f53a20ca0846b6b15bcb08f6dc85de32d874b3b4bcd2e05d1302eaae796",
+        "name": "libpcre2-16-0",
+        "epoch": "0",
+        "version": "10.49",
+        "release": "1.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "pcre2-10.49-1.azl3.src.rpm",
+    },
+    "libpcre2-32-0-10.49-1.azl3.x86_64.rpm": {
+        "sha256": "89a2d54a373174f18b0adfb371e65e7c5241c2e25e83f00fbffec4537b576a87",
+        "name": "libpcre2-32-0",
+        "epoch": "0",
+        "version": "10.49",
+        "release": "1.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "pcre2-10.49-1.azl3.src.rpm",
+    },
+    "libpcre2-8-0-10.49-1.azl3.x86_64.rpm": {
+        "sha256": "b5d915dfdbbda481836313f5a7e2b6eb27605b1f76c6f004209db4cdcf71f94f",
+        "name": "libpcre2-8-0",
+        "epoch": "0",
+        "version": "10.49",
+        "release": "1.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "pcre2-10.49-1.azl3.src.rpm",
+    },
+    "libpcre2-posix2-10.49-1.azl3.x86_64.rpm": {
+        "sha256": "8d1da4edc40f89851b31efdcc28758423cab87e95494bdb306a7dce7829b15c5",
+        "name": "libpcre2-posix2",
+        "epoch": "0",
+        "version": "10.49",
+        "release": "1.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "pcre2-10.49-1.azl3.src.rpm",
+    },
     "libstdc++-13.2.0-8.azl3.x86_64.rpm": {
         "sha256": "0da89ba505fccf527bb7c9e5b25ec11e9c73a9812d5c1b29e08c89e532121040",
         "name": "libstdc++",
@@ -62,11 +102,31 @@ EXPECTED_RPMS: dict[str, dict[str, str]] = {
         "vendor": "Microsoft Corporation",
         "sourcerpm": "gcc-13.2.0-8.azl3.src.rpm",
     },
+    "pcre2-10.49-1.azl3.x86_64.rpm": {
+        "sha256": "338933bfb114f8c61e0ae315a2588b678041e804a1edaaa33227cc75f85b73dc",
+        "name": "pcre2",
+        "epoch": "0",
+        "version": "10.49",
+        "release": "1.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "pcre2-10.49-1.azl3.src.rpm",
+    },
+    "pcre2-tools-10.49-1.azl3.x86_64.rpm": {
+        "sha256": "af352678f563229d5f5739e7c216ab9e30e717bec016196af1e8b11957633215",
+        "name": "pcre2-tools",
+        "epoch": "0",
+        "version": "10.49",
+        "release": "1.azl3",
+        "arch": "x86_64",
+        "vendor": "Microsoft Corporation",
+        "sourcerpm": "pcre2-10.49-1.azl3.src.rpm",
+    },
 }
 
 EXPECTED_RPM_REQUIRES: dict[str, set[str]] = {
-    "expat-2.10.0-2.azl3.x86_64.rpm": {
-        "expat-libs = 2.10.0-2.azl3",
+    "expat-2.10.0-3.azl3.x86_64.rpm": {
+        "expat-libs = 2.10.0-3.azl3",
         "libc.so.6()(64bit)",
         "libc.so.6(GLIBC_2.14)(64bit)",
         "libc.so.6(GLIBC_2.2.5)(64bit)",
@@ -80,7 +140,7 @@ EXPECTED_RPM_REQUIRES: dict[str, set[str]] = {
         "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
         "rpmlib(PayloadIsZstd) <= 5.4.18-1",
     },
-    "expat-libs-2.10.0-2.azl3.x86_64.rpm": {
+    "expat-libs-2.10.0-3.azl3.x86_64.rpm": {
         "libc.so.6()(64bit)",
         "libc.so.6(GLIBC_2.14)(64bit)",
         "libc.so.6(GLIBC_2.2.5)(64bit)",
@@ -100,6 +160,66 @@ EXPECTED_RPM_REQUIRES: dict[str, set[str]] = {
         "libc.so.6(GLIBC_2.3.2)(64bit)",
         "libc.so.6(GLIBC_2.34)(64bit)",
         "libc.so.6(GLIBC_2.35)(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "libpcre2-16-0-10.49-1.azl3.x86_64.rpm": {
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.17)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.27)(64bit)",
+        "libc.so.6(GLIBC_2.3)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.33)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "libc.so.6(GLIBC_2.7)(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "libpcre2-32-0-10.49-1.azl3.x86_64.rpm": {
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.17)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.27)(64bit)",
+        "libc.so.6(GLIBC_2.3)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.33)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "libc.so.6(GLIBC_2.7)(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "libpcre2-8-0-10.49-1.azl3.x86_64.rpm": {
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.17)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.27)(64bit)",
+        "libc.so.6(GLIBC_2.3)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.33)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "libc.so.6(GLIBC_2.7)(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "libpcre2-posix2-10.49-1.azl3.x86_64.rpm": {
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "libpcre2-8.so.0()(64bit)",
+        "libpcre2-8.so.0(PCRE2_10.47)(64bit)",
         "rpmlib(CompressedFileNames) <= 3.0.4-1",
         "rpmlib(FileDigests) <= 4.6.0-1",
         "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
@@ -140,12 +260,53 @@ EXPECTED_RPM_REQUIRES: dict[str, set[str]] = {
         "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
         "rpmlib(PayloadIsZstd) <= 5.4.18-1",
     },
+    "pcre2-10.49-1.azl3.x86_64.rpm": {
+        "libpcre2-8-0 = 10.49-1.azl3",
+        "libpcre2-posix2 = 10.49-1.azl3",
+        "pcre2-tools = 10.49-1.azl3",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
+    "pcre2-tools-10.49-1.azl3.x86_64.rpm": {
+        "libbz2.so.1.0()(64bit)",
+        "libc.so.6()(64bit)",
+        "libc.so.6(GLIBC_2.14)(64bit)",
+        "libc.so.6(GLIBC_2.2.5)(64bit)",
+        "libc.so.6(GLIBC_2.3)(64bit)",
+        "libc.so.6(GLIBC_2.3.4)(64bit)",
+        "libc.so.6(GLIBC_2.33)(64bit)",
+        "libc.so.6(GLIBC_2.34)(64bit)",
+        "libc.so.6(GLIBC_2.38)(64bit)",
+        "libc.so.6(GLIBC_2.4)(64bit)",
+        "libpcre2-16.so.0()(64bit)",
+        "libpcre2-16.so.0(PCRE2_10.47)(64bit)",
+        "libpcre2-32.so.0()(64bit)",
+        "libpcre2-32.so.0(PCRE2_10.47)(64bit)",
+        "libpcre2-8.so.0()(64bit)",
+        "libpcre2-8.so.0(PCRE2_10.47)(64bit)",
+        "libpcre2-posix.so.3()(64bit)",
+        "libpcre2-posix.so.3(PCRE2_10.47)(64bit)",
+        "libreadline.so.8()(64bit)",
+        "libz.so.1()(64bit)",
+        "rpmlib(CompressedFileNames) <= 3.0.4-1",
+        "rpmlib(FileDigests) <= 4.6.0-1",
+        "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+        "rpmlib(PayloadIsZstd) <= 5.4.18-1",
+    },
 }
 
 EXPECTED_PAYLOAD_SHA256 = {
-    "usr/bin/xmlwf": "307edaaf064817189fb25369763816ac9a392d788b4f6505d37fb7a87ae5524c",
-    "usr/lib/libexpat.so.1.13.1": "f740501d7dcb5729986444b410f027ac756de7a95741b3305a829368e6d323b0",
+    "usr/bin/pcre2grep": "73170a651951f42d71f54b7fa610bdb0193f6ddd3a117bdb04b869e3465e9aab",
+    "usr/bin/pcre2test": "5c78fc93b65379710fbed705a016c812bbde10b15b82c004f7d4762e1d21c3e7",
+    "usr/bin/xmlwf": "c1df07f457653de68734f3ad45a7d23c647987908138743e19c5df71b914e9db",
+    "usr/lib/libexpat.so.1.13.1": "06ea11813a786b3d68b8f34d641f95a1b2c72fc0bc3f89917d8122d479869228",
     "usr/lib/libgcc_s.so.1": "d957f41a32c4bfd56d9bc50e7a82698fd44c07406ee07dc5613a989fd879e3a0",
+    "usr/lib/libpcre2-16.so.0.16.1": "52f528f578df8c48a3372a2f41cbf841214f4a05073299308e813d4a54ec2b23",
+    "usr/lib/libpcre2-32.so.0.16.1": "be9e175676778f57dc799a402d040a4305d22ef7870f5dfa8d1c69de1551b5c4",
+    "usr/lib/libpcre2-8.so.0.16.1": "a9970a7ba2f0e0a1fb9c6d1692f7980472d4a7edef86599465ad2e883cfbe337",
+    "usr/lib/libpcre2-posix.so.3.0.9": "254428eaab600b373053bb50dfd9e7c6ce690495b27891860b93117e3af73e95",
     "usr/lib/libstdc++.so.6.0.32": "b741060d2799c85059ff3a442432c9f04b62bdf473c560de3c8be86726c80390",
     "usr/share/gcc-13.2.0/python/libstdcxx/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
     "usr/share/gcc-13.2.0/python/libstdcxx/v6/__init__.py": "05d705377a91373bf7699eaa24483ca841be698576fe43d65d149a36a557513f",
@@ -155,15 +316,31 @@ EXPECTED_PAYLOAD_SHA256 = {
 
 EXPECTED_SYMLINKS = {
     "usr/lib/libexpat.so.1": "libexpat.so.1.13.1",
+    "usr/lib/libpcre2-16.so.0": "libpcre2-16.so.0.16.1",
+    "usr/lib/libpcre2-32.so.0": "libpcre2-32.so.0.16.1",
+    "usr/lib/libpcre2-8.so.0": "libpcre2-8.so.0.16.1",
+    "usr/lib/libpcre2-posix.so.3": "libpcre2-posix.so.3.0.9",
     "usr/lib/libstdc++.so.6": "libstdc++.so.6.0.32",
 }
 
 ARCHIVE_ALLOWED_FILES = {
+    "usr/bin/pcre2grep",
+    "usr/bin/pcre2test",
     "usr/bin/xmlwf",
     "usr/lib/libexpat.so.1.13.1",
+    "usr/lib/libpcre2-16.so.0.16.1",
+    "usr/lib/libpcre2-32.so.0.16.1",
+    "usr/lib/libpcre2-8.so.0.16.1",
+    "usr/lib/libpcre2-posix.so.3.0.9",
     "usr/lib64/libgcc_s.so.1",
     "usr/lib64/libstdc++.so.6.0.32",
     "usr/share/licenses/expat-libs/COPYING",
+    "usr/share/licenses/libpcre2-16-0/LICENCE.md",
+    "usr/share/licenses/libpcre2-32-0/LICENCE.md",
+    "usr/share/licenses/libpcre2-8-0/COPYING",
+    "usr/share/licenses/libpcre2-8-0/LICENCE.md",
+    "usr/share/licenses/libpcre2-posix2/LICENCE.md",
+    "usr/share/licenses/pcre2-tools/LICENCE.md",
     "usr/share/gcc-13.2.0/python/libstdcxx/__init__.py",
     "usr/share/gcc-13.2.0/python/libstdcxx/v6/__init__.py",
     "usr/share/gcc-13.2.0/python/libstdcxx/v6/printers.py",
@@ -172,6 +349,10 @@ ARCHIVE_ALLOWED_FILES = {
 
 ARCHIVE_ALLOWED_SYMLINKS = {
     "usr/lib/libexpat.so.1": "libexpat.so.1.13.1",
+    "usr/lib/libpcre2-16.so.0": "libpcre2-16.so.0.16.1",
+    "usr/lib/libpcre2-32.so.0": "libpcre2-32.so.0.16.1",
+    "usr/lib/libpcre2-8.so.0": "libpcre2-8.so.0.16.1",
+    "usr/lib/libpcre2-posix.so.3": "libpcre2-posix.so.3.0.9",
     "usr/lib64/libstdc++.so.6": "libstdc++.so.6.0.32",
 }
 
@@ -184,6 +365,11 @@ REQUIRED_DIRS = {
     "./usr/share",
     "./usr/share/licenses",
     "./usr/share/licenses/expat-libs",
+    "./usr/share/licenses/libpcre2-16-0",
+    "./usr/share/licenses/libpcre2-32-0",
+    "./usr/share/licenses/libpcre2-8-0",
+    "./usr/share/licenses/libpcre2-posix2",
+    "./usr/share/licenses/pcre2-tools",
     "./usr/share/gcc-13.2.0",
     "./usr/share/gcc-13.2.0/python",
     "./usr/share/gcc-13.2.0/python/libstdcxx",
@@ -195,7 +381,8 @@ REQUIRED_FILES = set(ARCHIVE_ALLOWED_FILES - {"usr/lib64/libgcc_s.so.1", "usr/li
     "usr/lib/libstdc++.so.6.0.32",
 }
 
-ALLOWED_DOC_PREFIXES = ("./usr/share/doc", "./usr/share/doc/expat")
+ALLOWED_DOC_PREFIXES = ("./usr/share/doc", "./usr/share/doc/expat", "./usr/share/doc/libpcre2-8-0", "./usr/share/man", "./usr/share/man/man1")
+
 
 
 def ensure_protected_dir(directory: Path) -> None:
@@ -473,9 +660,10 @@ def extract_and_verify_payloads(rpms: list[Path], db_dir: Path, stage_dir: Path)
             validate_archive_listing(listing, rpm_path.name)
             subprocess.run(["bsdtar", "-xpf", str(cpio_path), "-C", str(stage_dir)], check=True)
 
-    doc_dir = stage_dir / "usr/share/doc"
-    if doc_dir.exists():
-        shutil.rmtree(doc_dir)
+    for strip_rel in ("usr/share/doc", "usr/share/man"):
+        strip_dir = stage_dir / strip_rel
+        if strip_dir.exists():
+            shutil.rmtree(strip_dir)
     normalize_lib64_layout(stage_dir)
     validate_extracted_stage(stage_dir)
 
@@ -568,6 +756,10 @@ def verify_final_runtime(root: Path = Path("/")) -> None:
     for lib64_rel, expected_target_rel in (
         ("usr/lib64/libexpat.so.1", "usr/lib/libexpat.so.1.13.1"),
         ("usr/lib64/libgcc_s.so.1", "usr/lib/libgcc_s.so.1"),
+        ("usr/lib64/libpcre2-16.so.0", "usr/lib/libpcre2-16.so.0.16.1"),
+        ("usr/lib64/libpcre2-32.so.0", "usr/lib/libpcre2-32.so.0.16.1"),
+        ("usr/lib64/libpcre2-8.so.0", "usr/lib/libpcre2-8.so.0.16.1"),
+        ("usr/lib64/libpcre2-posix.so.3", "usr/lib/libpcre2-posix.so.3.0.9"),
         ("usr/lib64/libstdc++.so.6", "usr/lib/libstdc++.so.6.0.32"),
     ):
         lib64_entry = root / lib64_rel
@@ -575,22 +767,25 @@ def verify_final_runtime(root: Path = Path("/")) -> None:
         if lib64_entry.resolve() != expected_target.resolve():
             raise RuntimeError(f"{lib64_entry} does not resolve to {expected_target}")
 
+    patched_names = {meta["name"] for meta in EXPECTED_RPMS.values()}
     m1 = (root / "var/lib/rpmmanifest/container-manifest-1").read_text().splitlines()
     expected_m1 = sorted(
         f"{meta['name']}.{meta['version']}-{meta['release']}.{meta['arch']}"
         for meta in EXPECTED_RPMS.values()
     )
-    m1_patched = [l for l in m1 if re.split(r"[.\t]", l, maxsplit=1)[0] in {"expat", "expat-libs", "libgcc", "libstdc++"}]
+    m1_patched = [l for l in m1 if re.split(r"[.\t]", l, maxsplit=1)[0] in patched_names]
     if sorted(m1_patched) != expected_m1:
         raise RuntimeError(f"Invalid or duplicate container-manifest-1 patched entries: {m1_patched}")
 
     m2 = (root / "var/lib/rpmmanifest/container-manifest-2").read_text().splitlines()
-    m2_expat = [l for l in m2 if l.split("\t", 1)[0] in {"expat", "expat-libs"}]
-    m2_gcc = [l for l in m2 if l.split("\t", 1)[0] in {"libgcc", "libstdc++"}]
-    if len(m2_expat) != 2 or not all("\t2.10.0-2.azl3\t" in l for l in m2_expat):
-        raise RuntimeError(f"Invalid or duplicate container-manifest-2 expat entries: {m2_expat}")
-    if len(m2_gcc) != 2 or not all("\t13.2.0-8.azl3\t" in l for l in m2_gcc):
-        raise RuntimeError(f"Invalid or duplicate container-manifest-2 gcc entries: {m2_gcc}")
+    for group_pkgs, expected_vr, label in (
+        ({"expat", "expat-libs"}, "2.10.0-3.azl3", "expat"),
+        ({"libgcc", "libstdc++"}, "13.2.0-8.azl3", "gcc"),
+        ({"pcre2", "pcre2-tools", "libpcre2-8-0", "libpcre2-16-0", "libpcre2-32-0", "libpcre2-posix2"}, "10.49-1.azl3", "pcre2"),
+    ):
+        rows = [l for l in m2 if l.split("\t", 1)[0] in group_pkgs]
+        if len(rows) != len(group_pkgs) or not all(f"\t{expected_vr}\t" in l for l in rows):
+            raise RuntimeError(f"Invalid or duplicate container-manifest-2 {label} entries: {rows}")
 
 
 def main() -> None:
