@@ -586,6 +586,9 @@ def run_kind_nine_image_acceptance(
 
     tenant_mod = runpy.run_path(str(repo_root / "scripts/render-tenant-isolation.py"))
     acc_mod = runpy.run_path(str(repo_root / "scripts/verify-tenant-acceptance.py"))
+    rollouts_mod = runpy.run_path(str(repo_root / "scripts/ci/rollouts_quota.py"))
+    cel_safety_mod = runpy.run_path(str(repo_root / "tests/test_tenant_cel_safety.py"))
+    cel_equiv_mod = runpy.run_path(str(repo_root / "tests/test_tenant_cel_equivalence.py"))
     controller_info = {"kind_node_image": node["image"], "kind_node_version": node["version"]}
     if controller_info_path is not None:
         signed_ctrl = json.loads(_read_confined_bytes(controller_info_path, repo_root=repo_root).decode("utf-8"))
@@ -606,6 +609,8 @@ def run_kind_nine_image_acceptance(
     cluster_name = "cloudforge-9img-it"
     ctx = f"kind-{cluster_name}"
     cluster_started = False
+    gate = None
+    rollouts_accounting = []
     try:
         runner([str(kind_bin), "create", "cluster", "--name", cluster_name, "--image", node["image"], "--wait", "180s"], check=True, timeout=400)
         cluster_started = True
@@ -632,7 +637,19 @@ def run_kind_nine_image_acceptance(
             local_images[svc] = local_ref
             runner([str(kind_bin), "load", "docker-image", "--name", cluster_name, local_ref], check=True, timeout=300)
 
+        import time
         import yaml
+        gate = acc_mod["LiveGate"](ctx)
+        node_name = json.loads(gate.kubectl(["get", "nodes", "-o", "json"]).stdout)["items"][0]["metadata"]["name"]
+        accounting_deadline = time.monotonic() + 180.0
+        rollouts_mod["wait_registered"](
+            gate,
+            lambda args, timeout=5: runner(args, capture_output=True, text=True, check=True, timeout=timeout),
+            node_name,
+            accounting_deadline,
+            rollouts_accounting.append,
+        )
+
         configs = []
         for pid in ("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"):
             cfg = json.loads((repo_root / "tests/fixtures/tenant-isolation-inputs.json").read_text(encoding="utf-8"))
@@ -644,20 +661,25 @@ def run_kind_nine_image_acceptance(
             configs.append(cfg)
             runner(["kubectl", "--context", ctx, "apply", "-f", "-"], input=yaml.safe_dump_all(tenant_mod["render"](cfg)), text=True, check=True, timeout=60)
 
-        import time
-        gate = acc_mod["LiveGate"](ctx)
+        probe_owner = secrets.token_hex(6)
+        for cfg in configs:
+            gate.admission_ready(cfg)
+            cel_safety_mod["verify_native_namespace_regressions"](gate, gate.read("namespace", "cf-" + cfg["project_id"]))
+            cel_equiv_mod["verify_native_omissions"](gate, cfg)
+            rollout_template = next(item for case_name, item, _allowed in acc_mod["cases"](cfg) if case_name == "rollout-positive")
+            rollouts_mod["enforcement"](gate, rollout_template, probe_owner, accounting_deadline, rollouts_accounting.append)
+
         for pid in ("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"):
             ns_wait = "cf-" + pid
-            deadline = time.monotonic() + 180.0
             while True:
                 rq = gate.read("resourcequota", "tenant-budget", ns_wait)
                 if rq.get("status", {}).get("hard") == rq.get("spec", {}).get("hard") and "count/rollouts.argoproj.io" in rq.get("status", {}).get("used", {}):
                     break
-                if time.monotonic() >= deadline:
+                if time.monotonic() >= accounting_deadline:
                     raise ValueError(f"Timed out waiting for ResourceQuota status sync in {ns_wait}: status={rq.get('status')}")
-                time.sleep(2.0)
-        for _case_name, item, allowed in acc_mod["cases"](configs[0]):
-            gate.dryrun(item, allowed)
+                time.sleep(min(2.0, max(0.0, accounting_deadline - time.monotonic())))
+        for case_name, item, allowed in acc_mod["cases"](configs[0]):
+            gate.named_fixture(case_name, item, allowed)
         ns1, ns2 = "cf-" + configs[0]["project_id"], "cf-" + configs[1]["project_id"]
         acc_mod["require_headroom"](configs[0], gate.read("resourcequota", "tenant-budget", ns1))
         for doc in tenant_mod["render"](configs[0]):
@@ -670,7 +692,6 @@ def run_kind_nine_image_acceptance(
         gate.denied_permission(tenant_principal, "get", "pods", ns2)
 
         # Verify all 9 immutable M1 image IDs are loaded on the Kind node under their verified tags (zero rebuilds)
-        node_name = json.loads(gate.kubectl(["get", "nodes", "-o", "json"]).stdout)["items"][0]["metadata"]["name"]
         loaded_images = runner(["docker", "exec", node_name, "crictl", "images", "--digests", "-o", "json"], capture_output=True, text=True, check=True, timeout=60).stdout
         loaded_by_tag = {
             tag: img.get("id")
@@ -684,6 +705,8 @@ def run_kind_nine_image_acceptance(
         ]
         if missing_digests:
             raise ValueError(f"Immutable release images/IDs missing from Kind node: {missing_digests}")
+
+        verify_tenant_network(gate, configs, local_images["finops-service"], acc_mod["pod"])
 
         # Deploy TLS Postgres + 9-image stack inside namespace cloudforge and run live E2E checks
         selected = release_info["selected"]
@@ -832,7 +855,21 @@ def run_kind_nine_image_acceptance(
             "postgres_tls_and_rbac": True,
             "negative_security_controls": True,
         }
-        tenant_checks = {"status": "PASS", "admission_cases": len(acc_mod["cases"](configs[0])), "namespaces": [ns1, ns2], "network_policies_verified": True}
+        cel_cases = sum(
+            1
+            for d in gate.diagnostics
+            if d.get("phase") in {"namespace-cel-regression", "cel-omission-regression"} and d.get("status") == "PASS"
+        )
+        tenant_checks = {
+            "status": "PASS",
+            "admission_cases": len(acc_mod["cases"](configs[0])),
+            "cel_regression_cases": cel_cases,
+            "namespaces": [ns1, ns2],
+            "network_policies_verified": True,
+            "network_traffic_verified": True,
+            "rollouts_quota_verified": True,
+            "cel_regressions_verified": cel_cases == 102,
+        }
         summary = build_acceptance_summary(
             release_info=release_info,
             controller_info=controller_info,
@@ -841,12 +878,52 @@ def run_kind_nine_image_acceptance(
             capability_checks=capability_checks,
             gitops_evidence=gitops_ev,
         )
+    except Exception:
+        _write_confined_text(output_path, json.dumps({
+            "status": "FAIL", "revision": release_info.get("head_sha"),
+            "tenant_diagnostics": gate.diagnostics if gate is not None else [],
+            "rollouts_accounting": rollouts_accounting,
+        }, indent=2, sort_keys=True)+"\n", repo_root=repo_root)
+        raise
     finally:
         if cluster_started:
             runner([str(kind_bin), "delete", "cluster", "--name", cluster_name], check=False, timeout=120)
 
     _write_confined_text(output_path, json.dumps(summary, indent=2, sort_keys=True) + "\n", repo_root=repo_root)
     return summary
+
+
+def verify_tenant_network(gate, configs, image, pod_factory):
+    """Real signed-image sockets; no verdict from policy YAML or exec failures."""
+    probes=[]
+    for cfg in configs:
+        peers=[]
+        for suffix in ['source','target']:
+            item=pod_factory(cfg['project_id'],image)
+            item['metadata']['name']='tenant-network-'+suffix
+            container=item['spec']['containers'][0]
+            container.update(imagePullPolicy='Never',command=['python3','-c',
+                'import socketserver; socketserver.TCPServer.allow_reuse_address=True; '
+                'socketserver.TCPServer(("0.0.0.0",8080),socketserver.BaseRequestHandler).serve_forever()'],
+                readinessProbe={'tcpSocket':{'port':8080},'periodSeconds':1,'failureThreshold':60})
+            namespace=item['metadata']['namespace'];name=item['metadata']['name']
+            gate.kubectl(['create','-f','-'],item)
+            gate.kubectl(['wait','--for=condition=Ready','pod/'+name,'-n',namespace,'--timeout=90s'],timeout=100)
+            live=gate.read('pod',name,namespace)
+            address=live.get('status',{}).get('podIP')
+            if not address:raise ValueError('Network probe has no Pod IP')
+            peers.append({'namespace':namespace,'pod':name,'address':address})
+        probes.append(peers)
+    # Positive reachability on each side brackets both cross-tenant denials.
+    for i in [0,1]:
+        source,local=probes[i];witness,target=probes[1-i]
+        gate.diagnostics.append({'phase':'network-traffic','source':source['namespace'],
+                                 'target':target['namespace'],'status':'STARTED'})
+        gate.tcp(source,local['address'],8080,True)
+        gate.denied_path(source,witness,target['address'],8080)
+        gate.tcp(source,local['address'],8080,True)
+    gate.diagnostics.append({'phase':'network-traffic','status':'PASS',
+                             'same_tenant_allowed':2,'cross_tenant_denied':2})
 
 
 def build_acceptance_summary(
@@ -859,7 +936,12 @@ def build_acceptance_summary(
     gitops_evidence: dict | None = None,
 ) -> dict:
     gitops_ev = gitops_evidence if gitops_evidence is not None else _validate_argocd_k8s_evidence(argocd_k8s_result)
-    if tenant_checks.get("status") != "PASS":
+    if (
+        tenant_checks.get("status") != "PASS"
+        or tenant_checks.get("network_traffic_verified") is not True
+        or tenant_checks.get("rollouts_quota_verified") is not True
+        or tenant_checks.get("cel_regressions_verified") is not True
+    ):
         raise ValueError("Tenant isolation / RBAC / NetworkPolicy acceptance did not pass")
     required_caps = {
         "ai_kubernetes_agent",

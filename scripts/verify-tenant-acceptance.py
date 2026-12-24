@@ -14,6 +14,8 @@ import runpy
 import subprocess
 import uuid
 import secrets
+import time
+from threading import Event
 from secure_paths import operator_path, read_operator_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -90,7 +92,7 @@ def subset(expected,actual):
 
 
 class LiveGate:
-    def __init__(self,context):self.context=context
+    def __init__(self,context):self.context=context;self.diagnostics=[]
     def kubectl(self,args,body=None,ok=True,timeout=20):
         command=['kubectl','--context',self.context,'--request-timeout=10s',*args]
         result=subprocess.run(command,input=json.dumps(body) if body is not None else None,text=True,capture_output=True,timeout=timeout)
@@ -100,18 +102,32 @@ class LiveGate:
         args=['get',kind,name,'-o','json']
         if namespace:args+=['-n',namespace]
         return json.loads(self.kubectl(args).stdout)
-    def admission_denial(self,result,expected=None):
+    def admission_denial(self,result,expected=None,policy=None):
         if not result.returncode:raise ValueError('Invalid fixture was accepted')
+        if result.returncode!=1:raise ValueError('Admission transport failed; no semantic verdict')
         # Warnings mentioning a policy are not the rejection reason. Quota errors
         # must not mask a missing/broken custom admission policy.
-        match=re.search(r"(?:Error from server \((?:Forbidden|Invalid)\):|The [a-z]+ \"[^\"]+\" is invalid:)([\s\S]*)",result.stderr)
-        detail=match.group(1) if match else ''
-        custom=("ValidatingAdmissionPolicy" in detail and "cloudforge-tenant-" in detail and "denied request" in detail)
-        messages=[v['message'] for p in TENANT['policies']() if p['kind']=='ValidatingAdmissionPolicy' for v in p['spec']['validations']]
-        if expected:
-            valid=custom and expected in detail
-        else:
-            valid=(custom and any(message in detail for message in messages)) or 'violates PodSecurity' in detail
+        # Only actual API error blocks supply denial claims. Warning text is never evidence.
+        prefix=re.compile(r'^(?:Error from server \((?:Forbidden|Invalid)\):|The [a-z]+ "[^"]+" is invalid:)(.*)$')
+        parts=[];inside=False
+        for line in result.stderr.splitlines():
+            match=prefix.match(line)
+            if match:parts.append(match.group(1));inside=True;continue
+            if line.lstrip().startswith('Warning:'):inside=False;continue
+            if inside and line.strip() and (line[0].isspace() or line.lstrip().startswith(('* ',': ','ValidatingAdmissionPolicy '))):parts.append(line)
+            elif line.strip():inside=False
+        detail='\n'.join(parts)
+        if re.search(r"resulted in error|evaluation (?:error|failed)|no such (?:key|field)|no matching overload|undeclared reference|type conversion error|cost budget exceeded|compilation failed",detail,re.I):
+            raise ValueError('CEL evaluation error is not a semantic admission denial')
+        documents=TENANT['policies']()
+        policy_messages={p['metadata']['name']:{v['message'] for v in p['spec']['validations']} for p in documents if p['kind']=='ValidatingAdmissionPolicy'}
+        associations={(p['spec']['policyName'],p['metadata']['name'],message) for p in documents if p['kind']=='ValidatingAdmissionPolicyBinding'
+                      for message in policy_messages.get(p['spec']['policyName'],set())}
+        claims=re.finditer(r"ValidatingAdmissionPolicy ['\"](cloudforge-tenant-[a-z-]+)['\"] with binding ['\"]([^'\"]+)['\"] denied request:\s*(tenant-[a-z0-9-]+)(?=\s*(?:$|[,;\n\]]))",detail)
+        valid=any((match.group(1),match.group(2),match.group(3)) in associations
+                  and (policy is None or match.group(1)==policy) and (expected is None or match.group(3)==expected) for match in claims)
+        if expected is None and policy is None:
+            valid=valid or bool(re.search(r'is forbidden:\s+violates PodSecurity "restricted:'+re.escape(TENANT['VERSION'])+r'":',detail))
         if not valid:raise ValueError('No genuine tenant admission denial; API/quota/warning is insufficient')
 
     def dryrun(self,item,allowed):
@@ -123,6 +139,78 @@ class LiveGate:
         value=json.loads(result.stdout)
         if value.get('kind')!=item['kind'] or value.get('metadata',{}).get('name')!=item['metadata']['name'] or value['metadata'].get('namespace')!=item['metadata'].get('namespace'):
             raise ValueError('Missing/mismatched dry-run result')
+
+    def named_fixture(self,name,item,allowed):
+        # Never retain object bodies, API output, tokens, or exception text.
+        record={'case':name,'kind':item['kind'],'namespace':item['metadata'].get('namespace'),
+                'expected':'allow' if allowed else 'deny','status':'FAIL'}
+        self.diagnostics.append(record)
+        try:
+            self.dryrun(item,allowed)
+        except (ValueError,subprocess.TimeoutExpired) as error:
+            detail=str(error)
+            record['reason']=('transport-timeout' if isinstance(error,subprocess.TimeoutExpired) else
+                'unexpected-acceptance' if detail=='Invalid fixture was accepted' else
+                'wrong-denial' if detail.startswith('No genuine tenant admission denial;') else
+                'unexpected-rejection' if detail.startswith('Valid fixture rejected:') else 'invalid-result')
+            raise ValueError('Tenant fixture failed: '+name+' ('+record['reason']+')') from None
+        record['status']='PASS'
+
+    def admission_ready(self,config,timeout=90):
+        """Poll separate controls, never retry acceptance fixtures or unrelated errors."""
+        fixtures={name:item for name,item,_ in cases(config)}
+        base=fixtures['restricted-pod']
+        cron={'apiVersion':'batch/v1','kind':'CronJob','metadata':copy.deepcopy(base['metadata']),
+              'spec':{'schedule':'0 0 * * *','jobTemplate':{'spec':{'template':{
+                  'metadata':{'labels':copy.deepcopy(base['metadata']['labels'])},
+                  'spec':dict(copy.deepcopy(base['spec']),restartPolicy='Never')}}}}}
+        namespace=self.read('namespace','cf-'+config['project_id'])
+        controls=[]
+        for policy,positive,message in [
+            ('pods',base,'tenant-no-host-access'),
+            ('workloads',fixtures['deployment-positive'],'tenant-container-security'),
+            ('cronjobs',cron,'tenant-container-security'),
+            ('services',fixtures['clusterip'],'tenant-service-project-selector'),
+            ('namespaces',namespace,'tenant-restricted-namespace')]:
+            negative=copy.deepcopy(positive)
+            if policy=='pods':negative['spec']['nodeName']='unapproved-node'
+            elif policy=='services':negative['spec']['selector']['cloudforge.ai/project-id']='foreign'
+            elif policy=='namespaces':negative['metadata']['labels'].pop('pod-security.kubernetes.io/enforce')
+            else:
+                template=negative['spec']['jobTemplate']['spec']['template'] if policy=='cronjobs' else negative['spec']['template']
+                template['spec']['containers'][0]['securityContext']['readOnlyRootFilesystem']=False
+            controls.append((policy,positive,negative,message))
+        deadline=time.monotonic()+timeout
+        while True:
+            pending=[]
+            for policy,positive,negative,message in controls:
+                if time.monotonic()>=deadline:raise ValueError('Admission readiness timed out: '+','.join(pending+[policy]))
+                name='cloudforge-tenant-'+policy
+                actual=self.read('validatingadmissionpolicy',name)
+                status=actual.get('status',{})
+                if status.get('typeChecking',{}).get('expressionWarnings'):raise ValueError('Admission policy type-check warning: '+name)
+                if status.get('observedGeneration')!=actual['metadata']['generation']:
+                    pending.append(policy);continue
+                operation='replace' if policy=='namespaces' else 'create'
+                args=[operation,'--dry-run=server','-f','-','-o','json']
+                record={'phase':'admission-control','policy':name,'namespace':namespace['metadata']['name'],
+                        'generation':actual['metadata']['generation'],'status':'STARTED'}
+                self.diagnostics.append(record)
+                result=self.kubectl(args,positive,ok=False)
+                if result.returncode:raise ValueError('Admission readiness positive control failed: '+policy)
+                value=json.loads(result.stdout)
+                if any(value.get(k)!=positive[k] for k in ['apiVersion','kind']) or any(value.get('metadata',{}).get(k)!=positive['metadata'].get(k) for k in ['name','namespace']):
+                    raise ValueError('Admission readiness positive control mismatch: '+policy)
+                result=self.kubectl(args,negative,ok=False)
+                if not result.returncode:
+                    record['status']='NOT_ENFORCING';pending.append(policy);continue
+                self.admission_denial(result,message,name)
+                record['status']='PASS'
+            self.diagnostics.append({'phase':'admission-readiness','namespace':namespace['metadata']['name'],'pending':pending})
+            if not pending:return
+            remaining=deadline-time.monotonic()
+            if remaining<=0:raise ValueError('Admission readiness timed out: '+','.join(pending))
+            Event().wait(min(1.0,remaining))
 
     def denied_permission(self,principal,verb,resource,namespace=None):
         args=['auth','can-i',verb,resource,'--as',principal]
