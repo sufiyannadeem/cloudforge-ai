@@ -93,11 +93,13 @@ def test_discovery_must_expose_real_namespaced_rollouts(change):
 
 def test_exact_requested_used_limit_denial_required():
     assert QUOTA["genuine_quota_denial"](SimpleNamespace(returncode=1, stderr=ERROR))
+    assert not QUOTA["genuine_quota_denial"](SimpleNamespace(returncode=1, stderr=ERROR.replace("tenant-budget,", "tenant-budget ")))
 
 
 @pytest.mark.parametrize("message", [
     ERROR.replace("(Forbidden)", "(Timeout)"),
     ERROR.replace("tenant-budget", "other"),
+    ERROR.replace("tenant-budget", "tenant-budget-other"),
     ERROR.replace("rollouts.argoproj.io", "deployments.apps"),
     ERROR.replace("used: count/rollouts.argoproj.io=4", "used: count/rollouts.argoproj.io=3"),
     ERROR.replace("limited: count/rollouts.argoproj.io=4", "limited: count/rollouts.argoproj.io=5"),

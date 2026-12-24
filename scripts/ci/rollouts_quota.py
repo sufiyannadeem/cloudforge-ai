@@ -62,7 +62,7 @@ def genuine_quota_denial(response):
     match=re.search(r'^Error from server \(Forbidden\):([^\n]*)',response.stderr,re.M)
     if not match:return False
     detail=match.group(1)
-    if not re.search(r'exceeded quota: tenant-budget(?:,|\s*$)',detail):return False
+    if not (re.search(r'exceeded quota: tenant-budget,',detail) or re.search(r'exceeded quota: tenant-budget\s*$',detail)):return False
     for label,number in [('requested',1),('used',4),('limited',4)]:
         segment=re.search(r'\b'+label+r':\s*([^,\n]*)',detail)
         if not segment or not re.search(r'(?:^|\s)'+re.escape(KEY)+'='+str(number)+r'(?:$|\s)',segment.group(1)):return False
