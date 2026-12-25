@@ -330,13 +330,19 @@ def test_acceptance_summary_requires_gitops_mtls_and_four_capabilities():
         },
     }
     caps = {k: True for k in ("ai_kubernetes_agent", "finops_cost_detective", "internal_devops_platform", "terraform_drift_detection", "postgres_tls_and_rbac", "negative_security_controls")}
-    summary = ACC_MOD["build_acceptance_summary"](release_info=rel, controller_info=ctrl, argocd_k8s_result=good_argo, tenant_checks={"status": "PASS"}, capability_checks=caps)
+    good_tenant = {"status": "PASS", "network_traffic_verified": True, "rollouts_quota_verified": True, "cel_regressions_verified": True}
+    summary = ACC_MOD["build_acceptance_summary"](release_info=rel, controller_info=ctrl, argocd_k8s_result=good_argo, tenant_checks=good_tenant, capability_checks=caps)
     assert summary["status"] == "PASS" and summary["gitops_and_mtls"]["valkey_mtls_and_negatives_verified"] is True
+
+    for missing_key in ("network_traffic_verified", "rollouts_quota_verified", "cel_regressions_verified"):
+        bad_tenant = {**good_tenant, missing_key: False}
+        with pytest.raises(ValueError, match="Tenant isolation"):
+            ACC_MOD["build_acceptance_summary"](release_info=rel, controller_info=ctrl, argocd_k8s_result=good_argo, tenant_checks=bad_tenant, capability_checks=caps)
 
     bad_argo = copy.deepcopy(good_argo)
     bad_argo["checks"]["neg:rogue_ca_client_cert"] = False
     with pytest.raises(ValueError, match="GitOps/mTLS proofs"):
-        ACC_MOD["build_acceptance_summary"](release_info=rel, controller_info=ctrl, argocd_k8s_result=bad_argo, tenant_checks={"status": "PASS"}, capability_checks=caps)
+        ACC_MOD["build_acceptance_summary"](release_info=rel, controller_info=ctrl, argocd_k8s_result=bad_argo, tenant_checks=good_tenant, capability_checks=caps)
 
 
 def test_enroll_execution_lock_fails_closed_when_inventory_blocked(tmp_path):
